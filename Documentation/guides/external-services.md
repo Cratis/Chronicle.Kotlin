@@ -30,12 +30,12 @@ store.externalServices.register("payroll-provider") { builder ->
 
 ## Registering a gRPC endpoint
 
-`grpc` describes a gRPC server a [capture](captures.md) can call a method on. It takes
-the same authentication and headers as `http`; the headers are sent as call
-metadata. A capture on it names the method to call as its route,
+`grpc` describes a gRPC server a [capture](captures.md) can call a method on.
+It takes the same authentication and headers as `http`; the headers are sent
+as call metadata. A capture on it names the method to call as its route,
 `package.Service/Method`, and the kernel reads the method's types through the
-server's reflection, so **the server must have gRPC server reflection enabled**.
-It needs a kernel with gRPC external services.
+server's reflection, so **the server must have gRPC server reflection
+enabled**. It needs a kernel with gRPC external services.
 
 <!-- validate: body needs=store -->
 
