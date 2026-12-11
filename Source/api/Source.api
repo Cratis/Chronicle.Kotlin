@@ -2026,8 +2026,10 @@ public final class io/cratis/chronicle/events/migrations/IEventTypeMigration$Def
 }
 
 public final class io/cratis/chronicle/externalServices/ExternalServiceBuilder : io/cratis/chronicle/externalServices/IExternalServiceBuilder {
+	public static final field GRPC_ENDPOINT_TYPE I
 	public fun <init> ()V
 	public final fun build (Ljava/lang/String;Ljava/lang/String;)LCratis/Chronicle/Contracts/ExternalServices/Externalservices$ExternalServiceDefinition;
+	public fun grpc (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun http (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun msSql (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun postgreSql (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
@@ -2044,6 +2046,7 @@ public final class io/cratis/chronicle/externalServices/ExternalServicesService 
 }
 
 public abstract interface class io/cratis/chronicle/externalServices/IExternalServiceBuilder {
+	public abstract fun grpc (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun http (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun msSql (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public static synthetic fun msSql$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
