@@ -15,6 +15,16 @@ interface IExternalServiceBuilder {
     fun http(url: String): IExternalServiceBuilder
 
     /**
+     * Configures the service as a gRPC endpoint a capture can call a method on. The server must have gRPC server
+     * reflection enabled, as the capture reads the method's types from it. Authorization and headers apply as for an
+     * HTTP endpoint, the headers being sent as call metadata. A capture on it names the method to call as its
+     * route, `package.Service/Method`. Needs a kernel with gRPC external services.
+     *
+     * @param url The base URL of the gRPC server, for example `https://spectrum.example.com`.
+     */
+    fun grpc(url: String): IExternalServiceBuilder
+
+    /**
      * Configures basic authentication for an HTTP endpoint.
      *
      * @param username The username.

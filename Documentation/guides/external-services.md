@@ -1,6 +1,6 @@
 ---
 title: External Services
-description: Register named HTTP and database external services with the Kotlin and Java client so reactors and captures can call them by name from your application code.
+description: Register named HTTP, gRPC and database external services with the Kotlin and Java client so reactors and captures can call them by name from your application code.
 ---
 
 This page shows how to register external services using the Chronicle
@@ -24,6 +24,28 @@ val token = System.getenv("PAYROLL_API_TOKEN")
 store.externalServices.register("payroll-provider") { builder ->
     builder
         .http("https://payroll.example.com/api")
+        .withBearerToken(token)
+}
+```
+
+## Registering a gRPC endpoint
+
+`grpc` describes a gRPC server a [capture](captures.md) can call a method on. It takes
+the same authentication and headers as `http`; the headers are sent as call
+metadata. A capture on it names the method to call as its route,
+`package.Service/Method`, and the kernel reads the method's types through the
+server's reflection, so **the server must have gRPC server reflection enabled**.
+It needs a kernel with gRPC external services.
+
+<!-- validate: body needs=store -->
+
+```kotlin
+val token = System.getenv("SPECTRUM_TOKEN")
+    ?: error("Set SPECTRUM_TOKEN to the gRPC service's API token")
+
+store.externalServices.register("spectrum") { builder ->
+    builder
+        .grpc("https://spectrum.example.com")
         .withBearerToken(token)
 }
 ```

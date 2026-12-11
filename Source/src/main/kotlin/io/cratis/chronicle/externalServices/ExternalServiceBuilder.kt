@@ -16,9 +16,18 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
     private var database: String = ""
     private var username: String = ""
     private var password: String = ""
+    private var isGrpc = false
 
     override fun http(url: String): IExternalServiceBuilder {
         type = Externalservices.ExternalServiceEndpointType.Http
+        isGrpc = false
+        this.url = url
+        return this
+    }
+
+    override fun grpc(url: String): IExternalServiceBuilder {
+        type = Externalservices.ExternalServiceEndpointType.Http
+        isGrpc = true
         this.url = url
         return this
     }
@@ -61,7 +70,10 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
      * @param name The human-readable name of the external service.
      */
     fun build(id: String, name: String): Externalservices.ExternalServiceDefinition {
-        val endpointBuilder = Externalservices.ExternalServiceEndpoint.newBuilder().setType(type)
+        val endpointBuilder = Externalservices.ExternalServiceEndpoint.newBuilder()
+        // The contracts this client is built against predate the gRPC endpoint type, and protobuf keeps an enum number it
+        // does not name, so it is set by its number until they are updated and name it as ExternalServiceEndpointType.Grpc.
+        if (isGrpc) endpointBuilder.setTypeValue(GRPC_ENDPOINT_TYPE) else endpointBuilder.setType(type)
 
         if (type == Externalservices.ExternalServiceEndpointType.Http) {
             val httpBuilder = Externalservices.HttpEndpointConfiguration.newBuilder()
@@ -123,12 +135,17 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
         port: Int
     ): IExternalServiceBuilder {
         this.type = type
+        this.isGrpc = false
         this.host = host
         this.database = database
         this.username = username
         this.password = password
         this.port = port
         return this
+    }
+
+    private companion object {
+        const val GRPC_ENDPOINT_TYPE = 3
     }
 
     private sealed class Authorization {
