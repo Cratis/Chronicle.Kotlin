@@ -107,6 +107,13 @@ these services directly.
 Use `getEventSequence(id)` to get any other, non-default `IEventSequence` by
 id — for example one used exclusively by a specific subsystem.
 
+The `IEventStore.branches` extension property returns the store's
+[rehearsals and branches](../guides/rehearsals.md): `registerRehearsal`,
+`start`, `get`, `getOpen`, `forRehearsal` and `mergeRehearsal`. It is a
+separate capability, `IBranchesCapability`, so an `IEventStore` written
+before branches existed keeps compiling. Such a store returns
+`IBranches.unsupported`, which throws `BranchesNotSupported` on every call.
+
 ---
 
 ## IEventSequence and IEventLog

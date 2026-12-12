@@ -11,6 +11,11 @@ import io.cratis.chronicle.artifacts.IArtifactActivator
 import io.cratis.chronicle.artifacts.IClientArtifacts
 import io.cratis.chronicle.artifacts.IRegistrationGate
 import io.cratis.chronicle.artifacts.KnownClientArtifacts
+import io.cratis.chronicle.branches.BranchName
+import io.cratis.chronicle.branches.Branches
+import io.cratis.chronicle.branches.IBranches
+import io.cratis.chronicle.branches.IBranchesCapability
+import io.cratis.chronicle.branches.reactorRunsIn
 import io.cratis.chronicle.captures.CapturesService
 import io.cratis.chronicle.captures.ICapturesService
 import io.cratis.chronicle.compliance.ComplianceService
@@ -102,8 +107,11 @@ import java.util.concurrent.ConcurrentHashMap
  *   [ChronicleOptions.readModelNamingPolicy].
  * @param defaultGraphSinkTypeId The sink graph projections are stored in, from
  *   [ChronicleOptions.defaultGraphSinkTypeId].
+ * @param runsInBranch The name of the branch this event store is, deciding which reactors run in it, or `null` when it
+ *   is not opened as a branch. Reactors in a branch run only when annotated with
+ *   [io.cratis.chronicle.branches.RunsInBranch] for its name.
  */
-class EventStore(
+class EventStore internal constructor(
     override val name: String,
     override val namespace: String,
     private val services: ChronicleServices,
@@ -114,8 +122,37 @@ class EventStore(
     private val autoDiscoverAndRegister: Boolean,
     private val traces: ChronicleTraces,
     private val readModelNamingPolicy: ReadModelNamingPolicy,
-    private val defaultGraphSinkTypeId: String
-) : IEventStore, IEventSourcesCapability, IPatternsCapability {
+    private val defaultGraphSinkTypeId: String,
+    private val runsInBranch: BranchName?
+) : IEventStore, IEventSourcesCapability, IPatternsCapability, IBranchesCapability {
+    /** Creates an event store that is not opened as a branch. */
+    constructor(
+        name: String,
+        namespace: String,
+        services: ChronicleServices,
+        lifecycle: ConnectionLifecycle,
+        defaultSinkTypeId: String,
+        artifacts: IClientArtifacts,
+        artifactActivator: IArtifactActivator,
+        autoDiscoverAndRegister: Boolean,
+        traces: ChronicleTraces,
+        readModelNamingPolicy: ReadModelNamingPolicy,
+        defaultGraphSinkTypeId: String
+    ) : this(
+        name,
+        namespace,
+        services,
+        lifecycle,
+        defaultSinkTypeId,
+        artifacts,
+        artifactActivator,
+        autoDiscoverAndRegister,
+        traces,
+        readModelNamingPolicy,
+        defaultGraphSinkTypeId,
+        null
+    )
+
     /** Creates an event store that stores graphs in the default graph sink of the kernel. */
     constructor(
         name: String,
@@ -167,7 +204,22 @@ class EventStore(
         io.cratis.chronicle.sinks.WellKnownSinkTypes.NEO4J
     )
 
-    private val registrations = ArtifactRegistrations(this, artifacts, artifactActivator)
+    private val registrations = ArtifactRegistrations(this, artifacts, artifactActivator).also {
+        // A branch is for trying things out without effects: no reactor runs in it unless it opts in for the branch name.
+        // Decided here, before the registration below can start, so a reactor never starts in a branch by accident.
+        it.admitsReactor = { reactor -> reactorRunsIn(namespace, runsInBranch, reactor) }
+    }
+
+    /**
+     * Opens the event store as seen from within a rehearsal or branch of this one, given the namespace it is addressed
+     * as and, for a branch, its name. Set by the [ChronicleClient] that created the event store.
+     */
+    @Volatile
+    internal var scopeOpener: ((String, BranchName?) -> IEventStore)? = null
+
+    override val branches: IBranches by lazy {
+        Branches(name, namespace, services.branches) { scopeOpener }
+    }
 
     override val unitOfWorkManager: UnitOfWorkManager = UnitOfWorkManager(this)
 
@@ -183,6 +235,7 @@ class EventStore(
         EventLog(name, namespace, services.eventSequences, unitOfWorkManager, traces, registrationGate, eventSources).also {
             it.resolveConstraintMessage = (constraints as ConstraintsService)::resolveMessageFor
             it.importCalls = importCalls
+            it.branches = branches
         }
     }
 

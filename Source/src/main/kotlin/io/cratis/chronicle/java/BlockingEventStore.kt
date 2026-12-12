@@ -4,6 +4,7 @@
 package io.cratis.chronicle.java
 
 import io.cratis.chronicle.IEventStore
+import io.cratis.chronicle.branches
 import io.cratis.chronicle.eventSequences.EventSequenceId
 import kotlinx.coroutines.runBlocking
 
@@ -39,6 +40,12 @@ class BlockingEventStore(private val store: IEventStore) {
 
     /** The reducers, for registering one by hand. */
     val reducers: BlockingReducers by lazy { BlockingReducers(store.reducers) }
+
+    /**
+     * The rehearsals and branches of the namespace. Throws
+     * [io.cratis.chronicle.branches.BranchesNotSupported] on use when the event store underneath does not support them.
+     */
+    val branches: BlockingBranches by lazy { BlockingBranches(store.branches) }
 
     /** Begins a unit of work, so several appends commit as one atomic operation. */
     fun beginUnitOfWork(): BlockingUnitOfWork = BlockingUnitOfWork(store.unitOfWorkManager.begin())

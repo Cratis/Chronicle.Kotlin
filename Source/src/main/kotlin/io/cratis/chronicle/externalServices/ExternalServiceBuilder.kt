@@ -71,9 +71,8 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
      */
     fun build(id: String, name: String): Externalservices.ExternalServiceDefinition {
         val endpointBuilder = Externalservices.ExternalServiceEndpoint.newBuilder()
-        // The contracts this client is built against predate the gRPC endpoint type, and protobuf keeps an enum number it
-        // does not name, so it is set by its number until they are updated and name it as ExternalServiceEndpointType.Grpc.
-        if (isGrpc) endpointBuilder.setTypeValue(GRPC_ENDPOINT_TYPE) else endpointBuilder.setType(type)
+        // A gRPC endpoint is configured like an HTTP one, so it keeps the HTTP configuration and only the type differs.
+        endpointBuilder.setType(if (isGrpc) Externalservices.ExternalServiceEndpointType.Grpc else type)
 
         if (type == Externalservices.ExternalServiceEndpointType.Http) {
             val httpBuilder = Externalservices.HttpEndpointConfiguration.newBuilder()
@@ -142,10 +141,6 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
         this.password = password
         this.port = port
         return this
-    }
-
-    private companion object {
-        const val GRPC_ENDPOINT_TYPE = 3
     }
 
     private sealed class Authorization {

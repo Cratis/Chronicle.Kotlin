@@ -6,6 +6,10 @@ package io.cratis.chronicle.observation
 import Cratis.Chronicle.Contracts.Observation.Reactors.ObservationReactors
 import Cratis.Chronicle.Contracts.Observation.Reducers.ObservationReducers
 import bcl.Bcl
+import io.cratis.chronicle.branches.BranchId
+import io.cratis.chronicle.branches.BranchName
+import io.cratis.chronicle.branches.BranchReference
+import io.cratis.chronicle.branches.RehearsalName
 import io.cratis.chronicle.events.EventObservationState
 import io.cratis.chronicle.identity.Identity
 import io.cratis.chronicle.toBclGuid
@@ -173,6 +177,39 @@ class EventContextConversionsTests {
             )
             .build()
         assertTrue(context.toEventContext().occurred.isAfter(Instant.EPOCH))
+    }
+
+    @Test
+    fun `an event appended in a rehearsal and branch carries both`() {
+        val context = reactorContext().toBuilder()
+            .setRehearsal("Staging")
+            .setBranch(ObservationReactors.BranchReference.newBuilder().setName("Simulation").setId("sim-1"))
+            .build()
+            .toEventContext()
+
+        assertEquals(RehearsalName("Staging"), context.rehearsal)
+        assertEquals(BranchReference(BranchName("Simulation"), BranchId("sim-1")), context.branch)
+    }
+
+    @Test
+    fun `an event appended in production has no rehearsal or branch`() {
+        val context = reactorContext().toEventContext()
+
+        assertNull(context.rehearsal)
+        assertNull(context.branch)
+    }
+
+    @Test
+    fun `a reducer context carries the rehearsal and branch too`() {
+        val context = ObservationReducers.EventContext.newBuilder()
+            .setEventType(ObservationReducers.EventType.newBuilder().setId("BookBorrowed").setGeneration(1).build())
+            .setRehearsal("Staging")
+            .setBranch(ObservationReducers.BranchReference.newBuilder().setName("Simulation").setId("sim-1"))
+            .build()
+            .toEventContext()
+
+        assertEquals(RehearsalName("Staging"), context.rehearsal)
+        assertEquals(BranchReference(BranchName("Simulation"), BranchId("sim-1")), context.branch)
     }
 
     @Test

@@ -14,6 +14,8 @@
   href: captures.md
 - name: Behavior patterns
   href: patterns.md
+- name: Rehearsals and branches
+  href: rehearsals.md
 - name: Testing
   href: testing.md
 - name: Appending Events
