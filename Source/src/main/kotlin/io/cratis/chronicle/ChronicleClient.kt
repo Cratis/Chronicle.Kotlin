@@ -5,6 +5,7 @@ package io.cratis.chronicle
 
 import io.cratis.chronicle.diagnostics.ChronicleTraces
 import com.google.protobuf.Empty
+import io.cratis.chronicle.branches.BranchName
 import io.cratis.chronicle.connection.ChronicleConnection
 import java.util.concurrent.ConcurrentHashMap
 
@@ -22,8 +23,13 @@ class ChronicleClient(private val options: ChronicleOptions) : IChronicleClient 
     private val traces = ChronicleTraces(options.openTelemetry)
     private val eventStores = ConcurrentHashMap<String, EventStore>()
 
+    // The names of the branches opened through IBranch.getEventStore, by event store and namespace. A branch event store
+    // runs only the reactors that opted in for its name, and the name is not part of the namespace it is addressed as.
+    private val branchNames = ConcurrentHashMap<String, BranchName>()
+
     override fun getEventStore(name: String, namespace: String): EventStore {
-        return eventStores.getOrPut("$name/$namespace") {
+        val key = "$name/$namespace"
+        return eventStores.getOrPut(key) {
             EventStore(
                 name,
                 namespace,
@@ -35,9 +41,24 @@ class ChronicleClient(private val options: ChronicleOptions) : IChronicleClient 
                 options.autoDiscoverAndRegister,
                 traces,
                 options.readModelNamingPolicy,
-                options.defaultGraphSinkTypeId
-            )
+                options.defaultGraphSinkTypeId,
+                branchNames[key]
+            ).also { eventStore ->
+                eventStore.scopeOpener = { scopedNamespace, branch -> openScope(name, scopedNamespace, branch) }
+            }
         }
+    }
+
+    /**
+     * Opens the event store as seen from within a rehearsal or branch of an event store this client created.
+     *
+     * @param name The name of the event store.
+     * @param scopedNamespace The namespace the rehearsal or branch is addressed as.
+     * @param branch The name of a branch, deciding which reactors run in it; `null` for a rehearsal.
+     */
+    private fun openScope(name: String, scopedNamespace: String, branch: BranchName?): IEventStore {
+        branch?.let { branchNames.putIfAbsent("$name/$scopedNamespace", it) }
+        return getEventStore(name, scopedNamespace)
     }
 
     override suspend fun getEventStores(): List<String> {

@@ -58,12 +58,13 @@ public final class io/cratis/chronicle/ChronicleOptions$Companion {
 	public final fun fromConnectionString (Ljava/lang/String;)Lio/cratis/chronicle/ChronicleOptions;
 }
 
-public final class io/cratis/chronicle/EventStore : io/cratis/chronicle/IEventStore, io/cratis/chronicle/eventSources/IEventSourcesCapability, io/cratis/chronicle/patterns/IPatternsCapability {
+public final class io/cratis/chronicle/EventStore : io/cratis/chronicle/IEventStore, io/cratis/chronicle/branches/IBranchesCapability, io/cratis/chronicle/eventSources/IEventSourcesCapability, io/cratis/chronicle/patterns/IPatternsCapability {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/connection/ChronicleServices;Lio/cratis/chronicle/connection/ConnectionLifecycle;Ljava/lang/String;Lio/cratis/chronicle/artifacts/IClientArtifacts;Lio/cratis/chronicle/artifacts/IArtifactActivator;ZLio/cratis/chronicle/diagnostics/ChronicleTraces;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/connection/ChronicleServices;Lio/cratis/chronicle/connection/ConnectionLifecycle;Ljava/lang/String;Lio/cratis/chronicle/artifacts/IClientArtifacts;Lio/cratis/chronicle/artifacts/IArtifactActivator;ZLio/cratis/chronicle/diagnostics/ChronicleTraces;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/connection/ChronicleServices;Lio/cratis/chronicle/connection/ConnectionLifecycle;Ljava/lang/String;Lio/cratis/chronicle/artifacts/IClientArtifacts;Lio/cratis/chronicle/artifacts/IArtifactActivator;ZLio/cratis/chronicle/diagnostics/ChronicleTraces;Lio/cratis/chronicle/readModels/ReadModelNamingPolicy;)V
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/connection/ChronicleServices;Lio/cratis/chronicle/connection/ConnectionLifecycle;Ljava/lang/String;Lio/cratis/chronicle/artifacts/IClientArtifacts;Lio/cratis/chronicle/artifacts/IArtifactActivator;ZLio/cratis/chronicle/diagnostics/ChronicleTraces;Lio/cratis/chronicle/readModels/ReadModelNamingPolicy;Ljava/lang/String;)V
 	public fun awaitRegistration (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getBranches ()Lio/cratis/chronicle/branches/IBranches;
 	public fun getCaptures ()Lio/cratis/chronicle/captures/ICapturesService;
 	public fun getCompliance ()Lio/cratis/chronicle/compliance/IComplianceService;
 	public fun getConstraints ()Lio/cratis/chronicle/constraints/IConstraintsService;
@@ -89,6 +90,10 @@ public final class io/cratis/chronicle/EventStore : io/cratis/chronicle/IEventSt
 	public fun getUnitOfWorkManager ()Lio/cratis/chronicle/transactions/UnitOfWorkManager;
 	public fun getWebhooks ()Lio/cratis/chronicle/webhooks/IWebhooksService;
 	public fun registerAll (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class io/cratis/chronicle/EventStoreBranches {
+	public static final fun getBranches (Lio/cratis/chronicle/IEventStore;)Lio/cratis/chronicle/branches/IBranches;
 }
 
 public final class io/cratis/chronicle/EventStoreEventSources {
@@ -374,6 +379,162 @@ public final class io/cratis/chronicle/auditing/CausationType$Companion {
 	public final fun getUnknown-EJXDx2U ()Ljava/lang/String;
 }
 
+public final class io/cratis/chronicle/branches/BranchId {
+	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/util/UUID;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lio/cratis/chronicle/branches/BranchId;
+	public static synthetic fun copy$default (Lio/cratis/chronicle/branches/BranchId;Ljava/lang/String;ILjava/lang/Object;)Lio/cratis/chronicle/branches/BranchId;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/cratis/chronicle/branches/BranchLease {
+	public fun <init> (Ljava/time/Duration;Ljava/time/Duration;)V
+	public final fun component1 ()Ljava/time/Duration;
+	public final fun component2 ()Ljava/time/Duration;
+	public final fun copy (Ljava/time/Duration;Ljava/time/Duration;)Lio/cratis/chronicle/branches/BranchLease;
+	public static synthetic fun copy$default (Lio/cratis/chronicle/branches/BranchLease;Ljava/time/Duration;Ljava/time/Duration;ILjava/lang/Object;)Lio/cratis/chronicle/branches/BranchLease;
+	public final fun ensureValid ()Lio/cratis/chronicle/branches/BranchLease;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDuration ()Ljava/time/Duration;
+	public final fun getGracePeriod ()Ljava/time/Duration;
+	public fun hashCode ()I
+	public final fun isValid ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/cratis/chronicle/branches/BranchName {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lio/cratis/chronicle/branches/BranchName;
+	public static synthetic fun copy$default (Lio/cratis/chronicle/branches/BranchName;Ljava/lang/String;ILjava/lang/Object;)Lio/cratis/chronicle/branches/BranchName;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/cratis/chronicle/branches/BranchNotFound : java/lang/IllegalStateException {
+	public fun <init> (Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;)V
+}
+
+public final class io/cratis/chronicle/branches/BranchReference {
+	public fun <init> (Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;)V
+	public final fun component1 ()Lio/cratis/chronicle/branches/BranchName;
+	public final fun component2 ()Lio/cratis/chronicle/branches/BranchId;
+	public final fun copy (Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;)Lio/cratis/chronicle/branches/BranchReference;
+	public static synthetic fun copy$default (Lio/cratis/chronicle/branches/BranchReference;Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;ILjava/lang/Object;)Lio/cratis/chronicle/branches/BranchReference;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Lio/cratis/chronicle/branches/BranchId;
+	public final fun getName ()Lio/cratis/chronicle/branches/BranchName;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/cratis/chronicle/branches/BranchStatus : java/lang/Enum {
+	public static final field Active Lio/cratis/chronicle/branches/BranchStatus;
+	public static final field Discarded Lio/cratis/chronicle/branches/BranchStatus;
+	public static final field Expired Lio/cratis/chronicle/branches/BranchStatus;
+	public static final field Expiring Lio/cratis/chronicle/branches/BranchStatus;
+	public static final field Merged Lio/cratis/chronicle/branches/BranchStatus;
+	public static final field Purged Lio/cratis/chronicle/branches/BranchStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun isOpen ()Z
+	public static fun valueOf (Ljava/lang/String;)Lio/cratis/chronicle/branches/BranchStatus;
+	public static fun values ()[Lio/cratis/chronicle/branches/BranchStatus;
+}
+
+public final class io/cratis/chronicle/branches/BranchesNotSupported : java/lang/UnsupportedOperationException {
+	public fun <init> ()V
+}
+
+public abstract interface class io/cratis/chronicle/branches/IBranch {
+	public abstract fun discard (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getEventStore ()Lio/cratis/chronicle/IEventStore;
+	public abstract fun getForkPoint-hvNBoNI ()J
+	public abstract fun getId ()Lio/cratis/chronicle/branches/BranchId;
+	public abstract fun getLease ()Lio/cratis/chronicle/branches/BranchLease;
+	public abstract fun getLeaseExpires ()Ljava/time/OffsetDateTime;
+	public abstract fun getName ()Lio/cratis/chronicle/branches/BranchName;
+	public abstract fun getNamespace ()Ljava/lang/String;
+	public abstract fun getOrigin ()Ljava/lang/String;
+	public abstract fun getStarted ()Ljava/time/OffsetDateTime;
+	public abstract fun getStatus ()Lio/cratis/chronicle/branches/BranchStatus;
+	public abstract fun getTags ()Ljava/util/List;
+	public abstract fun merge (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun merge$default (Lio/cratis/chronicle/branches/IBranch;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun renew (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class io/cratis/chronicle/branches/IBranch$DefaultImpls {
+	public static synthetic fun merge$default (Lio/cratis/chronicle/branches/IBranch;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public abstract interface class io/cratis/chronicle/branches/IBranches {
+	public static final field Companion Lio/cratis/chronicle/branches/IBranches$Companion;
+	public static final field unsupported Lio/cratis/chronicle/branches/IBranches;
+	public abstract fun forRehearsal (Lio/cratis/chronicle/branches/RehearsalName;)Lio/cratis/chronicle/IEventStore;
+	public abstract fun get (Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun getOpen (Lio/cratis/chronicle/branches/BranchName;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun mergeRehearsal (Lio/cratis/chronicle/branches/RehearsalName;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun mergeRehearsal$default (Lio/cratis/chronicle/branches/IBranches;Lio/cratis/chronicle/branches/RehearsalName;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun registerRehearsal (Lio/cratis/chronicle/branches/RehearsalName;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun registerRehearsal$default (Lio/cratis/chronicle/branches/IBranches;Lio/cratis/chronicle/branches/RehearsalName;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun start (Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;Lio/cratis/chronicle/branches/BranchLease;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun start (Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchLease;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun start$default (Lio/cratis/chronicle/branches/IBranches;Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;Lio/cratis/chronicle/branches/BranchLease;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun start$default (Lio/cratis/chronicle/branches/IBranches;Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchLease;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class io/cratis/chronicle/branches/IBranches$Companion {
+}
+
+public final class io/cratis/chronicle/branches/IBranches$DefaultImpls {
+	public static synthetic fun mergeRehearsal$default (Lio/cratis/chronicle/branches/IBranches;Lio/cratis/chronicle/branches/RehearsalName;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun registerRehearsal$default (Lio/cratis/chronicle/branches/IBranches;Lio/cratis/chronicle/branches/RehearsalName;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun start$default (Lio/cratis/chronicle/branches/IBranches;Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;Lio/cratis/chronicle/branches/BranchLease;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun start$default (Lio/cratis/chronicle/branches/IBranches;Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchLease;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public abstract interface class io/cratis/chronicle/branches/IBranchesCapability {
+	public abstract fun getBranches ()Lio/cratis/chronicle/branches/IBranches;
+}
+
+public final class io/cratis/chronicle/branches/InvalidBranchLease : java/lang/IllegalArgumentException {
+	public fun <init> (Lio/cratis/chronicle/branches/BranchLease;)V
+}
+
+public final class io/cratis/chronicle/branches/InvalidRehearsalName : java/lang/IllegalArgumentException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class io/cratis/chronicle/branches/RehearsalName {
+	public static final field Companion Lio/cratis/chronicle/branches/RehearsalName$Companion;
+	public static final field PATTERN Ljava/lang/String;
+	public static final field reservedNames Ljava/util/List;
+	public fun <init> (Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static final fun isValid (Ljava/lang/String;)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/cratis/chronicle/branches/RehearsalName$Companion {
+	public final fun isValid (Ljava/lang/String;)Z
+}
+
+public abstract interface annotation class io/cratis/chronicle/branches/RunsInBranch : java/lang/annotation/Annotation {
+	public abstract fun name ()Ljava/lang/String;
+}
+
+public abstract interface annotation class io/cratis/chronicle/branches/RunsInBranch$Container : java/lang/annotation/Annotation {
+	public abstract fun value ()[Lio/cratis/chronicle/branches/RunsInBranch;
+}
+
 public final class io/cratis/chronicle/captures/Capture {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/captures/CaptureStatus;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -651,6 +812,7 @@ public final class io/cratis/chronicle/connection/ChronicleServerIncompatible : 
 
 public final class io/cratis/chronicle/connection/ChronicleServices {
 	public fun <init> (Lio/grpc/Channel;)V
+	public final fun getBranches ()LCratis/Chronicle/Contracts/Branches/BranchesGrpcKt$BranchesCoroutineStub;
 	public final fun getCaptures ()LCratis/Chronicle/Contracts/Captures/CapturesGrpcKt$CapturesCoroutineStub;
 	public final fun getCompliance ()LCratis/Chronicle/Contracts/Compliance/ComplianceGrpcKt$ComplianceCoroutineStub;
 	public final fun getConnection ()LCratis/Chronicle/Contracts/Clients/ConnectionServiceGrpcKt$ConnectionServiceCoroutineStub;
@@ -1311,6 +1473,11 @@ public final class io/cratis/chronicle/eventSequences/EventLog : io/cratis/chron
 	public fun getTransactional ()Lio/cratis/chronicle/eventSequences/ITransactionalEventSequence;
 }
 
+public final class io/cratis/chronicle/eventSequences/EventLogBranches {
+	public static final fun branch (Lio/cratis/chronicle/eventSequences/IEventLog;Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;Lio/cratis/chronicle/branches/BranchLease;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun branch$default (Lio/cratis/chronicle/eventSequences/IEventLog;Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;Lio/cratis/chronicle/branches/BranchLease;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
 public class io/cratis/chronicle/eventSequences/EventSequence : io/cratis/chronicle/eventSequences/IEventSequence, io/cratis/chronicle/eventSequences/IEventSourceRoutingPreflight {
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;LCratis/Chronicle/Contracts/Sequences/EventSequencesGrpcKt$EventSequencesCoroutineStub;Lio/cratis/chronicle/diagnostics/ChronicleTraces;Lio/cratis/chronicle/artifacts/IRegistrationGate;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;LCratis/Chronicle/Contracts/Sequences/EventSequencesGrpcKt$EventSequencesCoroutineStub;Lio/cratis/chronicle/diagnostics/ChronicleTraces;Lio/cratis/chronicle/artifacts/IRegistrationGate;Lio/cratis/chronicle/eventSources/IEventSources;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -1831,6 +1998,8 @@ public final class io/cratis/chronicle/events/EventContext {
 	public synthetic fun <init> (JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;)V
 	public synthetic fun <init> (JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchReference;)V
+	public synthetic fun <init> (JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchReference;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()J
 	public final fun component10 ()Ljava/lang/String;
 	public final fun component11 ()Ljava/lang/String;
@@ -1841,7 +2010,9 @@ public final class io/cratis/chronicle/events/EventContext {
 	public final fun component16 ()Ljava/lang/String;
 	public final fun component17 ()Ljava/lang/String;
 	public final fun component18 ()Ljava/lang/Long;
+	public final fun component19 ()Lio/cratis/chronicle/branches/RehearsalName;
 	public final fun component2 ()Ljava/lang/String;
+	public final fun component20 ()Lio/cratis/chronicle/branches/BranchReference;
 	public final fun component3 ()Lio/cratis/chronicle/events/EventTypeDescriptor;
 	public final fun component4 ()Ljava/time/Instant;
 	public final fun component5 ()Ljava/util/UUID;
@@ -1852,10 +2023,13 @@ public final class io/cratis/chronicle/events/EventContext {
 	public final fun copy (JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;)Lio/cratis/chronicle/events/EventContext;
 	public final fun copy (JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/events/EventContext;
 	public final fun copy (JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;)Lio/cratis/chronicle/events/EventContext;
+	public final fun copy (JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchReference;)Lio/cratis/chronicle/events/EventContext;
 	public static synthetic fun copy$default (Lio/cratis/chronicle/events/EventContext;JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;ILjava/lang/Object;)Lio/cratis/chronicle/events/EventContext;
 	public static synthetic fun copy$default (Lio/cratis/chronicle/events/EventContext;JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lio/cratis/chronicle/events/EventContext;
 	public static synthetic fun copy$default (Lio/cratis/chronicle/events/EventContext;JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;ILjava/lang/Object;)Lio/cratis/chronicle/events/EventContext;
+	public static synthetic fun copy$default (Lio/cratis/chronicle/events/EventContext;JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchReference;ILjava/lang/Object;)Lio/cratis/chronicle/events/EventContext;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBranch ()Lio/cratis/chronicle/branches/BranchReference;
 	public final fun getCausation ()Ljava/util/List;
 	public final fun getCausedBy ()Lio/cratis/chronicle/identity/Identity;
 	public final fun getCompensationFor ()Ljava/lang/Long;
@@ -1871,6 +2045,7 @@ public final class io/cratis/chronicle/events/EventContext {
 	public final fun getNamespace ()Ljava/lang/String;
 	public final fun getObservationState ()Lio/cratis/chronicle/events/EventObservationState;
 	public final fun getOccurred ()Ljava/time/Instant;
+	public final fun getRehearsal ()Lio/cratis/chronicle/branches/RehearsalName;
 	public final fun getSequenceNumber ()J
 	public final fun getSubject ()Ljava/lang/String;
 	public final fun getTags ()Ljava/util/List;
@@ -2376,6 +2551,48 @@ public final class io/cratis/chronicle/java/AppendOptionsBuilder {
 	public static synthetic fun throughEventSource$default (Lio/cratis/chronicle/java/AppendOptionsBuilder;Ljava/lang/Class;Ljava/lang/String;ILjava/lang/Object;)Lio/cratis/chronicle/java/AppendOptionsBuilder;
 }
 
+public final class io/cratis/chronicle/java/BlockingBranch {
+	public fun <init> (Lio/cratis/chronicle/branches/IBranch;)V
+	public final fun discard ()Lio/cratis/chronicle/java/BlockingBranch;
+	public final fun getEventStore ()Lio/cratis/chronicle/java/BlockingEventStore;
+	public final fun getForkPoint ()J
+	public final fun getId ()Lio/cratis/chronicle/branches/BranchId;
+	public final fun getLease ()Lio/cratis/chronicle/branches/BranchLease;
+	public final fun getLeaseExpires ()Ljava/time/OffsetDateTime;
+	public final fun getName ()Lio/cratis/chronicle/branches/BranchName;
+	public final fun getNamespace ()Ljava/lang/String;
+	public final fun getOrigin ()Ljava/lang/String;
+	public final fun getStarted ()Ljava/time/OffsetDateTime;
+	public final fun getStatus ()Lio/cratis/chronicle/branches/BranchStatus;
+	public final fun getTags ()Ljava/util/List;
+	public final fun merge ()Lio/cratis/chronicle/java/BlockingBranch;
+	public final fun merge (Ljava/util/List;)Lio/cratis/chronicle/java/BlockingBranch;
+	public static synthetic fun merge$default (Lio/cratis/chronicle/java/BlockingBranch;Ljava/util/List;ILjava/lang/Object;)Lio/cratis/chronicle/java/BlockingBranch;
+	public final fun renew ()Lio/cratis/chronicle/java/BlockingBranch;
+	public fun toString ()Ljava/lang/String;
+	public final fun unwrap ()Lio/cratis/chronicle/branches/IBranch;
+}
+
+public final class io/cratis/chronicle/java/BlockingBranches {
+	public fun <init> (Lio/cratis/chronicle/branches/IBranches;)V
+	public final fun forRehearsal (Lio/cratis/chronicle/branches/RehearsalName;)Lio/cratis/chronicle/java/BlockingEventStore;
+	public final fun get (Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;)Lio/cratis/chronicle/java/BlockingBranch;
+	public final fun getOpen (Lio/cratis/chronicle/branches/BranchName;)Ljava/util/List;
+	public final fun mergeRehearsal (Lio/cratis/chronicle/branches/RehearsalName;)V
+	public final fun mergeRehearsal (Lio/cratis/chronicle/branches/RehearsalName;Ljava/util/List;)V
+	public static synthetic fun mergeRehearsal$default (Lio/cratis/chronicle/java/BlockingBranches;Lio/cratis/chronicle/branches/RehearsalName;Ljava/util/List;ILjava/lang/Object;)V
+	public final fun registerRehearsal (Lio/cratis/chronicle/branches/RehearsalName;)V
+	public final fun registerRehearsal (Lio/cratis/chronicle/branches/RehearsalName;Z)V
+	public static synthetic fun registerRehearsal$default (Lio/cratis/chronicle/java/BlockingBranches;Lio/cratis/chronicle/branches/RehearsalName;ZILjava/lang/Object;)V
+	public final fun start (Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;Lio/cratis/chronicle/branches/BranchLease;)Lio/cratis/chronicle/java/BlockingBranch;
+	public final fun start (Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;Lio/cratis/chronicle/branches/BranchLease;Ljava/util/List;)Lio/cratis/chronicle/java/BlockingBranch;
+	public final fun start (Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchLease;)Lio/cratis/chronicle/java/BlockingBranch;
+	public final fun start (Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchLease;Ljava/util/List;)Lio/cratis/chronicle/java/BlockingBranch;
+	public static synthetic fun start$default (Lio/cratis/chronicle/java/BlockingBranches;Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;Lio/cratis/chronicle/branches/BranchLease;Ljava/util/List;ILjava/lang/Object;)Lio/cratis/chronicle/java/BlockingBranch;
+	public static synthetic fun start$default (Lio/cratis/chronicle/java/BlockingBranches;Lio/cratis/chronicle/branches/BranchName;Lio/cratis/chronicle/branches/BranchId;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchLease;Ljava/util/List;ILjava/lang/Object;)Lio/cratis/chronicle/java/BlockingBranch;
+	public final fun unwrap ()Lio/cratis/chronicle/branches/IBranches;
+}
+
 public final class io/cratis/chronicle/java/BlockingChronicleClient : java/lang/AutoCloseable {
 	public static final field Companion Lio/cratis/chronicle/java/BlockingChronicleClient$Companion;
 	public fun <init> (Lio/cratis/chronicle/IChronicleClient;)V
@@ -2450,6 +2667,7 @@ public final class io/cratis/chronicle/java/BlockingEventStore {
 	public fun <init> (Lio/cratis/chronicle/IEventStore;)V
 	public final fun awaitRegistration ()V
 	public final fun beginUnitOfWork ()Lio/cratis/chronicle/java/BlockingUnitOfWork;
+	public final fun getBranches ()Lio/cratis/chronicle/java/BlockingBranches;
 	public final fun getEventLog ()Lio/cratis/chronicle/java/BlockingEventSequence;
 	public final fun getEventSequence (Ljava/lang/String;)Lio/cratis/chronicle/java/BlockingEventSequence;
 	public final fun getName ()Ljava/lang/String;

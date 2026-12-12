@@ -4,6 +4,10 @@
 package io.cratis.chronicle.events
 
 import io.cratis.chronicle.auditing.Causation
+import io.cratis.chronicle.branches.BranchId
+import io.cratis.chronicle.branches.BranchName
+import io.cratis.chronicle.branches.BranchReference
+import io.cratis.chronicle.branches.RehearsalName
 import io.cratis.chronicle.identity.Identity
 import java.time.Instant
 import java.util.UUID
@@ -33,6 +37,9 @@ import java.util.UUID
  * @property compensationFor The sequence number of the event this event compensates for, or `null` when it is
  *   not a compensation. The wire format cannot say "absent", so a compensation of the event at sequence
  *   number `0` reads as `null` too; check the event type when that matters.
+ * @property rehearsal The rehearsal the event was appended in, or `null` for production. A reactor uses it to work
+ *   with the rehearsal's configuration rather than production's.
+ * @property branch The branch the event was appended in, or `null` when it was not appended in a branch.
  */
 data class EventContext(
     val sequenceNumber: Long,
@@ -52,10 +59,67 @@ data class EventContext(
     val observationState: EventObservationState = EventObservationState.none,
     val subject: String = "",
     val eventSource: String = "",
-    val compensationFor: Long? = null
+    val compensationFor: Long? = null,
+    val rehearsal: RehearsalName? = null,
+    val branch: BranchReference? = null
 ) {
     /** Whether this event is a compensation for another event. */
     val isCompensation: Boolean get() = compensationFor != null
+
+    /**
+     * Preserves the `copy` shape, and its default arguments, from before [rehearsal] and [branch] existed;
+     * [rehearsal] and [branch] are carried over unchanged.
+     */
+    fun copy(
+        sequenceNumber: Long = this.sequenceNumber,
+        eventSourceId: String = this.eventSourceId,
+        eventType: EventTypeDescriptor = this.eventType,
+        occurred: Instant = this.occurred,
+        correlationId: UUID = this.correlationId,
+        causedBy: Identity = this.causedBy,
+        eventSourceType: String = this.eventSourceType,
+        eventStreamType: String = this.eventStreamType,
+        eventStreamId: String = this.eventStreamId,
+        eventStore: String = this.eventStore,
+        namespace: String = this.namespace,
+        causation: List<Causation> = this.causation,
+        tags: List<String> = this.tags,
+        hash: String = this.hash,
+        observationState: EventObservationState = this.observationState,
+        subject: String = this.subject,
+        eventSource: String = this.eventSource,
+        compensationFor: Long? = this.compensationFor
+    ): EventContext = copy(
+        sequenceNumber, eventSourceId, eventType, occurred, correlationId, causedBy, eventSourceType,
+        eventStreamType, eventStreamId, eventStore, namespace, causation, tags, hash, observationState,
+        subject, eventSource, compensationFor, rehearsal, branch
+    )
+
+    /** Preserves the constructor shape, and its default arguments, from before [rehearsal] and [branch] existed. */
+    constructor(
+        sequenceNumber: Long,
+        eventSourceId: String,
+        eventType: EventTypeDescriptor,
+        occurred: Instant,
+        correlationId: UUID,
+        causedBy: Identity,
+        eventSourceType: String = "",
+        eventStreamType: String = "",
+        eventStreamId: String = "",
+        eventStore: String = "",
+        namespace: String = "",
+        causation: List<Causation> = emptyList(),
+        tags: List<String> = emptyList(),
+        hash: String = "",
+        observationState: EventObservationState = EventObservationState.none,
+        subject: String = "",
+        eventSource: String = "",
+        compensationFor: Long? = null
+    ) : this(
+        sequenceNumber, eventSourceId, eventType, occurred, correlationId, causedBy, eventSourceType,
+        eventStreamType, eventStreamId, eventStore, namespace, causation, tags, hash, observationState,
+        subject, eventSource, compensationFor, null, null
+    )
 
     /**
      * Preserves the `copy` shape, and its default arguments, from before [compensationFor] existed;
@@ -167,3 +231,10 @@ data class EventContext(
  * is not a compensation carries - reads as `null`.
  */
 internal fun Long.toCompensatedSequenceNumber(): Long? = takeIf { it != 0L }
+
+/** Reads the wire `Rehearsal` value: empty means production, which is not a rehearsal. */
+internal fun String.toRehearsalName(): RehearsalName? = takeIf { it.isNotEmpty() }?.let(::RehearsalName)
+
+/** Reads the wire branch name and identifier: an empty name means the event was not appended in a branch. */
+internal fun branchReference(name: String, id: String): BranchReference? =
+    if (name.isEmpty()) null else BranchReference(BranchName(name), BranchId(id))

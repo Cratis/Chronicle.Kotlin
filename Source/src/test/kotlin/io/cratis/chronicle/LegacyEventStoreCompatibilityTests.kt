@@ -30,6 +30,13 @@ import io.cratis.chronicle.observation.IFailedPartitions
 import io.cratis.chronicle.observation.IObservers
 import io.cratis.chronicle.observation.IReactorsService
 import io.cratis.chronicle.observation.IReducersService
+import io.cratis.chronicle.branches.BranchId
+import io.cratis.chronicle.branches.BranchLease
+import io.cratis.chronicle.branches.BranchName
+import io.cratis.chronicle.branches.BranchesNotSupported
+import io.cratis.chronicle.branches.IBranches
+import io.cratis.chronicle.branches.IBranchesCapability
+import io.cratis.chronicle.eventSequences.branch
 import io.cratis.chronicle.patterns.IPatterns
 import io.cratis.chronicle.patterns.IPatternsCapability
 import io.cratis.chronicle.patterns.PatternGroupingKey
@@ -42,6 +49,7 @@ import io.cratis.chronicle.webhooks.IWebhooksService
 import io.mockk.coEvery
 import io.mockk.mockk
 import io.mockk.slot
+import java.time.Duration
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -121,6 +129,23 @@ class LegacyEventStoreCompatibilityTests {
         val store = legacyStore()
 
         assertThrows<PatternsNotSupported> { runBlocking { store.patterns.getPatternsAt(PatternGroupingKey("user")) } }
+    }
+
+    @Test
+    fun `a store written against the old interface reports branches as unsupported`() {
+        val store = legacyStore()
+
+        assertFalse((store as IEventStore) is IBranchesCapability)
+        assertSame(IBranches.unsupported, store.branches)
+    }
+
+    @Test
+    fun `starting a branch through an unsupported store fails loudly`() {
+        val store = legacyStore()
+        val lease = BranchLease(Duration.ofDays(1), Duration.ofDays(1))
+
+        assertThrows<BranchesNotSupported> { runBlocking { store.branches.start(BranchName("Simulation"), BranchId("1"), lease) } }
+        assertThrows<BranchesNotSupported> { runBlocking { store.eventLog.branch(BranchName("Simulation"), BranchId("1"), lease) } }
     }
 
     @Test

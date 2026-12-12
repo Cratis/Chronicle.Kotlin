@@ -47,6 +47,12 @@ class ArtifactRegistrations(
     private val startedReactors = mutableSetOf<KClass<*>>()
     private val startedReducers = mutableSetOf<KClass<*>>()
 
+    /**
+     * Which discovered reactors the event store runs. In a branch only the reactors that opted in for the branch name
+     * run; everywhere else every reactor does. Set before the first registration pass.
+     */
+    internal var admitsReactor: (KClass<*>) -> Boolean = { true }
+
     /** Completes once the first full registration pass has finished. */
     val completed: Deferred<Unit> get() = initial
 
@@ -95,7 +101,7 @@ class ArtifactRegistrations(
 
         val failures = mutableListOf<ObserverStartFailure>()
         for (reactor in artifacts.reactors) {
-            if (reactor in startedReactors) continue
+            if (reactor in startedReactors || !admitsReactor(reactor)) continue
             try {
                 eventStore.reactors.register(activator.activate(reactor))
                 startedReactors += reactor

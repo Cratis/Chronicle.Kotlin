@@ -178,6 +178,16 @@ class ArtifactRegistrationsTests {
     }
 
     @Test
+    fun `a reactor the event store does not run is not started, while reducers are`() = runTest {
+        val subject = registrations().also { it.admitsReactor = { false } }
+
+        subject.registerAll()
+
+        assertEquals(0, recorder.timesCalled(REACTORS))
+        assertTrue(recorder.of(REDUCERS).any { it is OrderStateReducer })
+    }
+
+    @Test
     fun `states the declarations again on a second pass`() = runTest {
         val subject = registrations()
         subject.registerAll()

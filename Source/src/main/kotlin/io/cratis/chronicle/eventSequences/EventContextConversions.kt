@@ -11,7 +11,9 @@ import io.cratis.chronicle.events.EventObservationState
 import io.cratis.chronicle.events.EventTypeDescriptor
 import io.cratis.chronicle.events.EventTypeGeneration
 import io.cratis.chronicle.events.EventTypeId
+import io.cratis.chronicle.events.branchReference
 import io.cratis.chronicle.events.toCompensatedSequenceNumber
+import io.cratis.chronicle.events.toRehearsalName
 import io.cratis.chronicle.identity.Identity
 import io.cratis.chronicle.toUuid
 import java.time.Instant
@@ -41,7 +43,9 @@ internal fun Sequences.AppendedEventResponse.toClient(eventStore: String, namesp
             observationState = EventObservationState(context.observationStateValue),
             subject = context.subject,
             eventSource = context.eventSource,
-            compensationFor = context.compensationFor.toCompensatedSequenceNumber()
+            compensationFor = context.compensationFor.toCompensatedSequenceNumber(),
+            rehearsal = context.rehearsal.toRehearsalName(),
+            branch = branchReference(context.branchName, context.branchId)
         ),
         content = content
     )

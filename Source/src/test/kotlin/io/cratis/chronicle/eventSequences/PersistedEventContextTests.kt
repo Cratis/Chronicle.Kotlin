@@ -7,6 +7,10 @@ import Cratis.Chronicle.Contracts.Sequences.EventSequencesGrpcKt
 import Cratis.Chronicle.Contracts.Sequences.Sequences
 import io.cratis.chronicle.auditing.Causation
 import io.cratis.chronicle.auditing.CausationType
+import io.cratis.chronicle.branches.BranchId
+import io.cratis.chronicle.branches.BranchName
+import io.cratis.chronicle.branches.BranchReference
+import io.cratis.chronicle.branches.RehearsalName
 import io.cratis.chronicle.events.EventObservationState
 import io.cratis.chronicle.identity.Identity
 import io.cratis.chronicle.toBclGuid
@@ -16,6 +20,7 @@ import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -60,6 +65,28 @@ class PersistedEventContextTests {
         assertEquals("", events.single().context.eventSourceType)
         assertEquals("", events.single().context.eventStreamType)
         assertEquals("", events.single().context.eventStreamId)
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    fun `an event read from a rehearsal and branch carries both`(readBySource: Boolean) = runBlocking {
+        val stored = wireEvent("Account", "Default", "source-1").toBuilder()
+            .apply { contextBuilder.setRehearsal("Staging").setBranchName("Simulation").setBranchId("sim-1") }
+            .build()
+
+        val context = read(readBySource, stored).single().context
+
+        assertEquals(RehearsalName("Staging"), context.rehearsal)
+        assertEquals(BranchReference(BranchName("Simulation"), BranchId("sim-1")), context.branch)
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    fun `an event read from production has no rehearsal or branch`(readBySource: Boolean) = runBlocking {
+        val context = read(readBySource, wireEvent("Account", "Default", "source-1")).single().context
+
+        assertNull(context.rehearsal)
+        assertNull(context.branch)
     }
 
     private suspend fun read(readBySource: Boolean, stored: Sequences.AppendedEventResponse): List<AppendedEvent> {

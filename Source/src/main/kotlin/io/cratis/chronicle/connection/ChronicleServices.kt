@@ -3,6 +3,7 @@
 
 package io.cratis.chronicle.connection
 
+import Cratis.Chronicle.Contracts.Branches.BranchesGrpcKt
 import Cratis.Chronicle.Contracts.Captures.CapturesGrpcKt
 import Cratis.Chronicle.Contracts.EventSources.EventSourcesGrpcKt
 import Cratis.Chronicle.Contracts.Clients.ConnectionServiceGrpcKt
@@ -85,6 +86,8 @@ class ChronicleServices(channel: io.grpc.Channel) {
         ImportsGrpcKt.ImportsCoroutineStub(channel)
     val patterns: PatternsGrpcKt.PatternsCoroutineStub =
         PatternsGrpcKt.PatternsCoroutineStub(channel)
+    val branches: BranchesGrpcKt.BranchesCoroutineStub =
+        BranchesGrpcKt.BranchesCoroutineStub(channel)
 
     /**
      * Who this client registers projections as, so the kernel can say when it has applied them. Empty when the program
