@@ -8,6 +8,7 @@ import io.cratis.chronicle.artifacts.ClientArtifacts
 import io.cratis.chronicle.artifacts.IArtifactActivator
 import io.cratis.chronicle.artifacts.IClientArtifacts
 import io.cratis.chronicle.connection.ChronicleConnectionString
+import io.cratis.chronicle.observation.IObserverDeliveryScope
 import io.cratis.chronicle.readModels.DefaultReadModelNamingPolicy
 import io.cratis.chronicle.readModels.ReadModelNamingPolicy
 import io.cratis.chronicle.sinks.WellKnownSinkTypes
@@ -64,6 +65,13 @@ data class ChronicleOptions @JvmOverloads constructor(
      * On by default; see [withMultiplexObservation].
      */
     var multiplexObservation: Boolean = true
+        private set
+
+    /**
+     * The scopes every reactor and reducer delivery runs in, in order. Empty by default; see
+     * [withObserverDeliveryScopes]. Like [readModelNamingPolicy] it is carried over by the `with` methods.
+     */
+    var observerDeliveryScopes: List<IObserverDeliveryScope> = emptyList()
         private set
 
     /** The sink type graph projections are stored in. See [withDefaultGraphSinkTypeId]. */
@@ -126,8 +134,16 @@ data class ChronicleOptions @JvmOverloads constructor(
         copy().carrying(this).also { it.multiplexObservation = enabled }
 
     /** Carries over the settings that are not constructor parameters, which `copy` does not. */
+    /**
+     * Runs every reactor and reducer delivery in the coroutine context [scopes] contribute, combined in order, for
+     * example to give reactors the ambient state of the namespace their events come from. Replaces earlier scopes.
+     */
+    fun withObserverDeliveryScopes(scopes: List<IObserverDeliveryScope>): ChronicleOptions =
+        copy().carrying(this).also { it.observerDeliveryScopes = java.util.Collections.unmodifiableList(ArrayList(scopes)) }
+
     private fun carrying(source: ChronicleOptions): ChronicleOptions {
         readModelNamingPolicy = source.readModelNamingPolicy
+        observerDeliveryScopes = source.observerDeliveryScopes
         defaultGraphSinkTypeId = source.defaultGraphSinkTypeId
         multiplexObservation = source.multiplexObservation
         return this
@@ -144,7 +160,8 @@ data class ChronicleOptions @JvmOverloads constructor(
             openTelemetry == other.openTelemetry &&
             readModelNamingPolicy == other.readModelNamingPolicy &&
             defaultGraphSinkTypeId == other.defaultGraphSinkTypeId &&
-            multiplexObservation == other.multiplexObservation
+            multiplexObservation == other.multiplexObservation &&
+            observerDeliveryScopes == other.observerDeliveryScopes
 
     override fun hashCode(): Int = listOf(
         connectionString,
@@ -156,7 +173,8 @@ data class ChronicleOptions @JvmOverloads constructor(
         openTelemetry,
         readModelNamingPolicy,
         defaultGraphSinkTypeId,
-        multiplexObservation
+        multiplexObservation,
+        observerDeliveryScopes
     ).hashCode()
 
     companion object {

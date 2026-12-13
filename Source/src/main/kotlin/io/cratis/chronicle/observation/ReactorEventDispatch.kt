@@ -32,6 +32,7 @@ import kotlinx.coroutines.CancellationException
  * @param arguments Supplies the per-event handler parameters past the event.
  * @param sideEffects Appends whatever a per-event handler returned.
  * @param traces Produces a span per handler invocation.
+ * @param delivery Runs every handler and batch method invocation in the context the observer delivery scopes contribute.
  */
 internal class ReactorEventDispatch(
     private val registration: ReactorRegistration,
@@ -39,7 +40,8 @@ internal class ReactorEventDispatch(
     private val middlewares: ReactorMiddlewares,
     private val arguments: ReactorMethodArguments,
     private val sideEffects: ReactorSideEffects,
-    private val traces: ChronicleTraces = ChronicleTraces.default
+    private val traces: ChronicleTraces = ChronicleTraces.default,
+    private val delivery: ObserverDelivery = ObserverDelivery.none
 ) {
     /**
      * Observes every event of [page], and answers with one outcome per partition, in the page's order.
@@ -102,7 +104,7 @@ internal class ReactorEventDispatch(
         val batch = EventBatch(observed.map { it.second }).apply { canDefer = context.canDefer }
         try {
             traces.span("Chronicle observe batch ${method.name}", batchAttributes(batch)) {
-                if (method.takesContextAt(2)) method.invoke(reactor, batch, context) else method.invoke(reactor, batch)
+                delivery.run { if (method.takesContextAt(2)) method.invoke(reactor, batch, context) else method.invoke(reactor, batch) }
             }
             problems += batch.outcomes.map { outcome ->
                 // The batch speaks in event sources; the kernel in partitions, which name them.
@@ -183,13 +185,15 @@ internal class ReactorEventDispatch(
             // The span covers the middlewares as well as the handler, so a middleware that is itself
             // slow shows up as part of what handling the event cost - which is the number anyone
             // reading the trace came for.
-            val result = traces.span("Chronicle observe ${context.eventType.id.value}", attributesFor(context)) {
-                val event = chronicleGson.fromJson(appendedEvent.content, handler.eventClass.java)
-                middlewares.invoke(context, event) {
-                    handler.invoke(reactor, event, *arguments.resolve(handler, context).toTypedArray())
+            delivery.run {
+                val result = traces.span("Chronicle observe ${context.eventType.id.value}", attributesFor(context)) {
+                    val event = chronicleGson.fromJson(appendedEvent.content, handler.eventClass.java)
+                    middlewares.invoke(context, event) {
+                        handler.invoke(reactor, event, *arguments.resolve(handler, context).toTypedArray())
+                    }
                 }
+                sideEffects.append(result, context.eventSourceId)
             }
-            sideEffects.append(result, context.eventSourceId)
             null
         } catch (e: CancellationException) {
             throw e

@@ -76,9 +76,16 @@ class ReactorsService internal constructor(
 
     private val sideEffects = ReactorSideEffects(eventLog)
 
+    /** The scopes every delivery to a reactor registered from now on runs in; set by the event store. */
+    internal var deliveryScopes: List<IObserverDeliveryScope> = emptyList()
+
     override suspend fun register(reactor: Any): Job {
         val registration = ReactorRegistration.from(reactor::class, arguments)
-        val dispatch = ReactorEventDispatch(registration, reactor, middlewares, arguments, sideEffects, traces)
+        val delivery = ObserverDelivery(
+            deliveryScopes,
+            ObserverDeliveryContext(eventStoreName, namespace, registration.id, ObserverDeliveryKind.REACTOR, reactor.javaClass)
+        )
+        val dispatch = ReactorEventDispatch(registration, reactor, middlewares, arguments, sideEffects, traces, delivery)
 
         val eventTypes = registration.handlers.eventTypes.map { (id, eventKClass) ->
             val ann = eventKClass.findAnnotation<EventType>()!!

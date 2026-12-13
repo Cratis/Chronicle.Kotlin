@@ -74,6 +74,9 @@ class ReducersService internal constructor(
         { ObservationReconnectBackoff() }, { delay(it) }, observe
     )
 
+    /** The scopes every delivery to a reducer registered from now on runs in; set by the event store. */
+    internal var deliveryScopes: List<IObserverDeliveryScope> = emptyList()
+
     override suspend fun register(reducer: Any): Job {
         val registration = ReducerRegistration.from(reducer::class)
 
@@ -82,7 +85,11 @@ class ReducersService internal constructor(
         registration.readModelClass?.let { readModels?.registerWithObserver(it, 1, registration.id, passive = !registration.isActive) }
         readModels?.registerReducer(reducer, registration)
 
-        val dispatch = ReducerEventDispatch(registration, ReducerFold(registration, reducer, traces))
+        val delivery = ObserverDelivery(
+            deliveryScopes,
+            ObserverDeliveryContext(eventStoreName, namespace, registration.id, ObserverDeliveryKind.REDUCER, reducer.javaClass)
+        )
+        val dispatch = ReducerEventDispatch(registration, ReducerFold(registration, reducer, traces), delivery)
 
         val eventTypes = registration.eventTypes.map { (id, eventClass) ->
             val ann = eventClass.findAnnotation<EventType>()!!

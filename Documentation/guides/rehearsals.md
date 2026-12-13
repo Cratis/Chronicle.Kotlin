@@ -174,6 +174,36 @@ fun whereAppended(context: EventContext): String {
 }
 ```
 
+## Running deliveries in their rehearsal
+
+Reactors and reducers receive the events of every namespace they observe,
+rehearsals included. To give each delivery the ambient state of the
+namespace its events come from, register an `IObserverDeliveryScope`. It is
+told which event store, namespace and observer a delivery is for, and the
+coroutine context it returns wraps every reactor handler and batch method,
+with its middlewares and returned side effects, and every reducer fold:
+
+<!-- validate: declarations -->
+
+```kotlin
+import io.cratis.chronicle.observation.IObserverDeliveryScope
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
+
+class Stage(val namespace: String) : AbstractCoroutineContextElement(Key) {
+    companion object Key : CoroutineContext.Key<Stage>
+}
+
+val stageScope = IObserverDeliveryScope { delivery -> Stage(delivery.namespace) }
+```
+
+Pass the scopes to `ChronicleOptions.withObserverDeliveryScopes`; with the
+Spring Boot starter, every `IObserverDeliveryScope` bean is registered, in
+`@Order`. Contexts of several scopes are combined in order, so a later
+scope wins for the same key. A scope that throws fails the delivery like a
+failing handler. Arc uses this to run every reactor in the rehearsal of its
+events.
+
 ## From Java
 
 `BlockingEventStore.getBranches()` offers the same operations without

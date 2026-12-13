@@ -12,6 +12,7 @@ import io.cratis.chronicle.artifacts.IArtifactActivator
 import io.cratis.chronicle.artifacts.IClientArtifacts
 import io.cratis.chronicle.connection.ChronicleConnectionString
 import io.cratis.chronicle.namespaces.IEventStoreNamespaceResolver
+import io.cratis.chronicle.observation.IObserverDeliveryScope
 import io.cratis.chronicle.readModels.ReadModelNamingPolicy
 import io.cratis.chronicle.sinks.WellKnownSinkTypes
 import io.cratis.chronicle.spring.ChronicleProperties.NamespaceResolution.Strategy
@@ -54,6 +55,9 @@ class ChronicleAutoConfiguration {
      * A single [ReadModelNamingPolicy] bean, declared by the application or by an integration that adapts
      * another layer's naming (such as Arc's), decides the container each read model is stored in; without
      * one, or when more than one is declared and none is primary, the read model identifier is used.
+     *
+     * Every [IObserverDeliveryScope] bean, in `@Order`, contributes to the coroutine context each reactor and reducer
+     * delivery runs in.
      */
     @Bean
     @ConditionalOnMissingBean
@@ -62,7 +66,8 @@ class ChronicleAutoConfiguration {
         applicationContext: ApplicationContext,
         artifactActivator: IArtifactActivator,
         @Value("\${spring.application.name:Unknown}") applicationName: String,
-        readModelNamingPolicy: ObjectProvider<ReadModelNamingPolicy>
+        readModelNamingPolicy: ObjectProvider<ReadModelNamingPolicy>,
+        observerDeliveryScopes: ObjectProvider<IObserverDeliveryScope>
     ): ChronicleOptions = ChronicleOptions(
         connectionString = ChronicleConnectionString.parse(properties.connectionString),
         programIdentifier = properties.programIdentifier ?: applicationName,
@@ -73,6 +78,10 @@ class ChronicleAutoConfiguration {
         artifacts = clientArtifacts(properties, applicationContext),
         artifactActivator = artifactActivator
     ).let { options -> readModelNamingPolicy.getIfUnique()?.let(options::withReadModelNamingPolicy) ?: options }
+        .let { options ->
+            val scopes = observerDeliveryScopes.orderedStream().toList()
+            if (scopes.isEmpty()) options else options.withObserverDeliveryScopes(scopes)
+        }
 
     /** Lets artifacts be ordinary Spring components, with ordinary constructor injection. */
     @Bean

@@ -54,6 +54,7 @@ import io.cratis.chronicle.java.asArgumentResolver
 import io.cratis.chronicle.java.asReactorMiddleware
 import io.cratis.chronicle.observation.FailedPartitions
 import io.cratis.chronicle.observation.IFailedPartitions
+import io.cratis.chronicle.observation.IObserverDeliveryScope
 import io.cratis.chronicle.observation.IObservers
 import io.cratis.chronicle.observation.IReactorMethodArgumentResolver
 import io.cratis.chronicle.observation.IReactorMiddleware
@@ -110,6 +111,8 @@ import java.util.concurrent.ConcurrentHashMap
  * @param runsInBranch The name of the branch this event store is, deciding which reactors run in it, or `null` when it
  *   is not opened as a branch. Reactors in a branch run only when annotated with
  *   [io.cratis.chronicle.branches.RunsInBranch] for its name.
+ * @param observerDeliveryScopes The scopes every reactor and reducer delivery runs in, from
+ *   [ChronicleOptions.observerDeliveryScopes].
  */
 class EventStore internal constructor(
     override val name: String,
@@ -123,7 +126,8 @@ class EventStore internal constructor(
     private val traces: ChronicleTraces,
     private val readModelNamingPolicy: ReadModelNamingPolicy,
     private val defaultGraphSinkTypeId: String,
-    private val runsInBranch: BranchName?
+    private val runsInBranch: BranchName?,
+    private val observerDeliveryScopes: List<IObserverDeliveryScope> = emptyList()
 ) : IEventStore, IEventSourcesCapability, IPatternsCapability, IBranchesCapability {
     /** Creates an event store that is not opened as a branch. */
     constructor(
@@ -267,7 +271,7 @@ class EventStore internal constructor(
             ReactorMethodArguments(discoveredArgumentResolvers() + ReadModelArgument(readModelsService)),
             traces,
             services::observeReactor
-        )
+        ).also { it.deliveryScopes = observerDeliveryScopes }
     }
 
     /**
@@ -322,7 +326,7 @@ class EventStore internal constructor(
     override val reducers: IReducersService by lazy {
         ReducersService(
             name, namespace, lifecycle, services.reducers, defaultSinkTypeId, readModelsService, traces, services::observeReducer
-        )
+        ).also { it.deliveryScopes = observerDeliveryScopes }
     }
 
     override val projections: IProjectionsService by lazy {
