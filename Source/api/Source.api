@@ -40,6 +40,7 @@ public final class io/cratis/chronicle/ChronicleOptions {
 	public final fun getDefaultSinkTypeId ()Ljava/lang/String;
 	public final fun getMaxReceiveMessageSize ()Ljava/lang/Integer;
 	public final fun getMultiplexObservation ()Z
+	public final fun getObserverDeliveryScopes ()Ljava/util/List;
 	public final fun getOpenTelemetry ()Lio/opentelemetry/api/OpenTelemetry;
 	public final fun getProgramIdentifier ()Ljava/lang/String;
 	public final fun getReadModelNamingPolicy ()Lio/cratis/chronicle/readModels/ReadModelNamingPolicy;
@@ -49,6 +50,7 @@ public final class io/cratis/chronicle/ChronicleOptions {
 	public final fun withDefaultGraphSinkTypeId (Ljava/lang/String;)Lio/cratis/chronicle/ChronicleOptions;
 	public final fun withMaxReceiveMessageSize (Ljava/lang/Integer;)Lio/cratis/chronicle/ChronicleOptions;
 	public final fun withMultiplexObservation (Z)Lio/cratis/chronicle/ChronicleOptions;
+	public final fun withObserverDeliveryScopes (Ljava/util/List;)Lio/cratis/chronicle/ChronicleOptions;
 	public final fun withReadModelNamingPolicy (Lio/cratis/chronicle/readModels/ReadModelNamingPolicy;)Lio/cratis/chronicle/ChronicleOptions;
 	public final fun withoutAutoRegistration ()Lio/cratis/chronicle/ChronicleOptions;
 }
@@ -3340,6 +3342,10 @@ public final class io/cratis/chronicle/observation/IFailedPartitions$DefaultImpl
 	public static synthetic fun retry-uzUZsrw$default (Lio/cratis/chronicle/observation/IFailedPartitions;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
+public abstract interface class io/cratis/chronicle/observation/IObserverDeliveryScope {
+	public abstract fun enter (Lio/cratis/chronicle/observation/ObserverDeliveryContext;)Lkotlin/coroutines/CoroutineContext;
+}
+
 public abstract interface class io/cratis/chronicle/observation/IObservers {
 	public abstract fun fastForward (Lkotlin/reflect/KClass;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun fastForward-s7YucsY (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -3401,6 +3407,33 @@ public final class io/cratis/chronicle/observation/ObservationState : java/lang/
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lio/cratis/chronicle/observation/ObservationState;
 	public static fun values ()[Lio/cratis/chronicle/observation/ObservationState;
+}
+
+public final class io/cratis/chronicle/observation/ObserverDeliveryContext {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/observation/ObserverDeliveryKind;Ljava/lang/Class;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Lio/cratis/chronicle/observation/ObserverDeliveryKind;
+	public final fun component5 ()Ljava/lang/Class;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/observation/ObserverDeliveryKind;Ljava/lang/Class;)Lio/cratis/chronicle/observation/ObserverDeliveryContext;
+	public static synthetic fun copy$default (Lio/cratis/chronicle/observation/ObserverDeliveryContext;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/observation/ObserverDeliveryKind;Ljava/lang/Class;ILjava/lang/Object;)Lio/cratis/chronicle/observation/ObserverDeliveryContext;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArtifactType ()Ljava/lang/Class;
+	public final fun getEventStore ()Ljava/lang/String;
+	public final fun getKind ()Lio/cratis/chronicle/observation/ObserverDeliveryKind;
+	public final fun getNamespace ()Ljava/lang/String;
+	public final fun getObserverId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/cratis/chronicle/observation/ObserverDeliveryKind : java/lang/Enum {
+	public static final field REACTOR Lio/cratis/chronicle/observation/ObserverDeliveryKind;
+	public static final field REDUCER Lio/cratis/chronicle/observation/ObserverDeliveryKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/cratis/chronicle/observation/ObserverDeliveryKind;
+	public static fun values ()[Lio/cratis/chronicle/observation/ObserverDeliveryKind;
 }
 
 public final class io/cratis/chronicle/observation/ObserverHasNoHandlers : java/lang/IllegalArgumentException {

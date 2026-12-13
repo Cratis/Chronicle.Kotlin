@@ -21,10 +21,12 @@ import java.time.Duration
  *
  * @param registration What was read off the reducer class at registration.
  * @param fold Folds one event source's events.
+ * @param delivery Runs every fold in the context the observer delivery scopes contribute.
  */
 internal class ReducerEventDispatch(
     private val registration: ReducerRegistration,
-    private val fold: ReducerFold
+    private val fold: ReducerFold,
+    private val delivery: ObserverDelivery = ObserverDelivery.none
 ) {
     /** Folds every partition of [page], answering in the page's order. */
     suspend fun observe(page: DeliveredPage, context: BatchContext): List<PartitionOutcome> {
@@ -37,7 +39,7 @@ internal class ReducerEventDispatch(
     }
 
     private suspend fun reduce(partition: DeliveredPartition, context: BatchContext): PartitionOutcome {
-        return when (val result = fold.reduce(partition.events, initialStateOf(partition), context)) {
+        return when (val result = delivery.run { fold.reduce(partition.events, initialStateOf(partition), context) }) {
             is ReduceResult.Reduced -> PartitionOutcome(
                 partition.partition,
                 PartitionState.Success,
