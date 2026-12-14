@@ -10,6 +10,48 @@ import java.util.UUID
 /** The capability a kernel advertises when it can store and deliver scheduled appends. */
 const val SCHEDULED_APPENDS_CAPABILITY: String = "scheduled-appends"
 
+/** The capability a kernel advertises when it commits scheduled appends together with the events of an append. */
+const val APPEND_WITH_SCHEDULES_CAPABILITY: String = "append-with-schedules"
+
+/**
+ * An event to append when it is due, committed together with the events of
+ * [IEventSequence.appendManyWithSchedules] or not at all.
+ *
+ * @property key The key of the schedule, unique in the event sequence. A pending schedule of the same key is
+ *   replaced; the same content again changes nothing.
+ * @property due When the event is appended. A time in the past is appended as soon as the kernel delivers it.
+ * @property event The event to append, routed as any event of an append is. Its idempotency key is not used:
+ *   the kernel appends it once by the key of the schedule.
+ */
+data class ScheduledEvent(
+    val key: String,
+    val due: Instant,
+    val event: EventForEventSourceId
+)
+
+/**
+ * The result of appending events together with scheduled appends.
+ *
+ * @property events The append result of each event, in order. Not successful when the append or a schedule was refused.
+ * @property schedules What happened to each scheduled append, in order. Empty when the append was refused.
+ */
+data class AppendManyWithSchedulesResult(
+    val events: List<AppendResult>,
+    val schedules: List<ScheduleAppendResult>
+) {
+    /** Whether the events were appended and the schedules made. */
+    val isSuccess: Boolean
+        get() = events.all { it.isSuccess }
+
+    /**
+     * Why the append was refused, when it was. Starts with `SchedulesRefused` when a schedule was refused, or
+     * `SchedulesDelivering` when a key is being delivered right now; retry the latter. Nothing was appended or
+     * scheduled.
+     */
+    val errors: List<AppendError>
+        get() = events.firstOrNull()?.errors ?: emptyList()
+}
+
 /** The outcome of scheduling an append. */
 enum class ScheduleAppendStatus {
     /** A new schedule, or a new revision that replaced a pending one. */
