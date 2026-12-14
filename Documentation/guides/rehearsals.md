@@ -194,7 +194,9 @@ class Stage(val namespace: String) : AbstractCoroutineContextElement(Key) {
     companion object Key : CoroutineContext.Key<Stage>
 }
 
-val stageScope = IObserverDeliveryScope { delivery -> Stage(delivery.namespace) }
+val stageScope = IObserverDeliveryScope { delivery ->
+    Stage(delivery.namespace)
+}
 ```
 
 Pass the scopes to `ChronicleOptions.withObserverDeliveryScopes`; with the
