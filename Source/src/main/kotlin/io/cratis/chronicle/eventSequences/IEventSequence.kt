@@ -255,6 +255,33 @@ interface IEventSequence {
     ): ScheduleAppendResult = throw ScheduledAppendsNotSupported(this::class.java)
 
     /**
+     * Appends events and schedules appends in one commit: the events and the schedules exist together or not at all.
+     *
+     * Use it where a command records a fact and the moment it ends, such as `TrialGranted` with a scheduled
+     * `TrialExpired`. Two calls fail apart: scheduling first leaves a schedule for a trial that never started when the
+     * append is refused, and appending first leaves a trial that never ends when the process dies in between.
+     *
+     * A refused event (a constraint, a concurrency check), a refused schedule (an invalid key, an unregistered event
+     * type, personal or protected data) or a key that is being delivered right now refuses the whole call: the result
+     * is not a success, its errors start with `SchedulesRefused` or `SchedulesDelivering` (retry the latter) and
+     * nothing is appended or scheduled. A key can appear once in an append.
+     *
+     * @param events The events to append, for one or several event sources. At least one.
+     * @param schedules The events to append when they are due. A pending schedule of the same key is replaced.
+     * @param concurrencyScopes Optional concurrency scopes keyed by event source id.
+     * @param correlationId Optional correlation id. Defaults to the current one.
+     * @return The [AppendManyWithSchedulesResult].
+     * @throws ScheduledAppendsNotSupported if the kernel does not advertise the `append-with-schedules` capability, or
+     * this implementation cannot commit them together; nothing is sent, and there is no fallback to two calls.
+     */
+    suspend fun appendManyWithSchedules(
+        events: List<EventForEventSourceId>,
+        schedules: List<ScheduledEvent>,
+        concurrencyScopes: Map<String, ConcurrencyScope> = emptyMap(),
+        correlationId: UUID? = null
+    ): AppendManyWithSchedulesResult = throw ScheduledAppendsNotSupported(this::class.java)
+
+    /**
      * Cancels a scheduled append that is still pending, so its event is never appended.
      *
      * A cancel and the delivery cannot both win: whichever the kernel commits first decides. A schedule that is already

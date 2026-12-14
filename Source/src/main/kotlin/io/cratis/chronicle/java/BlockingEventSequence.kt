@@ -9,6 +9,7 @@ import io.cratis.chronicle.eventSequences.AppendedEvent
 import io.cratis.chronicle.eventSequences.CancelScheduledAppendResult
 import io.cratis.chronicle.eventSequences.CompensateOptions
 import io.cratis.chronicle.eventSequences.EventForEventSourceId
+import io.cratis.chronicle.eventSequences.concurrency.ConcurrencyScope
 import io.cratis.chronicle.eventSequences.EventSequenceNumber
 import io.cratis.chronicle.eventSequences.IEventSequence
 import io.cratis.chronicle.eventSequences.RedactionReason
@@ -21,6 +22,7 @@ import io.cratis.chronicle.imports.ImportOptions
 import io.cratis.chronicle.imports.ImportProgress
 import io.cratis.chronicle.imports.ImportResult
 import io.cratis.fundamentals.concepts.ConceptAs
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Flow as JdkFlow
 import java.util.function.Consumer
@@ -165,6 +167,23 @@ class BlockingEventSequence(private val sequence: IEventSequence) {
         event: Any,
         options: ScheduleAppendOptions? = null
     ): ScheduleAppendResult = runBlocking { sequence.scheduleAppend(key, due, eventSourceId, event, options) }
+
+    /**
+     * Appends [events] and schedules [schedules] in one commit: they exist together or not at all. A refused event,
+     * a refused schedule or a key being delivered right now refuses the whole call, and nothing is appended or
+     * scheduled.
+     *
+     * @throws io.cratis.chronicle.eventSequences.ScheduledAppendsNotSupported if the kernel does not advertise the
+     * `append-with-schedules` capability; nothing is sent.
+     */
+    @JvmOverloads
+    fun appendManyWithSchedules(
+        events: List<EventForEventSourceId>,
+        schedules: List<io.cratis.chronicle.eventSequences.ScheduledEvent>,
+        concurrencyScopes: Map<String, ConcurrencyScope> = emptyMap(),
+        correlationId: UUID? = null
+    ): io.cratis.chronicle.eventSequences.AppendManyWithSchedulesResult =
+        runBlocking { sequence.appendManyWithSchedules(events, schedules, concurrencyScopes, correlationId) }
 
     /** Cancels the pending scheduled append named [key], so its event is never appended. */
     fun cancelScheduledAppend(key: String): CancelScheduledAppendResult =

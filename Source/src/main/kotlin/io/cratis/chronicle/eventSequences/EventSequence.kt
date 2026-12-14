@@ -270,7 +270,17 @@ open class EventSequence(
         events: List<EventForEventSourceId>,
         concurrencyScopes: Map<String, ConcurrencyScope>,
         correlationId: UUID?
-    ): List<AppendResult> {
+    ): List<AppendResult> = appendManyForEventSourcesCore(events, concurrencyScopes, correlationId, emptyList()).results
+
+    /** The results of an append of events for event sources, with the response they were read from. */
+    private class CommittedAppend(val results: List<AppendResult>, val response: Sequences.AppendManyResponse)
+
+    private suspend fun appendManyForEventSourcesCore(
+        events: List<EventForEventSourceId>,
+        concurrencyScopes: Map<String, ConcurrencyScope>,
+        correlationId: UUID?,
+        schedules: List<ScheduledEvent>
+    ): CommittedAppend {
         val effectiveCorrelationId = correlationId ?: correlationIdManager.current
 
         val routings = events.map { routingFor(it.eventSource, it.eventStream, it.eventSourceType, it.eventStreamType) }
@@ -304,6 +314,15 @@ open class EventSequence(
                         .build()
                 }
             )
+            addAllSchedules(
+                schedules.map { schedule ->
+                    Sequences.ScheduledEvent.newBuilder()
+                        .setKey(schedule.key)
+                        .setDue(schedule.due.toContractsDateTimeOffset())
+                        .setEvent(schedule.event.toScheduledContract())
+                        .build()
+                }
+            )
         }.build()
 
         // A single AppendManyForEventSources RPC call commits all events as one atomic operation on
@@ -320,7 +339,7 @@ open class EventSequence(
             routings.map { it?.definition?.name.orEmpty() }
         )
 
-        return results
+        return CommittedAppend(results, response)
     }
 
     override suspend fun hasEventsFor(eventSourceId: String): Boolean {
@@ -488,6 +507,27 @@ open class EventSequence(
 
     private fun requireScheduledAppends() {
         if (!supportsScheduledAppends) throw ScheduledAppendsNotSupported()
+    }
+
+    override suspend fun appendManyWithSchedules(
+        events: List<EventForEventSourceId>,
+        schedules: List<ScheduledEvent>,
+        concurrencyScopes: Map<String, ConcurrencyScope>,
+        correlationId: UUID?
+    ): AppendManyWithSchedulesResult {
+        if (APPEND_WITH_SCHEDULES_CAPABILITY !in advertisedCapabilities()) throw ScheduledAppendsNotSupported()
+        require(events.isNotEmpty()) { "An append that carries scheduled appends needs at least one event." }
+        require(schedules.none { it.key.isBlank() }) { "A schedule key must not be blank." }
+        require(schedules.map { it.key }.toSet().size == schedules.size) { "A key can be scheduled only once in an append." }
+        registrationGate.awaitOpen()
+
+        return traces.span("Chronicle appendMany", appendManyAttributes(events.size)) {
+            val committed = appendManyForEventSourcesCore(events, concurrencyScopes, correlationId, schedules)
+            AppendManyWithSchedulesResult(
+                committed.results,
+                if (committed.results.all { it.isSuccess }) committed.response.schedulesList.map { it.toClient() } else emptyList()
+            )
+        }
     }
 
     override suspend fun scheduleAppend(
@@ -943,6 +983,31 @@ open class EventSequence(
             .setContent(chronicleGson.toJson(this.event))
             .setSubject(this.subject ?: this.eventSourceId)
             .build()
+
+    /**
+     * Converts an event that is scheduled with an append, routed through its event source definition exactly as the
+     * events of a batch are, to the contract of a scheduled event.
+     */
+    private fun EventForEventSourceId.toScheduledContract(): Sequences.EventForEventSourceIdWithNamedTags {
+        val routing = routingFor(eventSource, eventStream, eventSourceType, eventStreamType)
+        val routed = routing?.let {
+            copy(eventSourceType = it.eventSourceType, eventStreamType = it.eventStreamType ?: eventStreamType)
+        } ?: this
+        val plain = routed.toContractForEventSource(routing?.definition?.name)
+        return Sequences.EventForEventSourceIdWithNamedTags.newBuilder()
+            .setEventSourceId(plain.eventSourceId)
+            .setEventSourceType(plain.eventSourceType)
+            .setEventStreamType(plain.eventStreamType)
+            .setEventStreamId(plain.eventStreamId)
+            .setEventType(plain.eventType)
+            .setContent(plain.content)
+            .addAllTags(plain.tagsList)
+            .setOccurred(plain.occurred)
+            .setSubject(plain.subject)
+            .setEventSource(plain.eventSource)
+            .addAllCausation(causationFor(routed.causation) {}.map { c -> c.toContractsCausation() })
+            .build()
+    }
 
     /**
      * The rich shape carried inside an [Sequences.AppendManyForEventSourcesRequest] batch, where each

@@ -161,6 +161,18 @@ internal fun Sequences.QueryResult_IEnumerable_ScheduledAppendSnapshotResponse.e
 }
 
 @JvmSynthetic
+internal fun Sequences.ScheduleAppendResult.toClient(): ScheduleAppendResult = ScheduleAppendResult(
+    status = when (status) {
+        Sequences.ScheduleAppendStatus.Scheduled -> ScheduleAppendStatus.SCHEDULED
+        Sequences.ScheduleAppendStatus.AlreadyScheduled -> ScheduleAppendStatus.ALREADY_SCHEDULED
+        Sequences.ScheduleAppendStatus.SCHEDULE_APPEND_STATUS_Delivering -> ScheduleAppendStatus.DELIVERING
+        else -> ScheduleAppendStatus.REJECTED
+    },
+    revision = revision,
+    errors = errorsList.toList()
+)
+
+@JvmSynthetic
 internal fun Sequences.ScheduleAppendResponse.toClient(): ScheduleAppendResult = ScheduleAppendResult(
     status = when (status) {
         Sequences.ScheduleAppendStatus.Scheduled -> ScheduleAppendStatus.SCHEDULED

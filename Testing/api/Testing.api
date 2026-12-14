@@ -28,6 +28,7 @@ public final class io/cratis/chronicle/testing/InMemoryEventSequence : io/cratis
 	public fun append (Ljava/lang/String;Ljava/lang/Object;Lio/cratis/chronicle/eventSequences/AppendOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun appendMany (Ljava/lang/String;Ljava/util/List;Lio/cratis/chronicle/eventSequences/AppendOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun appendMany (Ljava/util/List;Ljava/util/Map;Ljava/util/UUID;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun appendManyWithSchedules (Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/UUID;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun beginImport (Lio/cratis/chronicle/imports/ImportId;Lio/cratis/chronicle/imports/ImportOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun beginImport (Lio/cratis/chronicle/imports/ImportOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun cancelScheduledAppend (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

@@ -1222,6 +1222,9 @@ public final class io/cratis/chronicle/eventSequences/AppendError {
 	public static final field COMPENSATED_EVENT_NOT_FOUND Ljava/lang/String;
 	public static final field Companion Lio/cratis/chronicle/eventSequences/AppendError$Companion;
 	public static final field EVENT_TYPE_DOES_NOT_COMPENSATE_EVENT_TYPE Ljava/lang/String;
+	public static final field SCHEDULES_DELIVERING Ljava/lang/String;
+	public static final field SCHEDULES_NOT_SUPPORTED Ljava/lang/String;
+	public static final field SCHEDULES_REFUSED Ljava/lang/String;
 	public fun <init> (Ljava/lang/String;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun copy (Ljava/lang/String;)Lio/cratis/chronicle/eventSequences/AppendError;
@@ -1231,10 +1234,27 @@ public final class io/cratis/chronicle/eventSequences/AppendError {
 	public fun hashCode ()I
 	public final fun isCompensatedEventNotFound ()Z
 	public final fun isEventTypeDoesNotCompensateEventType ()Z
+	public final fun isSchedulesDelivering ()Z
+	public final fun isSchedulesRefused ()Z
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class io/cratis/chronicle/eventSequences/AppendError$Companion {
+}
+
+public final class io/cratis/chronicle/eventSequences/AppendManyWithSchedulesResult {
+	public fun <init> (Ljava/util/List;Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;)Lio/cratis/chronicle/eventSequences/AppendManyWithSchedulesResult;
+	public static synthetic fun copy$default (Lio/cratis/chronicle/eventSequences/AppendManyWithSchedulesResult;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lio/cratis/chronicle/eventSequences/AppendManyWithSchedulesResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getErrors ()Ljava/util/List;
+	public final fun getEvents ()Ljava/util/List;
+	public final fun getSchedules ()Ljava/util/List;
+	public fun hashCode ()I
+	public final fun isSuccess ()Z
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class io/cratis/chronicle/eventSequences/AppendOptions {
@@ -1514,6 +1534,7 @@ public class io/cratis/chronicle/eventSequences/EventSequence : io/cratis/chroni
 	public fun append (Ljava/lang/String;Ljava/lang/Object;Lio/cratis/chronicle/eventSequences/AppendOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun appendMany (Ljava/lang/String;Ljava/util/List;Lio/cratis/chronicle/eventSequences/AppendOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun appendMany (Ljava/util/List;Ljava/util/Map;Ljava/util/UUID;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun appendManyWithSchedules (Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/UUID;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun beginImport (Lio/cratis/chronicle/imports/ImportId;Lio/cratis/chronicle/imports/ImportOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun beginImport (Lio/cratis/chronicle/imports/ImportOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun cancelScheduledAppend (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -1611,6 +1632,7 @@ public abstract interface class io/cratis/chronicle/eventSequences/IEventLog : i
 }
 
 public final class io/cratis/chronicle/eventSequences/IEventLog$DefaultImpls {
+	public static fun appendManyWithSchedules (Lio/cratis/chronicle/eventSequences/IEventLog;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/UUID;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun beginImport (Lio/cratis/chronicle/eventSequences/IEventLog;Lio/cratis/chronicle/imports/ImportId;Lio/cratis/chronicle/imports/ImportOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun beginImport (Lio/cratis/chronicle/eventSequences/IEventLog;Lio/cratis/chronicle/imports/ImportOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun cancelScheduledAppend (Lio/cratis/chronicle/eventSequences/IEventLog;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -1630,6 +1652,8 @@ public abstract interface class io/cratis/chronicle/eventSequences/IEventSequenc
 	public abstract fun appendMany (Ljava/util/List;Ljava/util/Map;Ljava/util/UUID;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun appendMany$default (Lio/cratis/chronicle/eventSequences/IEventSequence;Ljava/lang/String;Ljava/util/List;Lio/cratis/chronicle/eventSequences/AppendOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun appendMany$default (Lio/cratis/chronicle/eventSequences/IEventSequence;Ljava/util/List;Ljava/util/Map;Ljava/util/UUID;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun appendManyWithSchedules (Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/UUID;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun appendManyWithSchedules$default (Lio/cratis/chronicle/eventSequences/IEventSequence;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/UUID;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public fun beginImport (Lio/cratis/chronicle/imports/ImportId;Lio/cratis/chronicle/imports/ImportOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun beginImport (Lio/cratis/chronicle/imports/ImportOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun beginImport$default (Lio/cratis/chronicle/eventSequences/IEventSequence;Lio/cratis/chronicle/imports/ImportId;Lio/cratis/chronicle/imports/ImportOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -1670,6 +1694,8 @@ public final class io/cratis/chronicle/eventSequences/IEventSequence$DefaultImpl
 	public static synthetic fun append$default (Lio/cratis/chronicle/eventSequences/IEventSequence;Ljava/lang/String;Ljava/lang/Object;Lio/cratis/chronicle/eventSequences/AppendOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun appendMany$default (Lio/cratis/chronicle/eventSequences/IEventSequence;Ljava/lang/String;Ljava/util/List;Lio/cratis/chronicle/eventSequences/AppendOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun appendMany$default (Lio/cratis/chronicle/eventSequences/IEventSequence;Ljava/util/List;Ljava/util/Map;Ljava/util/UUID;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun appendManyWithSchedules (Lio/cratis/chronicle/eventSequences/IEventSequence;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/UUID;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun appendManyWithSchedules$default (Lio/cratis/chronicle/eventSequences/IEventSequence;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/UUID;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static fun beginImport (Lio/cratis/chronicle/eventSequences/IEventSequence;Lio/cratis/chronicle/imports/ImportId;Lio/cratis/chronicle/imports/ImportOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun beginImport (Lio/cratis/chronicle/eventSequences/IEventSequence;Lio/cratis/chronicle/imports/ImportOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun beginImport$default (Lio/cratis/chronicle/eventSequences/IEventSequence;Lio/cratis/chronicle/imports/ImportId;Lio/cratis/chronicle/imports/ImportOptions;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -1831,12 +1857,28 @@ public final class io/cratis/chronicle/eventSequences/ScheduledAppendState : jav
 }
 
 public final class io/cratis/chronicle/eventSequences/ScheduledAppendsKt {
+	public static final field APPEND_WITH_SCHEDULES_CAPABILITY Ljava/lang/String;
 	public static final field SCHEDULED_APPENDS_CAPABILITY Ljava/lang/String;
 }
 
 public final class io/cratis/chronicle/eventSequences/ScheduledAppendsNotSupported : java/lang/UnsupportedOperationException {
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/Class;)V
+}
+
+public final class io/cratis/chronicle/eventSequences/ScheduledEvent {
+	public fun <init> (Ljava/lang/String;Ljava/time/Instant;Lio/cratis/chronicle/eventSequences/EventForEventSourceId;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/time/Instant;
+	public final fun component3 ()Lio/cratis/chronicle/eventSequences/EventForEventSourceId;
+	public final fun copy (Ljava/lang/String;Ljava/time/Instant;Lio/cratis/chronicle/eventSequences/EventForEventSourceId;)Lio/cratis/chronicle/eventSequences/ScheduledEvent;
+	public static synthetic fun copy$default (Lio/cratis/chronicle/eventSequences/ScheduledEvent;Ljava/lang/String;Ljava/time/Instant;Lio/cratis/chronicle/eventSequences/EventForEventSourceId;ILjava/lang/Object;)Lio/cratis/chronicle/eventSequences/ScheduledEvent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDue ()Ljava/time/Instant;
+	public final fun getEvent ()Lio/cratis/chronicle/eventSequences/EventForEventSourceId;
+	public final fun getKey ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class io/cratis/chronicle/eventSequences/TransactionalEventSequence : io/cratis/chronicle/eventSequences/ITransactionalEventSequence {
@@ -2791,6 +2833,10 @@ public final class io/cratis/chronicle/java/BlockingEventSequence {
 	public final fun appendMany (Ljava/util/List;)Ljava/util/List;
 	public static synthetic fun appendMany$default (Lio/cratis/chronicle/java/BlockingEventSequence;Lio/cratis/fundamentals/concepts/ConceptAs;Ljava/util/List;Lio/cratis/chronicle/eventSequences/AppendOptions;ILjava/lang/Object;)Ljava/util/List;
 	public static synthetic fun appendMany$default (Lio/cratis/chronicle/java/BlockingEventSequence;Ljava/lang/String;Ljava/util/List;Lio/cratis/chronicle/eventSequences/AppendOptions;ILjava/lang/Object;)Ljava/util/List;
+	public final fun appendManyWithSchedules (Ljava/util/List;Ljava/util/List;)Lio/cratis/chronicle/eventSequences/AppendManyWithSchedulesResult;
+	public final fun appendManyWithSchedules (Ljava/util/List;Ljava/util/List;Ljava/util/Map;)Lio/cratis/chronicle/eventSequences/AppendManyWithSchedulesResult;
+	public final fun appendManyWithSchedules (Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/UUID;)Lio/cratis/chronicle/eventSequences/AppendManyWithSchedulesResult;
+	public static synthetic fun appendManyWithSchedules$default (Lio/cratis/chronicle/java/BlockingEventSequence;Ljava/util/List;Ljava/util/List;Ljava/util/Map;Ljava/util/UUID;ILjava/lang/Object;)Lio/cratis/chronicle/eventSequences/AppendManyWithSchedulesResult;
 	public final fun beginImport ()Ljava/util/concurrent/CompletableFuture;
 	public final fun beginImport (Lio/cratis/chronicle/imports/ImportId;)Ljava/util/concurrent/CompletableFuture;
 	public final fun beginImport (Lio/cratis/chronicle/imports/ImportId;Lio/cratis/chronicle/imports/ImportOptions;)Ljava/util/concurrent/CompletableFuture;

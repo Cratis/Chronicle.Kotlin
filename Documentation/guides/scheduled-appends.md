@@ -73,6 +73,29 @@ sequence, earliest due first. A schedule is `PENDING`, `DELIVERING`,
 `DELIVERED`, `CANCELLED` or `FAILED`; a delivered one carries the sequence
 number the event got.
 
+## Scheduling together with an append
+
+A command that records a fact and the moment it ends makes two changes that
+belong together. As two calls they fail apart: scheduling first leaves a
+schedule for a trial that never started when the append is refused, and
+appending first leaves a trial that never ends when the process dies in
+between. `appendManyWithSchedules` sends both in one append, and Chronicle
+commits them in one transaction: the events and the schedules exist together or
+not at all.
+
+<ChronicleClientTabs snippet="events/scheduled-appends/append-with-schedules" />
+
+`result.schedules` has one `ScheduleAppendResult` per schedule, in order. A
+refused event (a constraint, a concurrency check), a refused schedule (an
+invalid key, an unregistered type, personal or protected data) or a key that is
+being delivered right now refuses the whole call: the result is not a success,
+its `errors` start with `SchedulesRefused` or `SchedulesDelivering` (retry the
+latter), and nothing is appended or scheduled. A key can appear once in an
+append, and the append needs at least one event. Against a kernel that does not
+also advertise `append-with-schedules` (Chronicle 19.245.0 or later) the call
+throws `ScheduledAppendsNotSupported`, sends nothing, and never falls back to
+two calls.
+
 ## What Chronicle appends
 
 When the schedule is due Chronicle appends the event once, however delivery
@@ -84,7 +107,7 @@ scheduling the key again replaces it, which is how you retry it.
 
 ## Requirements
 
-Chronicle 19.244.0 or later. Against an older kernel every call throws
+Chronicle 19.244.0 or later, and 19.245.0 for `appendManyWithSchedules`. Against an older kernel every call throws
 `ScheduledAppendsNotSupported`, and nothing is sent; check
 `eventLog.supportsScheduledAppends` first when an older kernel might be
 connected. From Java use `BlockingEventStore.getEventLog()`.
