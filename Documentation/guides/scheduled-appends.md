@@ -83,7 +83,47 @@ between. `appendManyWithSchedules` sends both in one append, and Chronicle
 commits them in one transaction: the events and the schedules exist together or
 not at all.
 
-<ChronicleClientTabs snippet="events/scheduled-appends/append-with-schedules" />
+<!-- validate: declarations -->
+
+```kotlin
+import io.cratis.chronicle.IEventStore
+import io.cratis.chronicle.eventSequences.EventForEventSourceId
+import io.cratis.chronicle.eventSequences.ScheduledAppendsNotSupported
+import io.cratis.chronicle.eventSequences.ScheduledEvent
+import io.cratis.chronicle.events.EventType
+import java.time.Duration
+import java.time.Instant
+
+@EventType
+data class TrialGrantedWithEnd(val days: Long)
+
+@EventType
+data class TrialExpiredWithEnd(val endsAt: String)
+
+class TrialGrantService(private val store: IEventStore) {
+    suspend fun grantTrialWithEnd(vesselId: String, days: Long): Boolean {
+        val endsAt = Instant.now().plus(Duration.ofDays(days))
+        val granted = EventForEventSourceId(vesselId, TrialGrantedWithEnd(days))
+        val expired = EventForEventSourceId(
+            vesselId,
+            TrialExpiredWithEnd(endsAt.toString())
+        )
+
+        return try {
+            // Both commit together, or neither does. The key comes from the
+            // business meaning, so granting again replaces the pending end.
+            val result = store.eventLog.appendManyWithSchedules(
+                listOf(granted),
+                listOf(ScheduledEvent("trial:$vesselId", endsAt, expired))
+            )
+            result.isSuccess
+        } catch (e: ScheduledAppendsNotSupported) {
+            // The connected kernel is too old; nothing was sent.
+            false
+        }
+    }
+}
+```
 
 `result.schedules` has one `ScheduleAppendResult` per schedule, in order. A
 refused event (a constraint, a concurrency check), a refused schedule (an
@@ -107,7 +147,8 @@ scheduling the key again replaces it, which is how you retry it.
 
 ## Requirements
 
-Chronicle 19.244.0 or later, and 19.245.0 for `appendManyWithSchedules`. Against an older kernel every call throws
+Chronicle 19.244.0 or later, and 19.245.0 for `appendManyWithSchedules`.
+Against an older kernel every call throws
 `ScheduledAppendsNotSupported`, and nothing is sent; check
 `eventLog.supportsScheduledAppends` first when an older kernel might be
 connected. From Java use `BlockingEventStore.getEventLog()`.
