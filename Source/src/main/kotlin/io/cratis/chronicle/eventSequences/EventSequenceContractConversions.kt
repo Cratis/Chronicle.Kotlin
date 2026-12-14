@@ -135,3 +135,90 @@ internal fun Sequences.QueryResult_IEnumerable_AppendedEventResponse.ensureSucce
     ensureSuccessMessage(operation, isAuthorized, "", exceptionMessagesList)
     return this
 }
+
+@JvmSynthetic
+internal fun Sequences.CommandResult_ScheduleAppendResponse.ensureSuccess(operation: String): Sequences.ScheduleAppendResponse {
+    ensureSuccessMessage(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList)
+    return response
+}
+
+@JvmSynthetic
+internal fun Sequences.CommandResult_CancelScheduledAppendResponse.ensureSuccess(operation: String): Sequences.CancelScheduledAppendResponse {
+    ensureSuccessMessage(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList)
+    return response
+}
+
+@JvmSynthetic
+internal fun Sequences.QueryResult_ScheduledAppendSnapshotResponse.ensureSuccess(operation: String): Sequences.ScheduledAppendSnapshotResponse? {
+    ensureSuccessMessage(operation, isAuthorized, "", exceptionMessagesList)
+    return if (hasData()) data else null
+}
+
+@JvmSynthetic
+internal fun Sequences.QueryResult_IEnumerable_ScheduledAppendSnapshotResponse.ensureSuccess(operation: String): List<Sequences.ScheduledAppendSnapshotResponse> {
+    ensureSuccessMessage(operation, isAuthorized, "", exceptionMessagesList)
+    return dataList
+}
+
+@JvmSynthetic
+internal fun Sequences.ScheduleAppendResponse.toClient(): ScheduleAppendResult = ScheduleAppendResult(
+    status = when (status) {
+        Sequences.ScheduleAppendStatus.Scheduled -> ScheduleAppendStatus.SCHEDULED
+        Sequences.ScheduleAppendStatus.AlreadyScheduled -> ScheduleAppendStatus.ALREADY_SCHEDULED
+        Sequences.ScheduleAppendStatus.SCHEDULE_APPEND_STATUS_Delivering -> ScheduleAppendStatus.DELIVERING
+        else -> ScheduleAppendStatus.REJECTED
+    },
+    revision = revision,
+    errors = errorsList.toList()
+)
+
+@JvmSynthetic
+internal fun Sequences.CancelScheduledAppendResponse.toClient(): CancelScheduledAppendResult = CancelScheduledAppendResult(
+    when (status) {
+        Sequences.CancelScheduledAppendStatus.CANCEL_SCHEDULED_APPEND_STATUS_Cancelled -> CancelScheduledAppendStatus.CANCELLED
+        Sequences.CancelScheduledAppendStatus.NotFound -> CancelScheduledAppendStatus.NOT_FOUND
+        Sequences.CancelScheduledAppendStatus.CANCEL_SCHEDULED_APPEND_STATUS_Delivered -> CancelScheduledAppendStatus.DELIVERED
+        Sequences.CancelScheduledAppendStatus.CANCEL_SCHEDULED_APPEND_STATUS_Delivering -> CancelScheduledAppendStatus.DELIVERING
+        Sequences.CancelScheduledAppendStatus.CANCEL_SCHEDULED_APPEND_STATUS_Failed -> CancelScheduledAppendStatus.FAILED
+        else -> CancelScheduledAppendStatus.ALREADY_CANCELLED
+    }
+)
+
+@JvmSynthetic
+internal fun Sequences.ScheduledAppendSnapshotResponse.toClient(): ScheduledAppend {
+    val clientState = when (state) {
+        Sequences.ScheduledAppendState.SCHEDULED_APPEND_STATE_Pending -> ScheduledAppendState.PENDING
+        Sequences.ScheduledAppendState.SCHEDULED_APPEND_STATE_Delivering -> ScheduledAppendState.DELIVERING
+        Sequences.ScheduledAppendState.SCHEDULED_APPEND_STATE_Delivered -> ScheduledAppendState.DELIVERED
+        Sequences.ScheduledAppendState.SCHEDULED_APPEND_STATE_Cancelled -> ScheduledAppendState.CANCELLED
+        else -> ScheduledAppendState.FAILED
+    }
+    return ScheduledAppend(
+        key = key,
+        revision = revision,
+        eventSourceId = eventSourceId,
+        eventType = eventType,
+        due = if (hasDue()) due.value.toInstantOrNull() else null,
+        state = clientState,
+        scheduledAt = if (hasScheduledAt()) scheduledAt.value.toInstantOrNull() else null,
+        attempts = attempts,
+        nextAttempt = if (hasNextAttempt()) nextAttempt.value.toInstantOrNull() else null,
+        endedAt = if (hasEndedAt()) endedAt.value.toInstantOrNull() else null,
+        // The wire carries an absent sequence number as zero; only a delivered schedule has one.
+        sequenceNumber = if (clientState == ScheduledAppendState.DELIVERED) EventSequenceNumber(sequenceNumber) else null,
+        lastError = lastError.ifEmpty { null }
+    )
+}
+
+@JvmSynthetic
+internal fun ScheduledAppendState?.toContractFilter(): Sequences.ScheduledAppendStateFilter = when (this) {
+    null -> Sequences.ScheduledAppendStateFilter.Any
+    ScheduledAppendState.PENDING -> Sequences.ScheduledAppendStateFilter.SCHEDULED_APPEND_STATE_FILTER_Pending
+    ScheduledAppendState.DELIVERING -> Sequences.ScheduledAppendStateFilter.SCHEDULED_APPEND_STATE_FILTER_Delivering
+    ScheduledAppendState.DELIVERED -> Sequences.ScheduledAppendStateFilter.SCHEDULED_APPEND_STATE_FILTER_Delivered
+    ScheduledAppendState.CANCELLED -> Sequences.ScheduledAppendStateFilter.SCHEDULED_APPEND_STATE_FILTER_Cancelled
+    ScheduledAppendState.FAILED -> Sequences.ScheduledAppendStateFilter.SCHEDULED_APPEND_STATE_FILTER_Failed
+}
+
+private fun String.toInstantOrNull(): Instant? =
+    if (isEmpty()) null else runCatching { java.time.OffsetDateTime.parse(this).toInstant() }.getOrNull()

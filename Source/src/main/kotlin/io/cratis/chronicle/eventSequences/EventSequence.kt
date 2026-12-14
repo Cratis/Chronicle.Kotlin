@@ -480,6 +480,108 @@ open class EventSequence(
         }
     }
 
+    /** What the kernel advertised on the channel in use. Set by the event store; nothing when none was advertised. */
+    internal var advertisedCapabilities: () -> Set<String> = { emptySet() }
+
+    override val supportsScheduledAppends: Boolean
+        get() = SCHEDULED_APPENDS_CAPABILITY in advertisedCapabilities()
+
+    private fun requireScheduledAppends() {
+        if (!supportsScheduledAppends) throw ScheduledAppendsNotSupported()
+    }
+
+    override suspend fun scheduleAppend(
+        key: String,
+        due: Instant,
+        eventSourceId: String,
+        event: Any,
+        options: ScheduleAppendOptions?
+    ): ScheduleAppendResult {
+        requireScheduledAppends()
+        require(key.isNotBlank()) { "A schedule key must not be blank." }
+        registrationGate.awaitOpen()
+        val eventType = resolveEventType(event)
+
+        return traces.span(
+            "Chronicle schedule append ${eventType.id.value}",
+            appendAttributes(eventSourceId, eventType.id.value)
+        ) {
+            val correlationId = options?.correlationId ?: correlationIdManager.current
+            val causationChain = causationFor(options?.causation ?: emptyList()) {
+                causationManager.add(CausationType.appendEvent, mapOf("eventType" to eventType.id.value))
+            }
+            val identity = identityProvider.currentIdentity
+            val esName = eventStoreName
+            val ns = this@EventSequence.namespace
+            val request = Sequences.ScheduleAppendRequest.newBuilder().apply {
+                this.eventStore = esName
+                this.namespace = ns
+                this.eventSequenceId = id.value
+                this.key = key
+                this.due = due.toContractsDateTimeOffset()
+                this.eventSourceId = eventSourceId
+                options?.eventSourceType?.let { this.eventSourceType = it }
+                options?.eventStreamType?.let { this.eventStreamType = it }
+                options?.eventStreamId?.let { this.eventStreamId = it }
+                this.eventType = eventType.toContractsEventType()
+                this.content = chronicleGson.toJson(event)
+                this.correlationId = correlationId.toBclGuid()
+                addAllTags(options?.tags ?: emptyList())
+                options?.occurred?.let { this.occurred = it.toContractsDateTimeOffset() }
+                this.subject = options?.subject ?: eventSourceId
+                addAllCausation(causationChain.map { c -> c.toContractsCausation() })
+                this.causedBy = identity.withoutDuplicates().toContractsIdentity()
+            }.build()
+
+            stub.scheduleAppend(request).ensureSuccess("schedule append").toClient()
+        }
+    }
+
+    override suspend fun cancelScheduledAppend(key: String): CancelScheduledAppendResult {
+        requireScheduledAppends()
+        val esName = eventStoreName
+        val ns = this@EventSequence.namespace
+        val request = Sequences.CancelScheduledAppendRequest.newBuilder().apply {
+            this.eventStore = esName
+            this.namespace = ns
+            this.eventSequenceId = id.value
+            this.key = key
+        }.build()
+        return stub.cancelScheduledAppend(request).ensureSuccess("cancel scheduled append").toClient()
+    }
+
+    override suspend fun getScheduledAppend(key: String): ScheduledAppend? {
+        requireScheduledAppends()
+        val esName = eventStoreName
+        val ns = this@EventSequence.namespace
+        val request = Sequences.GetScheduledAppendRequest.newBuilder().apply {
+            this.eventStore = esName
+            this.namespace = ns
+            this.eventSequenceId = id.value
+            this.key = key
+        }.build()
+        return stub.getScheduledAppend(request).ensureSuccess("get scheduled append")?.toClient()
+    }
+
+    override suspend fun getScheduledAppends(
+        eventSourceId: String?,
+        state: ScheduledAppendState?,
+        limit: Int?
+    ): List<ScheduledAppend> {
+        requireScheduledAppends()
+        val esName = eventStoreName
+        val ns = this@EventSequence.namespace
+        val request = Sequences.GetScheduledAppendsRequest.newBuilder().apply {
+            this.eventStore = esName
+            this.namespace = ns
+            this.eventSequenceId = id.value
+            eventSourceId?.let { this.eventSourceId = it }
+            this.state = state.toContractFilter()
+            limit?.let { this.limit = it }
+        }.build()
+        return stub.getScheduledAppends(request).ensureSuccess("get scheduled appends").map { it.toClient() }
+    }
+
     override suspend fun redact(sequenceNumber: EventSequenceNumber, reason: RedactionReason) {
         val causationChain = causationManager.currentChain
         val identity = identityProvider.currentIdentity

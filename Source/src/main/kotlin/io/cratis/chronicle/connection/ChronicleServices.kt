@@ -36,6 +36,10 @@ import io.cratis.chronicle.observation.MultiplexedObservation
 import kotlinx.coroutines.flow.Flow
 
 class ChronicleServices(channel: io.grpc.Channel) {
+    /** What the kernel advertised on the channel in use; nothing when the compatibility check was skipped. */
+    @Volatile
+    var advertisedCapabilities: () -> Set<String> = { emptySet() }
+
     val connection: ConnectionServiceGrpcKt.ConnectionServiceCoroutineStub =
         ConnectionServiceGrpcKt.ConnectionServiceCoroutineStub(channel)
     val eventStores: EventStoresGrpcKt.EventStoresCoroutineStub =
