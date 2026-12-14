@@ -22,6 +22,8 @@
   href: appending-events.md
 - name: Compensating events
   href: compensation.md
+- name: Scheduled appends
+  href: scheduled-appends.md
 - name: Event sources and streams
   href: event-sources.md
 - name: Migrate append routing

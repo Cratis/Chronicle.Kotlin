@@ -6,11 +6,16 @@ package io.cratis.chronicle.java
 import io.cratis.chronicle.eventSequences.AppendOptions
 import io.cratis.chronicle.eventSequences.AppendResult
 import io.cratis.chronicle.eventSequences.AppendedEvent
+import io.cratis.chronicle.eventSequences.CancelScheduledAppendResult
 import io.cratis.chronicle.eventSequences.CompensateOptions
 import io.cratis.chronicle.eventSequences.EventForEventSourceId
 import io.cratis.chronicle.eventSequences.EventSequenceNumber
 import io.cratis.chronicle.eventSequences.IEventSequence
 import io.cratis.chronicle.eventSequences.RedactionReason
+import io.cratis.chronicle.eventSequences.ScheduleAppendOptions
+import io.cratis.chronicle.eventSequences.ScheduleAppendResult
+import io.cratis.chronicle.eventSequences.ScheduledAppend
+import io.cratis.chronicle.eventSequences.ScheduledAppendState
 import io.cratis.chronicle.imports.ImportId
 import io.cratis.chronicle.imports.ImportOptions
 import io.cratis.chronicle.imports.ImportProgress
@@ -140,6 +145,41 @@ class BlockingEventSequence(private val sequence: IEventSequence) {
     @JvmOverloads
     fun compensate(compensationFor: Long, event: Any, options: CompensateOptions? = null): AppendResult =
         runBlocking { sequence.compensate(EventSequenceNumber(compensationFor), event, options) }
+
+    /** Whether the connected kernel can store and deliver scheduled appends. */
+    val supportsScheduledAppends: Boolean
+        get() = sequence.supportsScheduledAppends
+
+    /**
+     * Schedules [event] to be appended to [eventSourceId] when it is due: the kernel stores the intent durably and
+     * appends the event then. [key] names the intent and is unique in the event sequence; scheduling a pending key
+     * replaces it.
+     *
+     * @throws io.cratis.chronicle.eventSequences.ScheduledAppendsNotSupported if the kernel does not support it.
+     */
+    @JvmOverloads
+    fun scheduleAppend(
+        key: String,
+        due: java.time.Instant,
+        eventSourceId: String,
+        event: Any,
+        options: ScheduleAppendOptions? = null
+    ): ScheduleAppendResult = runBlocking { sequence.scheduleAppend(key, due, eventSourceId, event, options) }
+
+    /** Cancels the pending scheduled append named [key], so its event is never appended. */
+    fun cancelScheduledAppend(key: String): CancelScheduledAppendResult =
+        runBlocking { sequence.cancelScheduledAppend(key) }
+
+    /** Gets the scheduled append named [key], or `null` when there is none. */
+    fun getScheduledAppend(key: String): ScheduledAppend? = runBlocking { sequence.getScheduledAppend(key) }
+
+    /** Gets the scheduled appends, earliest due first, optionally of one event source and state. */
+    @JvmOverloads
+    fun getScheduledAppends(
+        eventSourceId: String? = null,
+        state: ScheduledAppendState? = null,
+        limit: Int? = null
+    ): List<ScheduledAppend> = runBlocking { sequence.getScheduledAppends(eventSourceId, state, limit) }
 
     /** Redacts the event at [sequenceNumber]. */
     fun redact(sequenceNumber: Long, reason: String) {

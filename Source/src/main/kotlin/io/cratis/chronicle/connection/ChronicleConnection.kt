@@ -59,6 +59,7 @@ class ChronicleConnection @JvmOverloads constructor(
 
     val services: ChronicleServices by lazy {
         ChronicleServices(channel).also {
+            it.advertisedCapabilities = { capabilities }
             it.multiplexedObservation.advertisedCapabilities = { capabilities }
             it.multiplexedObservation.enabled = { multiplexObservation }
             it.registrant = registrant

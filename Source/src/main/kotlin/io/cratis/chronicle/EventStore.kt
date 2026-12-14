@@ -239,6 +239,7 @@ class EventStore internal constructor(
         EventLog(name, namespace, services.eventSequences, unitOfWorkManager, traces, registrationGate, eventSources).also {
             it.resolveConstraintMessage = (constraints as ConstraintsService)::resolveMessageFor
             it.importCalls = importCalls
+            it.advertisedCapabilities = { services.advertisedCapabilities() }
             it.branches = branches
         }
     }
@@ -441,6 +442,7 @@ class EventStore internal constructor(
                 EventSequence(id, name, namespace, services.eventSequences, traces, registrationGate, eventSources).also {
                     it.resolveConstraintMessage = (constraints as ConstraintsService)::resolveMessageFor
                     it.importCalls = importCalls
+                    it.advertisedCapabilities = { services.advertisedCapabilities() }
                 }
             }
         }

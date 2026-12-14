@@ -223,6 +223,74 @@ interface IEventSequence {
         throw CompensationsNotSupported(this::class.java)
 
     /**
+     * Whether the connected kernel can store and deliver scheduled appends. Defaults to `false` for implementations that
+     * do not support them.
+     */
+    val supportsScheduledAppends: Boolean
+        get() = false
+
+    /**
+     * Schedules an event to be appended when it is due: the kernel stores the intent durably and appends the event
+     * then, so no timer, poller or cron job is needed and nothing is lost when the application restarts.
+     *
+     * A schedule is stored intent, not a future event: nothing takes a sequence number or reaches an observer until the
+     * event is due. The event is then appended once, as the identity that scheduled it, however delivery repeats. It is
+     * held until it is due, so an event type with personal or protected data is rejected.
+     *
+     * @param key The key of the schedule, unique in the event sequence. Scheduling a key that is pending replaces it;
+     * scheduling the same content again changes nothing; a key whose earlier schedule ended starts a new revision.
+     * @param due When the event is appended. A time in the past is appended as soon as the kernel delivers it.
+     * @param eventSourceId The event source the event is appended to.
+     * @param event The event. Must be annotated with [@EventType][io.cratis.chronicle.events.EventType].
+     * @param options Optional [ScheduleAppendOptions].
+     * @return The [ScheduleAppendResult]. A rejected event is reported in the result, not thrown.
+     * @throws ScheduledAppendsNotSupported if the kernel or this implementation cannot schedule appends; nothing is sent.
+     */
+    suspend fun scheduleAppend(
+        key: String,
+        due: java.time.Instant,
+        eventSourceId: String,
+        event: Any,
+        options: ScheduleAppendOptions? = null
+    ): ScheduleAppendResult = throw ScheduledAppendsNotSupported(this::class.java)
+
+    /**
+     * Cancels a scheduled append that is still pending, so its event is never appended.
+     *
+     * A cancel and the delivery cannot both win: whichever the kernel commits first decides. A schedule that is already
+     * being delivered, or was delivered, is not cancelled, and the result says which.
+     *
+     * @param key The key of the schedule.
+     * @throws ScheduledAppendsNotSupported if the kernel or this implementation cannot schedule appends; nothing is sent.
+     */
+    suspend fun cancelScheduledAppend(key: String): CancelScheduledAppendResult =
+        throw ScheduledAppendsNotSupported(this::class.java)
+
+    /**
+     * Gets a scheduled append.
+     *
+     * @param key The key of the schedule.
+     * @return The [ScheduledAppend], or `null` when the key has none.
+     * @throws ScheduledAppendsNotSupported if the kernel or this implementation cannot schedule appends; nothing is sent.
+     */
+    suspend fun getScheduledAppend(key: String): ScheduledAppend? =
+        throw ScheduledAppendsNotSupported(this::class.java)
+
+    /**
+     * Gets the scheduled appends of the event sequence, earliest due first.
+     *
+     * @param eventSourceId Only the schedules of this event source, or all when `null`.
+     * @param state Only the schedules in this state, or all when `null`.
+     * @param limit The most schedules to return. Defaults to 100 and is at most 1000.
+     * @throws ScheduledAppendsNotSupported if the kernel or this implementation cannot schedule appends; nothing is sent.
+     */
+    suspend fun getScheduledAppends(
+        eventSourceId: String? = null,
+        state: ScheduledAppendState? = null,
+        limit: Int? = null
+    ): List<ScheduledAppend> = throw ScheduledAppendsNotSupported(this::class.java)
+
+    /**
      * Imports events into the event sequence in bulk: every event is validated before any is committed,
      * and the commit runs on the kernel as a job.
      *
