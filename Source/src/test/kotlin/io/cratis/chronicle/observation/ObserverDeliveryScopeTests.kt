@@ -13,6 +13,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
@@ -125,5 +126,23 @@ class ObserverDeliveryScopeTests {
         assertEquals(PartitionState.Failed, outcomes.single().state)
         assertEquals(listOf("scope failed"), outcomes.single().messages)
         assertTrue(reactor.seen.isEmpty())
+    }
+
+    @Test
+    fun `a scope that throws for a reducer fold fails that partition and the others are still reduced`() {
+        val reducer = Reducer()
+        val registration = ReducerRegistration.from(Reducer::class)
+        val page = page(partition("a", event(1, "a", AccountOpened("ann"))), partition("b", event(2, "b", AccountOpened("bob"))))
+        val entered = AtomicInteger()
+        val failsOnce = listOf(IObserverDeliveryScope { if (entered.getAndIncrement() == 0) throw IllegalStateException("scope failed") else EmptyCoroutineContext })
+        val outcomes = runBlocking {
+            ReducerEventDispatch(registration, ReducerFold(registration, reducer), delivery(ObserverDeliveryKind.REDUCER, Reducer::class.java, failsOnce))
+                .observe(page, Batches.contextFor(page))
+        }
+
+        assertEquals(listOf("a", "b"), outcomes.map { it.partition })
+        assertEquals(listOf(PartitionState.Failed, PartitionState.Success), outcomes.map { it.state }.sortedBy { it != PartitionState.Failed })
+        assertEquals(listOf("scope failed"), outcomes.single { it.state == PartitionState.Failed }.messages)
+        assertEquals(1, reducer.seen.size)
     }
 }
