@@ -6,7 +6,9 @@ package io.cratis.chronicle.observation
 import Cratis.Chronicle.Contracts.Observation.Multiplexed.ObservationMultiplexed
 import io.grpc.Status
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -44,14 +46,16 @@ internal class MultiplexedSequenceGap(streamId: Long, expected: Long, actual: Lo
  * @param coalesce How long to wait for companions before writing, so observers that start together register in one write.
  * @param maxMessagesPerWrite The most sub-stream messages carried by one write.
  * @param closeGrace How long a call with no sub-stream left is given to flush its `Close` messages before it is cancelled.
+ * @param dispatcher The dispatcher the shared call runs on; tests substitute a deterministic one.
  */
 internal class MultiplexedObservationChannel(
     private val openCall: (Flow<ObservationMultiplexed.MultiplexedClientMessage>) -> Flow<ObservationMultiplexed.MultiplexedServerMessage>,
     private val coalesce: Duration = 10.milliseconds,
     private val maxMessagesPerWrite: Int = 500,
-    private val closeGrace: Duration = 5.seconds
+    private val closeGrace: Duration = 5.seconds,
+    dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val lock = Any()
     private val nextStreamId = AtomicLong(1)
     private var current: SharedCall? = null
@@ -106,11 +110,18 @@ internal class MultiplexedObservationChannel(
         synchronized(lock) { current?.also { current = null } }?.fail(CancellationException("The channel was shut down"))
     }
 
-    private fun attach(): Pair<SharedCall, SubStream> = synchronized(lock) {
-        val call = current?.takeIf { it.isUsable } ?: SharedCall().also { current = it; it.start() }
-        val stream = SubStream(nextStreamId.getAndIncrement())
-        call.streams[stream.id] = stream
-        call to stream
+    private fun attach(): Pair<SharedCall, SubStream> {
+        val (call, stream) = synchronized(lock) {
+            val call = current?.takeIf { it.isUsable } ?: SharedCall().also { current = it }
+            val stream = SubStream(nextStreamId.getAndIncrement())
+            call.streams[stream.id] = stream
+            call to stream
+        }
+        // Starting is idempotent and happens outside the lock, as the call may run inline and end at once.
+        call.start()
+        // If startup ended the call, observe that end without waiting for the inbox-closing pass.
+        call.termination?.let { stream.inbox.close(it.cause) }
+        return call to stream
     }
 
     private fun release(call: SharedCall, stream: SubStream) {
@@ -126,6 +137,9 @@ internal class MultiplexedObservationChannel(
         if (last) call.retire()
     }
 
+    /** How a shared call ended: with [cause], or cleanly when it is `null`. */
+    private class Termination(val cause: Throwable?)
+
     /** What a sub-stream receives: the kernel's messages, then the end. */
     private class SubStream(val id: Long) {
         val inbox = Channel<ObservationMultiplexed.MultiplexedServerMessage>(Channel.UNLIMITED)
@@ -136,28 +150,31 @@ internal class MultiplexedObservationChannel(
     private inner class SharedCall {
         val streams = ConcurrentHashMap<Long, SubStream>()
         private val outgoing = Channel<ObservationMultiplexed.MultiplexedStreamMessage>(Channel.UNLIMITED)
-        private var job: Job? = null
 
+        /** Why the call ended; set once, under [lock], before it is visible. The first end wins. */
         @Volatile
-        private var ended = false
+        var termination: Termination? = null
+            private set
 
         @Volatile
         private var retired = false
 
-        val isUsable: Boolean get() = !ended && !retired
+        val isUsable: Boolean get() = termination == null && !retired
+
+        private val job: Job = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                openCall(writes()).collect { route(it) }
+                endStreams(null)
+            } catch (error: CancellationException) {
+                endStreams(null)
+                throw error
+            } catch (error: Throwable) {
+                endStreams(error)
+            }
+        }
 
         fun start() {
-            job = scope.launch {
-                try {
-                    openCall(writes()).collect { route(it) }
-                    endStreams(null)
-                } catch (error: CancellationException) {
-                    endStreams(null)
-                    throw error
-                } catch (error: Throwable) {
-                    endStreams(error)
-                }
-            }
+            job.start()
         }
 
         fun send(message: ObservationMultiplexed.MultiplexedStreamMessage) {
@@ -176,21 +193,25 @@ internal class MultiplexedObservationChannel(
             outgoing.close()
             scope.launch {
                 delay(closeGrace)
-                job?.cancel()
+                job.cancel()
             }
         }
 
         fun fail(error: Throwable) {
             retired = true
-            outgoing.close()
-            job?.cancel()
+            // Record the explicit cause before closing the writer or cancelling the job.
             endStreams(error)
+            job.cancel()
         }
 
         private fun endStreams(error: Throwable?) {
-            ended = true
+            val attached = synchronized(lock) {
+                if (termination != null) return
+                termination = Termination(error)
+                streams.values.toList()
+            }
             outgoing.close()
-            for (stream in streams.values) {
+            for (stream in attached) {
                 stream.inbox.close(error)
             }
         }
