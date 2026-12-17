@@ -4,6 +4,7 @@
 package io.cratis.chronicle.observation
 
 import io.cratis.chronicle.json.chronicleGson
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -38,8 +39,19 @@ internal class ReducerEventDispatch(
         }
     }
 
+    /**
+     * Folds one partition. A delivery scope that throws fails this partition, as a failing reducer
+     * method does, instead of ending the observation for every partition of the reducer.
+     */
     private suspend fun reduce(partition: DeliveredPartition, context: BatchContext): PartitionOutcome {
-        return when (val result = delivery.run { fold.reduce(partition.events, initialStateOf(partition), context) }) {
+        val result = try {
+            delivery.run { fold.reduce(partition.events, initialStateOf(partition), context) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return PartitionOutcome.failed(partition.partition, e, DELIVERY_SCOPE)
+        }
+        return when (result) {
             is ReduceResult.Reduced -> PartitionOutcome(
                 partition.partition,
                 PartitionState.Success,
@@ -70,5 +82,9 @@ internal class ReducerEventDispatch(
         } catch (_: Exception) {
             null
         }
+    }
+
+    private companion object {
+        const val DELIVERY_SCOPE = "observer delivery scope"
     }
 }
