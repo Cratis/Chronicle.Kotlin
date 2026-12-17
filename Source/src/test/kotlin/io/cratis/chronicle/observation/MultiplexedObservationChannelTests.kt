@@ -6,9 +6,11 @@ package io.cratis.chronicle.observation
 import Cratis.Chronicle.Contracts.Observation.Multiplexed.ObservationMultiplexed
 import io.grpc.Status
 import io.grpc.StatusRuntimeException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -83,12 +86,15 @@ class MultiplexedObservationChannelTests {
     private val channel = MultiplexedObservationChannel(kernel::open, coalesce = 5.milliseconds, closeGrace = 50.milliseconds)
 
     /** An observer: sends its registration, then whatever is put in [results]. */
-    private inner class Observer(private val kind: ObservationMultiplexed.MultiplexedObserverKind = ObservationMultiplexed.MultiplexedObserverKind.Reactor) {
+    private inner class Observer(
+        private val kind: ObservationMultiplexed.MultiplexedObserverKind = ObservationMultiplexed.MultiplexedObserverKind.Reactor,
+        private val observing: MultiplexedObservationChannel = channel
+    ) {
         val results = Channel<ObservationMultiplexed.ReactorMessage>(Channel.UNLIMITED)
         val received = CopyOnWriteArrayList<String>()
         val finished = CompletableDeferred<Throwable?>()
 
-        fun stream(): Flow<String> = channel.stream(
+        fun stream(): Flow<String> = observing.stream(
             kind,
             results.receiveAsFlow(),
             { request, message -> message.setReactor(request) },
@@ -322,5 +328,73 @@ class MultiplexedObservationChannelTests {
 
         assertFalse(stayingCollector.isCompleted)
         stayingCollector.cancel()
+    }
+
+    @Test
+    fun `an observer that attaches while its call is ending gets the end, and the next observer gets a new call`() = runBlocking {
+        var opened = 0
+        val ending = MultiplexedObservationChannel(
+            { up ->
+                if (opened++ == 0) {
+                    flow { throw Status.UNAVAILABLE.withDescription("call ended").asRuntimeException() }
+                } else {
+                    kernel.open(up)
+                }
+            },
+            coalesce = 5.milliseconds,
+            closeGrace = 50.milliseconds,
+            dispatcher = Dispatchers.Unconfined
+        )
+        val first = Observer(observing = ending).also { it.register() }
+
+        val error = withTimeout(2_000) { collecting(first).await() } as StatusRuntimeException
+
+        assertEquals(Status.Code.UNAVAILABLE, error.status.code)
+        assertEquals("call ended", error.status.description)
+        val next = Observer(observing = ending).also { it.register() }
+        val nextCollector = collecting(next)
+        until(2_000) { kernel.calls.singleOrNull()?.messages?.size == 1 }
+        val streamId = kernel.calls.single().messages.single().streamId
+        kernel.calls.single().deliver(streamId, "fresh")
+        until(2_000) { next.received.size == 1 }
+        assertEquals(listOf("fresh"), next.received)
+        nextCollector.cancel()
+    }
+
+    @Test
+    fun `a shutdown that reenters while the call is starting still cancels the call body`() = runBlocking {
+        val cleaned = CompletableDeferred<Unit>()
+        val cancelled = CompletableDeferred<Boolean>()
+        // Only the test completes this, to release the call body if the channel never cancels it.
+        val stop = CompletableDeferred<Unit>()
+        lateinit var reentrant: MultiplexedObservationChannel
+        reentrant = MultiplexedObservationChannel(
+            {
+                flow {
+                    try {
+                        // The call is shut down from inside its own body, while it is still starting.
+                        reentrant.shutdown()
+                        stop.await()
+                    } catch (error: CancellationException) {
+                        cancelled.complete(true)
+                        throw error
+                    } finally {
+                        cleaned.complete(Unit)
+                    }
+                }
+            },
+            coalesce = 5.milliseconds,
+            closeGrace = 50.milliseconds,
+            dispatcher = Dispatchers.Unconfined
+        )
+        val observer = Observer(observing = reentrant).also { it.register() }
+        val collector = collecting(observer)
+
+        val ran = withTimeoutOrNull(2_000) { cleaned.await() } != null
+        stop.complete(Unit)
+        collector.cancel()
+
+        assertTrue(ran, "the call body was never cleaned up after shutdown")
+        assertTrue(cancelled.isCompleted && cancelled.await(), "the call body was not cancelled by shutdown")
     }
 }
