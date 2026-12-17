@@ -8,9 +8,11 @@ import io.cratis.chronicle.observation.Batches.event
 import io.cratis.chronicle.observation.Batches.page
 import io.cratis.chronicle.observation.Batches.partition
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.coroutines.AbstractCoroutineContextElement
@@ -125,5 +127,19 @@ class ObserverDeliveryScopeTests {
         assertEquals(PartitionState.Failed, outcomes.single().state)
         assertEquals(listOf("scope failed"), outcomes.single().messages)
         assertTrue(reactor.seen.isEmpty())
+    }
+
+    @Test
+    fun `a cancellation entering a reducer scope propagates instead of failing the event source`() {
+        val registration = ReducerRegistration.from(Reducer::class)
+        val page = page(partition("a", event(1, "a", AccountOpened("ann"))))
+        val cancelling = listOf(IObserverDeliveryScope { throw CancellationException("cancelled") })
+        val dispatch = ReducerEventDispatch(
+            registration,
+            ReducerFold(registration, Reducer()),
+            delivery(ObserverDeliveryKind.REDUCER, Reducer::class.java, cancelling)
+        )
+
+        assertThrows(CancellationException::class.java) { runBlocking { dispatch.observe(page, Batches.contextFor(page)) } }
     }
 }

@@ -4,6 +4,7 @@
 package io.cratis.chronicle.observation
 
 import io.cratis.chronicle.json.chronicleGson
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -39,7 +40,14 @@ internal class ReducerEventDispatch(
     }
 
     private suspend fun reduce(partition: DeliveredPartition, context: BatchContext): PartitionOutcome {
-        return when (val result = delivery.run { fold.reduce(partition.events, initialStateOf(partition), context) }) {
+        val result = try {
+            delivery.run { fold.reduce(partition.events, initialStateOf(partition), context) }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            return PartitionOutcome.failed(partition.partition, error, "delivery scope")
+        }
+        return when (result) {
             is ReduceResult.Reduced -> PartitionOutcome(
                 partition.partition,
                 PartitionState.Success,
