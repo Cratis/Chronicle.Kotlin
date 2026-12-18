@@ -4,7 +4,6 @@
 package io.cratis.chronicle.transactions
 
 import io.cratis.chronicle.IEventStore
-import io.cratis.fundamentals.execution.CorrelationId
 import io.cratis.chronicle.eventSequences.AppendError
 import io.cratis.chronicle.eventSequences.AppendOptions
 import io.cratis.chronicle.eventSequences.AppendResult
@@ -13,9 +12,12 @@ import io.cratis.chronicle.eventSequences.EventSequenceId
 import io.cratis.chronicle.eventSequences.EventSequenceNumber
 import io.cratis.chronicle.eventSequences.IEventSourceRoutingPreflight
 import io.cratis.chronicle.eventSequences.concurrency.ConcurrencyViolation
+import io.cratis.fundamentals.execution.CorrelationId
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Represents an implementation of [IUnitOfWork].
+ * Represents an implementation of [IUnitOfWork]. Once [commit] or [rollback] begins, further calls
+ * to either throw [IllegalStateException].
  *
  * @property correlationId The [CorrelationId] for this [IUnitOfWork].
  * @param eventStore The [IEventStore] used to resolve event sequences when committing.
@@ -41,10 +43,13 @@ class UnitOfWork(
     private val concurrencyViolations = mutableListOf<ConcurrencyViolation>()
     private val appendErrors = mutableListOf<AppendError>()
     private var _lastCommittedEventSequenceNumber: EventSequenceNumber? = null
+    private val completionStarted = AtomicBoolean(false)
 
+    @Volatile
     var isCommitted: Boolean = false
         private set
 
+    @Volatile
     private var isRolledBack: Boolean = false
 
     override val isCompleted: Boolean get() = isCommitted || isRolledBack
@@ -64,6 +69,7 @@ class UnitOfWork(
     override fun getAppendErrors(): List<AppendError> = appendErrors.toList()
 
     override suspend fun commit() {
+        beginCompletion()
         try {
             if (_stagedEvents.isNotEmpty()) {
                 _appendResults = appendStagedEventsGroupedByStream()
@@ -79,13 +85,18 @@ class UnitOfWork(
     }
 
     override suspend fun rollback() {
-        isRolledBack = true
+        beginCompletion()
         _stagedEvents.clear()
         _appendResults = emptyList()
         constraintViolations.clear()
         concurrencyViolations.clear()
         appendErrors.clear()
+        isRolledBack = true
         _onCompleted.forEach { it(this) }
+    }
+
+    private fun beginCompletion() {
+        check(completionStarted.compareAndSet(false, true)) { "Unit of work is already completing or completed." }
     }
 
     override fun onCompleted(callback: (IUnitOfWork) -> Unit) {
