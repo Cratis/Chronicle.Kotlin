@@ -15,13 +15,20 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 
 private data class SomethingHappened(val value: String)
 
@@ -197,6 +204,65 @@ class UnitOfWorkTests {
 
         assertTrue(unitOfWork.isCompleted)
         assertTrue(unitOfWork.getEvents().isEmpty())
+    }
+
+    @ParameterizedTest
+    @CsvSource("commit, commit, 1", "commit, rollback, 1", "rollback, commit, 0", "rollback, rollback, 0")
+    fun `completed unit rejects further operations without appending or notifying again`(
+        first: String,
+        second: String,
+        expectedAppends: Int,
+    ) = runBlocking {
+        val sequence = mockk<IEventSequence>()
+        coEvery { sequence.appendMany(any<String>(), any(), any()) } returns listOf(
+            AppendResult(EventSequenceNumber(0), emptyList(), emptyList(), true),
+        )
+        var callbacks = 0
+        val unitOfWork = UnitOfWork(eventStore = eventStoreReturning(sequence)) { callbacks++ }
+        unitOfWork.addEvent(EventSequenceId.eventLog, "source-1", SomethingHappened("a"))
+
+        if (first == "commit") unitOfWork.commit() else unitOfWork.rollback()
+        val repeated = runCatching {
+            if (second == "commit") unitOfWork.commit() else unitOfWork.rollback()
+        }
+
+        assertAll(
+            { coVerify(exactly = expectedAppends) { sequence.appendMany(any<String>(), any(), any()) } },
+            { assertEquals(1, callbacks) },
+            { assertInstanceOf(IllegalStateException::class.java, repeated.exceptionOrNull()) },
+        )
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["commit", "rollback"])
+    fun `completion is exclusive while the append is suspended`(competingOperation: String) = runBlocking {
+        val appendStarted = CompletableDeferred<Unit>()
+        val finishAppend = CompletableDeferred<Unit>()
+        val sequence = mockk<IEventSequence>()
+        coEvery { sequence.appendMany(any<String>(), any(), any()) } coAnswers {
+            if (appendStarted.complete(Unit)) finishAppend.await()
+            listOf(AppendResult(EventSequenceNumber(0), emptyList(), emptyList(), true))
+        }
+        var callbacks = 0
+        val unitOfWork = UnitOfWork(eventStore = eventStoreReturning(sequence)) { callbacks++ }
+        unitOfWork.addEvent(EventSequenceId.eventLog, "source-1", SomethingHappened("a"))
+
+        val committing = async { unitOfWork.commit() }
+        appendStarted.await()
+        val competing = try {
+            runCatching {
+                if (competingOperation == "commit") unitOfWork.commit() else unitOfWork.rollback()
+            }
+        } finally {
+            finishAppend.complete(Unit)
+        }
+        committing.await()
+
+        assertAll(
+            { coVerify(exactly = 1) { sequence.appendMany(any<String>(), any(), any()) } },
+            { assertEquals(1, callbacks) },
+            { assertInstanceOf(IllegalStateException::class.java, competing.exceptionOrNull()) },
+        )
     }
 
     @Test
