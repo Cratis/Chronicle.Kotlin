@@ -79,14 +79,22 @@ class ReadModelsService(
         DefaultReadModelNamingPolicy
     )
 
+    private sealed interface RegisteredReducer {
+        data class Active(val eventSequenceId: String) : RegisteredReducer
+        data class Passive(val instance: Any, val registration: ReducerRegistration) : RegisteredReducer
+    }
+
     private val compliance = ComplianceService(eventStoreName, namespace, complianceStub)
     internal lateinit var resolveEventSequence: (EventSequenceId) -> IEventSequence
-    private val passiveReducers = ConcurrentHashMap<KClass<*>, Pair<Any, ReducerRegistration>>()
+    private val registeredReducers = ConcurrentHashMap<KClass<*>, RegisteredReducer>()
 
     internal fun registerReducer(reducer: Any, registration: ReducerRegistration) {
         registration.readModelClass?.let { readModelClass ->
-            if (registration.isActive) passiveReducers.remove(readModelClass)
-            else passiveReducers[readModelClass] = reducer to registration
+            registeredReducers[readModelClass] = if (registration.isActive) {
+                RegisteredReducer.Active(registration.eventSequenceId)
+            } else {
+                RegisteredReducer.Passive(reducer, registration)
+            }
         }
     }
 
@@ -168,7 +176,7 @@ class ReadModelsService(
     }
 
     override suspend fun <T : Any> getInstanceByKey(readModelClass: KClass<T>, key: String): T? {
-        passiveReducers[readModelClass]?.let { (reducer, registration) ->
+        (registeredReducers[readModelClass] as? RegisteredReducer.Passive)?.let { (reducer, registration) ->
             val events = sequenceFor(registration).getForEventSourceIdAndEventTypes(key, registration.eventClasses())
                 .filter { registration.accepts(it) }
             if (events.isEmpty()) return null
@@ -193,7 +201,9 @@ class ReadModelsService(
     }
 
     override suspend fun <T : Any> getInstances(readModelClass: KClass<T>, eventCount: Long?): List<T> {
-        passiveReducers[readModelClass]?.let { (reducer, registration) ->
+        val registeredReducer = registeredReducers[readModelClass]
+        if (registeredReducer is RegisteredReducer.Passive) {
+            val (reducer, registration) = registeredReducer
             val events = sequenceFor(registration).getFromSequenceNumber(EventSequenceNumber.first, eventTypes = registration.eventClasses())
                 .filter { registration.accepts(it) }
                 .sortedBy { it.context.sequenceNumber }
@@ -203,11 +213,17 @@ class ReadModelsService(
             })
         }
 
+        // Bounded reads replay through the connected reducer on its registered sequence.
+        val eventSequenceId = if (eventCount != null && registeredReducer is RegisteredReducer.Active) {
+            registeredReducer.eventSequenceId
+        } else {
+            EventSequenceId.eventLog.value
+        }
         val builder = Readmodels.GetAllInstancesRequest.newBuilder()
             .setEventStore(eventStoreName)
             .setNamespace(namespace)
             .setReadModelIdentifier(readModelClass.readModelIdentifier())
-            .setEventSequenceId(EventSequenceId.eventLog.value)
+            .setEventSequenceId(eventSequenceId)
         if (eventCount != null) builder.setEventCount(eventCount)
 
         return stub.getAllInstances(builder.build()).instancesList.map { chronicleGson.fromJson(it, readModelClass.java) }

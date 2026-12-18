@@ -23,11 +23,12 @@ import io.cratis.chronicle.events.EventTypeDescriptor
 import io.cratis.chronicle.events.EventTypeGeneration
 import io.cratis.chronicle.events.EventTypeId
 import io.cratis.chronicle.identity.Identity
-import io.cratis.chronicle.observation.ReducersService
+import io.cratis.chronicle.json.chronicleGson
 import io.cratis.chronicle.observation.EventSequence
 import io.cratis.chronicle.observation.EventSourceType
 import io.cratis.chronicle.observation.EventStreamType
 import io.cratis.chronicle.observation.FilterEventsByTag
+import io.cratis.chronicle.observation.ReducersService
 import io.cratis.chronicle.sinks.WellKnownSinkTypes
 import io.cratis.chronicle.toBclGuid
 import io.mockk.coEvery
@@ -43,6 +44,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 
 private data class EmployeeState(val name: String, val title: String)
 
@@ -87,6 +90,11 @@ private class ConfidentialReducer {
 
 @io.cratis.chronicle.observation.Reducer
 private class ActiveEmployeeReducer {
+    fun hired(event: EmployeeHired) = EmployeeState(event.name, "New")
+}
+
+@io.cratis.chronicle.observation.Reducer(eventSequence = "inbox")
+private class ActiveInboxReducer {
     fun hired(event: EmployeeHired) = EmployeeState(event.name, "New")
 }
 
@@ -298,6 +306,45 @@ class ReadModelsServiceTests {
         assertEquals(EmployeeState("Ada", "New"), service.getInstanceByKey(EmployeeState::class, "employee-1"))
         coVerify(exactly = 1) { stub.getInstanceByKey(any(), any()) }
         assertEquals(WellKnownSinkTypes.MONGODB, registrations.single().readModelsList.single().sink.typeId)
+    }
+
+    @ParameterizedTest
+    @CsvSource("inbox, 1, Ada", "event-log, 1, Linus", "inbox, , Linus|Mina")
+    fun `bounded active reads use the reducer sequence and unbounded reads keep using the event log`(
+        reducerSequence: String,
+        eventCount: Long?,
+        expectedNames: String,
+    ) = runBlocking {
+        val stub = mockk<ReadModelsGrpcKt.ReadModelsCoroutineStub>()
+        val eventsBySequence = mapOf(
+            "inbox" to listOf(EmployeeHired("Ada"), EmployeeHired("Grace")),
+            EventSequenceId.eventLog.value to listOf(EmployeeHired("Linus"), EmployeeHired("Mina")),
+        )
+        coEvery { stub.registerMany(any(), any()) } returns Empty.getDefaultInstance()
+        coEvery { stub.getAllInstances(any(), any()) } answers {
+            val request = firstArg<Readmodels.GetAllInstancesRequest>()
+            val events = eventsBySequence.getValue(request.eventSequenceId)
+            val selected = if (request.eventCount == Readmodels.GetAllInstancesRequest.getDefaultInstance().eventCount) {
+                events
+            } else {
+                events.take(request.eventCount.toInt())
+            }
+            Readmodels.GetAllInstancesResponse.newBuilder()
+                .addAllInstances(selected.map { chronicleGson.toJson(EmployeeState(it.name, "New")) })
+                .build()
+        }
+        val service = service(stub)
+        val reducer = if (reducerSequence == "inbox") ActiveInboxReducer() else ActiveEmployeeReducer()
+        val job = ReducersService("my-store", "default", ConnectionLifecycle(), mockk(), readModels = service)
+            .register(reducer)
+        try {
+            assertEquals(
+                expectedNames.split('|').map { EmployeeState(it, "New") },
+                service.getInstances(EmployeeState::class, eventCount),
+            )
+        } finally {
+            job.cancel()
+        }
     }
 
     @Test
