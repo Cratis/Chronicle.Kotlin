@@ -76,6 +76,9 @@ open class EventSequence(
 
     internal var resolveConstraintMessage: (ConstraintViolation) -> ConstraintViolation = { it }
 
+    /** Invoked inline with the outcome of every append before it returns. Set by the event store. */
+    internal var appendOutcomeObservers: List<IAppendOutcomeObserver> = emptyList()
+
     /** The kernel's `Imports` service; without it this sequence cannot import. Set by the event store. */
     internal var importCalls: ImportCalls? = null
 
@@ -477,7 +480,7 @@ open class EventSequence(
 
             // The event source belongs to the compensated event and is resolved by the kernel, so the
             // emission carries no event source id - only the link back to the original.
-            _appendOperations.tryEmit(
+            publishOutcome(
                 listOf(
                     AppendedEventWithResult(
                         io.cratis.chronicle.events.EventContext(
@@ -897,7 +900,7 @@ open class EventSequence(
     ): ConcurrencyScope? = predicateFor(routing, eventSourceId, eventStreamType, eventStreamId, eventSourceType)
         ?.let { guardFor(it, eventSourceId) }
 
-    private fun emitAppendOperations(
+    private suspend fun emitAppendOperations(
         events: List<EventForEventSourceId>,
         results: List<AppendResult>,
         correlationId: UUID,
@@ -917,7 +920,29 @@ open class EventSequence(
             )
             AppendedEventWithResult(context, event.event, results[index])
         }
+        publishOutcome(entries)
+    }
+
+    /**
+     * Hands a completed append to [appendOperations] and then, inline, to every [IAppendOutcomeObserver], so the
+     * observers have seen the outcome before the append returns. An observer that throws is logged and skipped; it
+     * cannot change the outcome or cause a retry. Cancellation still propagates.
+     */
+    private suspend fun publishOutcome(entries: List<AppendedEventWithResult>) {
         _appendOperations.tryEmit(entries)
+        for (observer in appendOutcomeObservers) {
+            try {
+                observer.onAppended(id, entries)
+            } catch (cancellation: kotlinx.coroutines.CancellationException) {
+                throw cancellation
+            } catch (failure: Exception) {
+                outcomeLogger.log(
+                    System.Logger.Level.WARNING,
+                    "Append outcome observer ${observer::class.java.name} failed for event sequence '${id.value}'",
+                    failure
+                )
+            }
+        }
     }
 
     /** What a reader of a trace needs to find this append: which event, where it went. */
@@ -1148,5 +1173,7 @@ open class EventSequence(
  * The compliance subject defaults to the event source, matching the .NET client - the event is
  * about the thing it happened to unless the caller says otherwise.
  */
+private val outcomeLogger: System.Logger = System.getLogger(IAppendOutcomeObserver::class.java.name)
+
 private fun AppendOptions?.subjectOrDefault(eventSourceId: String): String =
     this?.subject ?: eventSourceId

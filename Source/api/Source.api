@@ -32,6 +32,7 @@ public final class io/cratis/chronicle/ChronicleOptions {
 	public static final fun development ()Lio/cratis/chronicle/ChronicleOptions;
 	public fun equals (Ljava/lang/Object;)Z
 	public static final fun fromConnectionString (Ljava/lang/String;)Lio/cratis/chronicle/ChronicleOptions;
+	public final fun getAppendOutcomeObservers ()Ljava/util/List;
 	public final fun getArtifactActivator ()Lio/cratis/chronicle/artifacts/IArtifactActivator;
 	public final fun getArtifacts ()Lio/cratis/chronicle/artifacts/IClientArtifacts;
 	public final fun getAutoDiscoverAndRegister ()Z
@@ -46,6 +47,8 @@ public final class io/cratis/chronicle/ChronicleOptions {
 	public final fun getReadModelNamingPolicy ()Lio/cratis/chronicle/readModels/ReadModelNamingPolicy;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+	public final fun withAppendOutcomeObservers (Ljava/util/List;)Lio/cratis/chronicle/ChronicleOptions;
+	public final fun withAppendOutcomeObservers ([Lio/cratis/chronicle/eventSequences/IAppendOutcomeObserver;)Lio/cratis/chronicle/ChronicleOptions;
 	public final fun withArtifactsFrom ([Ljava/lang/String;)Lio/cratis/chronicle/ChronicleOptions;
 	public final fun withDefaultGraphSinkTypeId (Ljava/lang/String;)Lio/cratis/chronicle/ChronicleOptions;
 	public final fun withMaxReceiveMessageSize (Ljava/lang/Integer;)Lio/cratis/chronicle/ChronicleOptions;
@@ -1612,6 +1615,10 @@ public final class io/cratis/chronicle/eventSequences/EventSequenceNumber$Compan
 	public final fun getMax-hvNBoNI ()J
 	public final fun getUnavailable-hvNBoNI ()J
 	public final fun getUnset-hvNBoNI ()J
+}
+
+public abstract interface class io/cratis/chronicle/eventSequences/IAppendOutcomeObserver {
+	public abstract fun onAppended-1-tBlMs (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public abstract interface class io/cratis/chronicle/eventSequences/IEventLog : io/cratis/chronicle/eventSequences/IEventSequence {

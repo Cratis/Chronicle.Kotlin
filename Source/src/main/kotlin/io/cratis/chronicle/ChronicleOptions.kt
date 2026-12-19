@@ -8,6 +8,7 @@ import io.cratis.chronicle.artifacts.ClientArtifacts
 import io.cratis.chronicle.artifacts.IArtifactActivator
 import io.cratis.chronicle.artifacts.IClientArtifacts
 import io.cratis.chronicle.connection.ChronicleConnectionString
+import io.cratis.chronicle.eventSequences.IAppendOutcomeObserver
 import io.cratis.chronicle.observation.IObserverDeliveryScope
 import io.cratis.chronicle.readModels.DefaultReadModelNamingPolicy
 import io.cratis.chronicle.readModels.ReadModelNamingPolicy
@@ -72,6 +73,13 @@ data class ChronicleOptions @JvmOverloads constructor(
      * [withObserverDeliveryScopes]. Like [readModelNamingPolicy] it is carried over by the `with` methods.
      */
     var observerDeliveryScopes: List<IObserverDeliveryScope> = emptyList()
+        private set
+
+    /**
+     * The observers that see the outcome of every append inline, before it returns, in order. Empty by default; see
+     * [withAppendOutcomeObservers]. Like [readModelNamingPolicy] it is carried over by the `with` methods.
+     */
+    var appendOutcomeObservers: List<IAppendOutcomeObserver> = emptyList()
         private set
 
     /** The sink type graph projections are stored in. See [withDefaultGraphSinkTypeId]. */
@@ -141,9 +149,21 @@ data class ChronicleOptions @JvmOverloads constructor(
     fun withObserverDeliveryScopes(scopes: List<IObserverDeliveryScope>): ChronicleOptions =
         copy().carrying(this).also { it.observerDeliveryScopes = java.util.Collections.unmodifiableList(ArrayList(scopes)) }
 
+    /**
+     * Invokes [observers], in order, with the outcome of every append before it returns - successful or rejected, on
+     * every append path - in the appender's coroutine. Replaces earlier observers. See [IAppendOutcomeObserver].
+     */
+    fun withAppendOutcomeObservers(observers: List<IAppendOutcomeObserver>): ChronicleOptions =
+        copy().carrying(this).also { it.appendOutcomeObservers = java.util.Collections.unmodifiableList(ArrayList(observers)) }
+
+    /** Invokes [observers], in order, with the outcome of every append before it returns. See [IAppendOutcomeObserver]. */
+    fun withAppendOutcomeObservers(vararg observers: IAppendOutcomeObserver): ChronicleOptions =
+        withAppendOutcomeObservers(observers.toList())
+
     private fun carrying(source: ChronicleOptions): ChronicleOptions {
         readModelNamingPolicy = source.readModelNamingPolicy
         observerDeliveryScopes = source.observerDeliveryScopes
+        appendOutcomeObservers = source.appendOutcomeObservers
         defaultGraphSinkTypeId = source.defaultGraphSinkTypeId
         multiplexObservation = source.multiplexObservation
         return this
@@ -161,7 +181,8 @@ data class ChronicleOptions @JvmOverloads constructor(
             readModelNamingPolicy == other.readModelNamingPolicy &&
             defaultGraphSinkTypeId == other.defaultGraphSinkTypeId &&
             multiplexObservation == other.multiplexObservation &&
-            observerDeliveryScopes == other.observerDeliveryScopes
+            observerDeliveryScopes == other.observerDeliveryScopes &&
+            appendOutcomeObservers == other.appendOutcomeObservers
 
     override fun hashCode(): Int = listOf(
         connectionString,
@@ -174,7 +195,8 @@ data class ChronicleOptions @JvmOverloads constructor(
         readModelNamingPolicy,
         defaultGraphSinkTypeId,
         multiplexObservation,
-        observerDeliveryScopes
+        observerDeliveryScopes,
+        appendOutcomeObservers
     ).hashCode()
 
     companion object {
