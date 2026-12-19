@@ -3,6 +3,7 @@
 
 package io.cratis.chronicle.diagnostics
 
+import io.opentelemetry.api.common.AttributeKey
 import io.opentelemetry.api.common.Attributes
 import io.opentelemetry.api.trace.StatusCode
 import io.opentelemetry.sdk.OpenTelemetrySdk
@@ -10,6 +11,7 @@ import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
 import io.opentelemetry.sdk.trace.SdkTracerProvider
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
 import kotlinx.coroutines.runBlocking
+import kotlin.coroutines.cancellation.CancellationException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -57,15 +59,11 @@ class ChronicleTracesTests {
     fun `the attributes given are on the span`() = runBlocking {
         traces.span(
             "Chronicle append EmployeeHired",
-            Attributes.of(
-                ChronicleTraces.EVENT_TYPE, "EmployeeHired",
-                ChronicleTraces.EVENT_SOURCE_ID, "employee-1"
-            )
+            Attributes.of(AttributeKey.stringKey(WellKnownTelemetryNames.EVENT_TYPE_ID), "EmployeeHired")
         ) { }
 
         val attributes = exported.finishedSpanItems.single().attributes
-        assertEquals("EmployeeHired", attributes.get(ChronicleTraces.EVENT_TYPE))
-        assertEquals("employee-1", attributes.get(ChronicleTraces.EVENT_SOURCE_ID))
+        assertEquals("EmployeeHired", attributes.get(AttributeKey.stringKey(WellKnownTelemetryNames.EVENT_TYPE_ID)))
     }
 
     @Test
@@ -76,8 +74,28 @@ class ChronicleTracesTests {
 
         val span = exported.finishedSpanItems.single()
         assertEquals(StatusCode.ERROR, span.status.statusCode)
-        assertEquals("kernel said no", span.status.description)
+        assertEquals("", span.status.description)
         assertTrue(span.events.any { it.name == "exception" })
+        assertEquals("java.lang.IllegalStateException", span.attributes.get(AttributeKey.stringKey("error.type")))
+        assertTrue(span.events.none { e -> e.attributes.asMap().values.any { it.toString().contains("kernel said no") } })
+    }
+
+    @Test
+    fun `a span is reported in the Cratis scope`() = runBlocking {
+        traces.span("anything") { }
+
+        assertEquals(WellKnownTelemetryNames.SCOPE, exported.finishedSpanItems.single().instrumentationScopeInfo.name)
+    }
+
+    @Test
+    fun `a cancellation is told as such and is not a failure`() {
+        assertThrows(CancellationException::class.java) {
+            runBlocking { traces.span("anything") { throw CancellationException("stop") } }
+        }
+
+        val span = exported.finishedSpanItems.single()
+        assertEquals(StatusCode.UNSET, span.status.statusCode)
+        assertTrue(span.events.none { it.name == "exception" })
     }
 
     @Test

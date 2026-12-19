@@ -1218,6 +1218,35 @@ public final class io/cratis/chronicle/diagnostics/ChronicleTraces$Companion {
 	public final fun getSEQUENCE_NUMBER ()Lio/opentelemetry/api/common/AttributeKey;
 }
 
+public final class io/cratis/chronicle/diagnostics/WellKnownTelemetryNames {
+	public static final field APPEND Ljava/lang/String;
+	public static final field APPEND_MANY Ljava/lang/String;
+	public static final field APPEND_OUTCOME Ljava/lang/String;
+	public static final field COMPENSATE Ljava/lang/String;
+	public static final field CORRELATION_ID Ljava/lang/String;
+	public static final field ERROR_TYPE Ljava/lang/String;
+	public static final field EVENT_COUNT Ljava/lang/String;
+	public static final field EVENT_SEQUENCE_ID Ljava/lang/String;
+	public static final field EVENT_SOURCE_TYPE Ljava/lang/String;
+	public static final field EVENT_STORE Ljava/lang/String;
+	public static final field EVENT_TYPE_GENERATION Ljava/lang/String;
+	public static final field EVENT_TYPE_ID Ljava/lang/String;
+	public static final field EXCEPTION_EVENT Ljava/lang/String;
+	public static final field EXCEPTION_TYPE Ljava/lang/String;
+	public static final field INSTANCE Lio/cratis/chronicle/diagnostics/WellKnownTelemetryNames;
+	public static final field NAMESPACE Ljava/lang/String;
+	public static final field OBSERVER_ID Ljava/lang/String;
+	public static final field OBSERVER_OUTCOME Ljava/lang/String;
+	public static final field OBSERVER_TYPE Ljava/lang/String;
+	public static final field OUTCOME_EVENT Ljava/lang/String;
+	public static final field REACTOR_HANDLE Ljava/lang/String;
+	public static final field REDUCER_HANDLE Ljava/lang/String;
+	public static final field REPLAY Ljava/lang/String;
+	public static final field SCHEDULE_APPEND Ljava/lang/String;
+	public static final field SCOPE Ljava/lang/String;
+	public static final field SEQUENCE_NUMBER Ljava/lang/String;
+}
+
 public final class io/cratis/chronicle/eventSequences/AppendError {
 	public static final field COMPENSATED_EVENT_NOT_FOUND Ljava/lang/String;
 	public static final field Companion Lio/cratis/chronicle/eventSequences/AppendError$Companion;
