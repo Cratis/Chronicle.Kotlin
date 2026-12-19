@@ -15,8 +15,14 @@ import io.mockk.mockk
 import java.time.Instant
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CoroutineName
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
@@ -163,6 +169,58 @@ class AppendOutcomeObserverTests {
         assertEquals(11L, result.sequenceNumberValue)
         assertEquals(1, later.calls.size)
         coVerify(exactly = 1) { stub.append(any(), any()) }
+    }
+
+    @Test
+    fun `an observer's own timeout is its failure, not a cancellation of the append`() = runBlocking {
+        val stub = mockk<EventSequencesGrpcKt.EventSequencesCoroutineStub>()
+        coEvery { stub.append(any(), any()) } returns appended(12)
+        val timingOut = IAppendOutcomeObserver { _, _ -> withTimeout(1) { awaitCancellation() } }
+        val later = RecordingObserver()
+
+        val result = sequence(stub, timingOut, later).append("seat-1", SeatReserved("1A"))
+
+        assertEquals(12L, result.sequenceNumberValue)
+        assertEquals(1, later.calls.size)
+    }
+
+    @Test
+    fun `cancelling the appender while an observer runs cancels the append`() = runBlocking {
+        val stub = mockk<EventSequencesGrpcKt.EventSequencesCoroutineStub>()
+        coEvery { stub.append(any(), any()) } returns appended(13)
+        val cancelsAppender = IAppendOutcomeObserver { _, _ ->
+            currentCoroutineContext().job.cancel()
+            yield()
+        }
+        val later = RecordingObserver()
+        var returned = false
+
+        val appending = launch {
+            sequence(stub, cancelsAppender, later).append("seat-1", SeatReserved("1A"))
+            returned = true
+        }
+        appending.join()
+
+        assertTrue(appending.isCancelled)
+        assertFalse(returned)
+        assertTrue(later.calls.isEmpty())
+    }
+
+    @Test
+    fun `an observer cannot alter what the caller or later observers see`() = runBlocking {
+        val stub = mockk<EventSequencesGrpcKt.EventSequencesCoroutineStub>()
+        coEvery { stub.append(any(), any()) } returns rejectedByConstraint()
+        val mutating = IAppendOutcomeObserver { _, results ->
+            @Suppress("UNCHECKED_CAST")
+            (results.single().result.constraintViolations as MutableList<ConstraintViolation>).clear()
+        }
+        val clearing = IAppendOutcomeObserver { _, results -> (results as MutableList<AppendedEventWithResult>).clear() }
+        val later = RecordingObserver()
+
+        val result = sequence(stub, mutating, clearing, later).append("seat-1", SeatReserved("1A"))
+
+        assertEquals(1, result.constraintViolations.size)
+        assertEquals(1, later.calls.single().second.single().result.constraintViolations.size)
     }
 
     @Test

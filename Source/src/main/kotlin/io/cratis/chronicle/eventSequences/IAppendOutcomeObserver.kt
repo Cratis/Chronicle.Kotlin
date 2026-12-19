@@ -17,9 +17,10 @@ package io.cratis.chronicle.eventSequences
  * delivered.
  *
  * Register observers with [io.cratis.chronicle.ChronicleOptions.withAppendOutcomeObservers]; with the Spring Boot
- * starter, every bean implementing it is registered, in `@Order`. An observer that throws is logged and skipped: it does
- * not change the result returned to the caller, cause a retry, or stop later observers. Keep observers short, since
- * the append waits for them.
+ * starter, every bean implementing it is registered, in `@Order`, on the options the starter provides. Observers share
+ * one read-only snapshot of the results. An observer that throws, including when its own timeout expires, is logged and
+ * skipped: it does not change the result returned to the caller, cause a retry, or stop later observers. Only
+ * cancellation of the appender propagates. Keep observers short, since the append waits for them.
  */
 fun interface IAppendOutcomeObserver {
     /**

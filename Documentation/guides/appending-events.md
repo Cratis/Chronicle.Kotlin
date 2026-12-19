@@ -204,10 +204,18 @@ val options = ChronicleOptions.development().withAppendOutcomeObservers(Rejected
 
 Observers see successful and rejected results from single and batch appends,
 appends with schedules, compensations and the blocking Java facade; a batch
-arrives once, with all its results. An append that fails before the kernel
-answers has no outcome to deliver. An observer that throws is logged and
-skipped, so it never changes the result or causes a retry. With the Spring Boot
-starter, every `IAppendOutcomeObserver` bean is registered, in `@Order`.
+arrives once, with all its results, as a read-only list. They see what this
+client appended: the events of an append with schedules, not the scheduled
+events the kernel appends later, and not server-side imports. An append that
+fails before the kernel answers has no outcome to deliver. An observer that
+throws, or whose own timeout expires, is logged and skipped, so it never
+changes the result or causes a retry; only cancelling the appender stops the
+append.
+
+With the Spring Boot starter, every `IAppendOutcomeObserver` bean is
+registered, in `@Order`, on the `ChronicleOptions` the starter provides. If
+you declare your own `ChronicleOptions` bean, register the observers on it
+with `withAppendOutcomeObservers`.
 
 ### Redacting events
 

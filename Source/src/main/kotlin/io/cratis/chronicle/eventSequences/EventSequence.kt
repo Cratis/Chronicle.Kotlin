@@ -39,6 +39,8 @@ import java.util.UUID
 import kotlin.reflect.KClass
 import kotlin.reflect.full.memberFunctions
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -925,25 +927,49 @@ open class EventSequence(
 
     /**
      * Hands a completed append to [appendOperations] and then, inline, to every [IAppendOutcomeObserver], so the
-     * observers have seen the outcome before the append returns. An observer that throws is logged and skipped; it
-     * cannot change the outcome or cause a retry. Cancellation still propagates.
+     * observers have seen the outcome before the append returns. Observers share one read-only snapshot, so none of them
+     * can alter what the caller, the flow or another observer sees. An observer that throws - including its own
+     * timeout - is logged and skipped; it cannot change the outcome or cause a retry. Only cancellation of the
+     * appender itself propagates.
      */
     private suspend fun publishOutcome(entries: List<AppendedEventWithResult>) {
         _appendOperations.tryEmit(entries)
+        if (appendOutcomeObservers.isEmpty()) return
+        val snapshot = readOnlySnapshotOf(entries)
         for (observer in appendOutcomeObservers) {
             try {
-                observer.onAppended(id, entries)
+                observer.onAppended(id, snapshot)
             } catch (cancellation: kotlinx.coroutines.CancellationException) {
-                throw cancellation
+                // Rethrows when the appender was cancelled; a cancellation raised inside the observer is its failure.
+                currentCoroutineContext().ensureActive()
+                logObserverFailure(observer, cancellation)
             } catch (failure: Exception) {
-                outcomeLogger.log(
-                    System.Logger.Level.WARNING,
-                    "Append outcome observer ${observer::class.java.name} failed for event sequence '${id.value}'",
-                    failure
-                )
+                logObserverFailure(observer, failure)
             }
         }
     }
+
+    private fun logObserverFailure(observer: IAppendOutcomeObserver, failure: Exception) {
+        outcomeLogger.log(
+            System.Logger.Level.WARNING,
+            "Append outcome observer ${observer::class.java.name} failed for event sequence '${id.value}'",
+            failure
+        )
+    }
+
+    private fun readOnlySnapshotOf(entries: List<AppendedEventWithResult>): List<AppendedEventWithResult> =
+        java.util.Collections.unmodifiableList(
+            entries.map { entry ->
+                entry.copy(
+                    result = entry.result.copy(
+                        constraintViolations = java.util.Collections.unmodifiableList(
+                            entry.result.constraintViolations.map { it.copy(details = java.util.Collections.unmodifiableMap(LinkedHashMap(it.details))) }
+                        ),
+                        errors = java.util.Collections.unmodifiableList(ArrayList(entry.result.errors))
+                    )
+                )
+            }
+        )
 
     /** What a reader of a trace needs to find this append: which event, where it went. */
     private fun appendAttributes(eventSourceId: String, eventTypeId: String): Attributes = Attributes.of(
