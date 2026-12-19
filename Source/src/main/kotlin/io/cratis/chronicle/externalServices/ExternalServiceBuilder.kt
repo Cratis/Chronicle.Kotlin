@@ -148,6 +148,9 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
     }
 
     private sealed class Authorization {
+        // Final here, so the data classes below do not generate a toString that prints credentials.
+        final override fun toString(): String = "${this::class.simpleName}(redacted)"
+
         data class Basic(val username: String, val password: String) : Authorization()
         data class Bearer(val token: String) : Authorization()
         data class OAuth(
