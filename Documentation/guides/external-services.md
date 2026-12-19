@@ -4,7 +4,7 @@ description: Register named HTTP, gRPC and database external services with the K
 ---
 
 This page shows how to register external services using the Chronicle
-Kotlin client. An external service is a named endpoint — HTTP or database —
+Kotlin client. An external service is a named endpoint — HTTP, gRPC or database —
 that Chronicle-side integrations (such as webhooks or reactor-triggered
 calls) can address by name instead of embedding connection details
 throughout your code. See [External Services](/chronicle/external-services/)
