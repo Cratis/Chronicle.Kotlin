@@ -2419,6 +2419,7 @@ public final class io/cratis/chronicle/externalServices/ExternalServiceBuilder :
 	public fun withBearerToken (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withOption (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 }
 
@@ -2438,12 +2439,14 @@ public abstract interface class io/cratis/chronicle/externalServices/IExternalSe
 	public abstract fun withBearerToken (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withOption (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 }
 
 public final class io/cratis/chronicle/externalServices/IExternalServiceBuilder$DefaultImpls {
 	public static synthetic fun msSql$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public static synthetic fun postgreSql$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static fun withOAuth (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 }
 
 public abstract interface class io/cratis/chronicle/externalServices/IExternalServicesService {
@@ -5690,10 +5693,12 @@ public abstract interface class io/cratis/chronicle/webhooks/IWebhookDefinitionB
 	public abstract fun withEventType (Lkotlin/reflect/KClass;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
 	public abstract fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
 	public abstract fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
+	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
 }
 
 public final class io/cratis/chronicle/webhooks/IWebhookDefinitionBuilder$DefaultImpls {
 	public static fun withEventType (Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;Ljava/lang/Class;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
+	public static fun withOAuth (Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
 }
 
 public abstract interface class io/cratis/chronicle/webhooks/IWebhooksService {
@@ -5720,6 +5725,7 @@ public final class io/cratis/chronicle/webhooks/WebhookDefinitionBuilder : io/cr
 	public fun withEventType (Lkotlin/reflect/KClass;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
 	public fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
 	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
+	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
 }
 
 public final class io/cratis/chronicle/webhooks/WebhooksService : io/cratis/chronicle/webhooks/IWebhooksService {

@@ -62,8 +62,13 @@ webhooks, plus arbitrary headers:
 builder.withBasicAuth("username", "password")
 builder.withBearerToken("token")
 builder.withOAuth("https://auth.example.com", "client-id", "client-secret")
+builder.withOAuth("https://auth.example.com", "client-id", "client-secret", "api.read api.write")
 builder.withHeader("X-Custom-Header", "value")
 ```
+
+The four-argument `withOAuth` adds a scope to the client-credentials token request
+the kernel makes. Without a scope, or with an empty one, the request carries no
+scope. `IWebhookDefinitionBuilder.withOAuth` takes the same optional scope.
 
 ## Registering a database endpoint
 
