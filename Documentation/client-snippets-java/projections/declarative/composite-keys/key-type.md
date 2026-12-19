@@ -1,3 +1,3 @@
-```text
-Java does not support this workflow yet.
+```java title="Composite order key"
+record CompositeOrderKey(String customerId, String orderNumber) {}
 ```
