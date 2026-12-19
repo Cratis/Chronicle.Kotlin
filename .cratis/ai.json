@@ -10,7 +10,8 @@
   ],
   "profiles": [
     "cratis/documentation",
-    "cratis/engineering/kotlin"
+    "cratis/engineering/kotlin",
+    "cratis/direct"
   ],
   "languages": [
     "kotlin",
