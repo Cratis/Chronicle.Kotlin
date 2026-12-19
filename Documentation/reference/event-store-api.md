@@ -649,6 +649,16 @@ or whatever an `IReactorMethodArgumentResolver` claims. Handlers may suspend.
 `IReactorMiddleware` wraps every invocation. See
 [Artifact Registration](../guides/artifact-registration.md) for both.
 
+### Event context
+
+Reactor and reducer handlers can inspect `EventContext.eventType.generation` for
+the **delivered** generation and `EventContext.appendedGeneration` for the
+**original append** generation. Both use
+`EventTypeGeneration`, but `appendedGeneration` is nullable: the kernel sends
+zero when it does not know the original generation, including for events
+appended before it recorded that information. A sequence read that does not
+carry this observation metadata also leaves `appendedGeneration` unset.
+
 ### Being told about a replay
 
 Implement `ICanBeNotifiedAboutReplay` and declare `replayBegan` and/or

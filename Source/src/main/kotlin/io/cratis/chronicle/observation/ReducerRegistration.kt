@@ -19,6 +19,7 @@ import kotlin.reflect.full.memberFunctions
  * @property readModelClass The class of the read model, inferred from the handlers' return type.
  * @property tags Descriptive labels for the reducer itself.
  * @property filters Narrows which events the kernel delivers.
+ * @property generationDelivery How the kernel selects the delivered event generation.
  * @property handlers The per-event handler methods, keyed by event type identifier. Empty when the
  *   reducer has a [batch] method instead.
  * @property batch The batch method, when the reducer folds an event source's events in one call.
@@ -32,6 +33,7 @@ internal data class ReducerRegistration(
     val readModelClass: KClass<*>?,
     val tags: List<String>,
     val filters: ObserverFilters,
+    val generationDelivery: EventGenerationDelivery,
     val handlers: Map<String, EventHandlerMethod>,
     val batch: BatchMethod? = null,
     val maxConcurrency: Int = Runtime.getRuntime().availableProcessors()
@@ -98,6 +100,7 @@ internal data class ReducerRegistration(
                 readModelClass = readModelClass,
                 tags = ObserverFilters.tagsOf(reducerClass),
                 filters = ObserverFilters.from(reducerClass),
+                generationDelivery = reducerClass.findAnnotation<GenerationDelivery>()?.value ?: EventGenerationDelivery.Compatibility,
                 handlers = handlers,
                 batch = batch,
                 maxConcurrency = if (maxConcurrency == 0) Runtime.getRuntime().availableProcessors() else maxConcurrency
