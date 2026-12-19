@@ -1,3 +1,5 @@
+First, read the shared rules at `.cratis/ai/rules/general.md` from the repository root.
+
 # Chronicle.Kotlin — project context
 
 Chronicle for the JVM — the Kotlin/Java client (`io.cratis:chronicle` on
