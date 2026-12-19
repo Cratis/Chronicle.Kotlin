@@ -39,6 +39,29 @@ class WebhookDefinitionBuilderTests {
         assertFlags(builder.build("id", "http://localhost/hook"), isReplayable = false, isActive = false)
     }
 
+    @Test
+    fun `an oauth webhook forwards the requested scope`() {
+        val builder = WebhookDefinitionBuilder()
+        builder.withOAuth("https://auth.example.com", "client", "not-a-real-value", "api.read api.write")
+
+        val oauth = builder.build("id", "http://localhost/hook").target.authorization.value2
+
+        assertEquals("https://auth.example.com", oauth.authority)
+        assertEquals("client", oauth.clientId)
+        assertEquals("api.read api.write", oauth.scope)
+    }
+
+    @Test
+    fun `an oauth webhook without a scope sends an empty scope`() {
+        val builder = WebhookDefinitionBuilder()
+        builder.withOAuth("https://auth.example.com", "client", "not-a-real-value")
+
+        val oauth = builder.build("id", "http://localhost/hook").target.authorization.value2
+
+        assertEquals("client", oauth.clientId)
+        assertEquals("", oauth.scope)
+    }
+
     private fun assertFlags(
         definition: ObservationWebhooks.WebhookDefinition,
         isReplayable: Boolean,
