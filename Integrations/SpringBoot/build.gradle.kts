@@ -8,7 +8,7 @@ plugins {
 group = "io.cratis"
 version = providers.gradleProperty("version").getOrElse("0.0.0-SNAPSHOT")
 
-val springBootVersion = "4.1.1"
+val springBootVersion = "4.2.1"
 val coroutinesVersion = "1.10.2"
 
 dependencies {
@@ -21,15 +21,15 @@ dependencies {
 
     // Web and security integration are wired only when the host application brings them in, so they
     // stay compile-only here - the starter works just as well in a plain worker application.
-    compileOnly("org.springframework:spring-web:7.0.9")
+    compileOnly("org.springframework:spring-web:7.1.1")
     compileOnly("jakarta.servlet:jakarta.servlet-api:6.1.0")
-    compileOnly("org.springframework.security:spring-security-core:7.1.1")
+    compileOnly("org.springframework.security:spring-security-core:7.2.1")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test:$springBootVersion")
     testImplementation("org.springframework.boot:spring-boot-starter-web:$springBootVersion")
-    testImplementation("org.springframework.security:spring-security-core:7.1.1")
+    testImplementation("org.springframework.security:spring-security-core:7.2.1")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:$coroutinesVersion")
-    testImplementation("io.mockk:mockk:1.14.11")
+    testImplementation("io.mockk:mockk:1.14.13")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
