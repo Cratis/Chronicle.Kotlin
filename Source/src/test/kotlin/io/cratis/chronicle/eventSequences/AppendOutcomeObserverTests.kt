@@ -13,6 +13,9 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import java.time.Instant
+import java.util.logging.Handler
+import java.util.logging.LogRecord
+import java.util.logging.Logger
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.awaitCancellation
@@ -25,6 +28,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -169,6 +173,42 @@ class AppendOutcomeObserverTests {
         assertEquals(11L, result.sequenceNumberValue)
         assertEquals(1, later.calls.size)
         coVerify(exactly = 1) { stub.append(any(), any()) }
+    }
+
+    @Test
+    fun `an observer assertion failure is isolated and logged without payload`() = runBlocking {
+        val stub = mockk<EventSequencesGrpcKt.EventSequencesCoroutineStub>()
+        coEvery { stub.append(any(), any()) } returns appended(73)
+        val payload = "private-seat-label"
+        val failing = IAppendOutcomeObserver { _, _ -> throw AssertionError(payload) }
+        val later = RecordingObserver()
+        val records = mutableListOf<LogRecord>()
+        val appenderThread = Thread.currentThread().id
+        val logger = Logger.getLogger(IAppendOutcomeObserver::class.java.name)
+        val handler = object : Handler() {
+            override fun publish(record: LogRecord) {
+                if (record.longThreadID == appenderThread) records += record
+            }
+            override fun flush() = Unit
+            override fun close() = Unit
+        }
+
+        logger.addHandler(handler)
+        val result = try {
+            sequence(stub, failing, later).append("seat-1", SeatReserved(payload))
+        } finally {
+            logger.removeHandler(handler)
+        }
+
+        assertTrue(result.isSuccess)
+        assertEquals(73L, result.sequenceNumberValue)
+        assertEquals(result, later.calls.single().second.single().result)
+        val record = records.single()
+        assertTrue(record.message.contains(failing.javaClass.name))
+        assertTrue(record.message.contains("seat-reserved"))
+        assertTrue(record.message.contains("73"))
+        assertFalse(record.message.contains(payload))
+        assertNull(record.thrown)
     }
 
     @Test

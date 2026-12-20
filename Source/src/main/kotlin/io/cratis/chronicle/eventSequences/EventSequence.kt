@@ -38,6 +38,7 @@ import java.time.Instant
 import java.util.UUID
 import kotlin.reflect.KClass
 import kotlin.reflect.full.memberFunctions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -928,9 +929,8 @@ open class EventSequence(
     /**
      * Hands a completed append to [appendOperations] and then, inline, to every [IAppendOutcomeObserver], so the
      * observers have seen the outcome before the append returns. Observers share one read-only snapshot, so none of them
-     * can alter what the caller, the flow or another observer sees. An observer that throws - including its own
-     * timeout - is logged and skipped; it cannot change the outcome or cause a retry. Only cancellation of the
-     * appender itself propagates.
+     * can alter what the caller, the flow or another observer sees. Nonfatal observer failures, including observer
+     * timeouts, are logged without payload and skipped. Fatal JVM failures and appender cancellation propagate.
      */
     private suspend fun publishOutcome(entries: List<AppendedEventWithResult>) {
         _appendOperations.tryEmit(entries)
@@ -939,22 +939,22 @@ open class EventSequence(
         for (observer in appendOutcomeObservers) {
             try {
                 observer.onAppended(id, snapshot)
-            } catch (cancellation: kotlinx.coroutines.CancellationException) {
-                // Rethrows when the appender was cancelled; a cancellation raised inside the observer is its failure.
-                currentCoroutineContext().ensureActive()
-                logObserverFailure(observer, cancellation)
-            } catch (failure: Exception) {
-                logObserverFailure(observer, failure)
+            } catch (failure: Throwable) {
+                when (failure) {
+                    is VirtualMachineError, is ThreadDeath, is InterruptedException, is LinkageError -> throw failure
+                    // Rethrows if the appender was cancelled, not if the observer's own timeout elapsed.
+                    is CancellationException -> currentCoroutineContext().ensureActive()
+                }
+                logObserverFailure(observer, snapshot)
             }
         }
     }
 
-    private fun logObserverFailure(observer: IAppendOutcomeObserver, failure: Exception) {
-        outcomeLogger.log(
-            System.Logger.Level.WARNING,
-            "Append outcome observer ${observer::class.java.name} failed for event sequence '${id.value}'",
-            failure
-        )
+    private fun logObserverFailure(observer: IAppendOutcomeObserver, entries: List<AppendedEventWithResult>) {
+        outcomeLogger.log(System.Logger.Level.WARNING) {
+            val events = entries.joinToString { "${it.context.eventType.id.value}@${it.result.sequenceNumberValue}" }
+            "Append outcome observer ${observer::class.java.name} failed for event types and sequence numbers: $events"
+        }
     }
 
     private fun readOnlySnapshotOf(entries: List<AppendedEventWithResult>): List<AppendedEventWithResult> =

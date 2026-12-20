@@ -190,15 +190,16 @@ import io.cratis.chronicle.ChronicleOptions
 import io.cratis.chronicle.eventSequences.AppendedEventWithResult
 import io.cratis.chronicle.eventSequences.EventSequenceId
 import io.cratis.chronicle.eventSequences.IAppendOutcomeObserver
+import java.util.concurrent.ConcurrentLinkedQueue
 
 class RejectedAppends : IAppendOutcomeObserver {
-    val rejected = mutableListOf<AppendedEventWithResult>()
+    val rejected = ConcurrentLinkedQueue<AppendedEventWithResult>()
 
     override suspend fun onAppended(
         sequence: EventSequenceId,
         results: List<AppendedEventWithResult>,
     ) {
-        rejected += results.filterNot { it.result.isSuccess }
+        rejected.addAll(results.filterNot { it.result.isSuccess })
     }
 }
 
@@ -210,10 +211,11 @@ appends with schedules, compensations and the blocking Java facade; a batch
 arrives once, with all its results, as a read-only list. They see what this
 client appended: the events of an append with schedules, not the scheduled
 events the kernel appends later, and not server-side imports. An append that
-fails before the kernel answers has no outcome to deliver. An observer that
-throws, or whose own timeout expires, is logged and skipped, so it never
-changes the result or causes a retry; only cancelling the appender stops the
-append.
+fails before the kernel answers has no outcome to deliver. Nonfatal observer
+failures, including the observer's own timeout, are logged without event
+payloads or exception details. They do not change the result, cause a retry,
+or stop later observers. Appender cancellation and fatal JVM failures still
+propagate.
 
 With the Spring Boot starter, every `IAppendOutcomeObserver` bean is
 registered, in `@Order`, on the `ChronicleOptions` the starter provides. If

@@ -4,6 +4,7 @@
 package io.cratis.chronicle.observation
 
 import io.cratis.chronicle.events.EventObservationState
+import io.cratis.chronicle.events.EventType
 import kotlin.reflect.KClass
 import kotlin.reflect.KFunction
 import kotlin.reflect.full.findAnnotation
@@ -114,7 +115,27 @@ internal class ReactorHandlers(
                 )
             }
 
+            requireMatchingReplayPins(reactorClass, live, replay)
             return ReactorHandlers(live, replay, onceOnly, batches)
+        }
+
+        private fun requireMatchingReplayPins(
+            reactorClass: KClass<*>,
+            live: Map<String, EventHandlerMethod>,
+            replay: Map<String, EventHandlerMethod>
+        ) {
+            if (reactorClass.findAnnotation<GenerationDelivery>()?.value != EventGenerationDelivery.Pinned) return
+
+            // The subscription can pin only one generation for each event type, for both live and replay.
+            for ((eventTypeId, replayHandler) in replay) {
+                val liveHandler = live[eventTypeId] ?: continue
+                val liveGeneration = checkNotNull(liveHandler.eventClass.findAnnotation<EventType>()).generation
+                val replayGeneration = checkNotNull(replayHandler.eventClass.findAnnotation<EventType>()).generation
+                require(liveGeneration == replayGeneration) {
+                    "Pinned reactor '${reactorClass.simpleName}' handles event type '$eventTypeId' with " +
+                        "live generation $liveGeneration and replay generation $replayGeneration. These must match."
+                }
+            }
         }
 
         /**
