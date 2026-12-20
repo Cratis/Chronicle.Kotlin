@@ -194,7 +194,10 @@ import io.cratis.chronicle.eventSequences.IAppendOutcomeObserver
 class RejectedAppends : IAppendOutcomeObserver {
     val rejected = mutableListOf<AppendedEventWithResult>()
 
-    override suspend fun onAppended(sequence: EventSequenceId, results: List<AppendedEventWithResult>) {
+    override suspend fun onAppended(
+        sequence: EventSequenceId,
+        results: List<AppendedEventWithResult>,
+    ) {
         rejected += results.filterNot { it.result.isSuccess }
     }
 }
