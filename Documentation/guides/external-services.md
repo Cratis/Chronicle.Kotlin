@@ -4,8 +4,8 @@ description: Register named HTTP, gRPC and database external services with the K
 ---
 
 This page shows how to register external services using the Chronicle
-Kotlin client. An external service is a named endpoint — HTTP or database —
-that Chronicle-side integrations (such as webhooks or reactor-triggered
+Kotlin client. An external service is a named endpoint — HTTP, gRPC or
+database — that Chronicle-side integrations (such as webhooks or reactor-triggered
 calls) can address by name instead of embedding connection details
 throughout your code. See [External Services](/chronicle/external-services/)
 for the concept this page assumes.
@@ -62,8 +62,18 @@ webhooks, plus arbitrary headers:
 builder.withBasicAuth("username", "password")
 builder.withBearerToken("token")
 builder.withOAuth("https://auth.example.com", "client-id", "client-secret")
+builder.withOAuth(
+    "https://auth.example.com",
+    "client-id",
+    "client-secret",
+    "api.read api.write",
+)
 builder.withHeader("X-Custom-Header", "value")
 ```
+
+The four-argument `withOAuth` adds a scope to the client-credentials token request
+the kernel makes. Without a scope, or with an empty one, the request carries no
+scope. `IWebhookDefinitionBuilder.withOAuth` takes the same optional scope.
 
 ## Registering a database endpoint
 

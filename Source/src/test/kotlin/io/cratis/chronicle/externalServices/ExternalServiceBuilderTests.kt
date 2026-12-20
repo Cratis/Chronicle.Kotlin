@@ -47,6 +47,18 @@ class ExternalServiceBuilderTests {
     }
 
     @Test
+    fun `an oauth http endpoint forwards the requested scope`() {
+        val definition = ExternalServiceBuilder()
+            .http("https://api.example.com")
+            .withOAuth("https://auth.example.com", "client", "not-a-real-value", "api.read")
+            .let { (it as ExternalServiceBuilder).build("svc", "svc") }
+
+        val oauth = definition.endpoint.http.authorization.value2
+        assertEquals("client", oauth.clientId)
+        assertEquals("api.read", oauth.scope)
+    }
+
+    @Test
     fun `the last endpoint chosen wins`() {
         val httpLast = (ExternalServiceBuilder().grpc("https://a.example.com").http("https://b.example.com") as ExternalServiceBuilder).build("svc", "svc")
         val databaseLast = (ExternalServiceBuilder().grpc("https://a.example.com").postgreSql("db", "data", "user", "pw", 5432) as ExternalServiceBuilder).build("svc", "svc")

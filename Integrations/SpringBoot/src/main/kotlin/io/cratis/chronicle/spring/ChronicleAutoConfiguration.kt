@@ -11,6 +11,7 @@ import io.cratis.chronicle.artifacts.ClientArtifacts
 import io.cratis.chronicle.artifacts.IArtifactActivator
 import io.cratis.chronicle.artifacts.IClientArtifacts
 import io.cratis.chronicle.connection.ChronicleConnectionString
+import io.cratis.chronicle.eventSequences.IAppendOutcomeObserver
 import io.cratis.chronicle.namespaces.IEventStoreNamespaceResolver
 import io.cratis.chronicle.observation.IObserverDeliveryScope
 import io.cratis.chronicle.readModels.ReadModelNamingPolicy
@@ -57,7 +58,8 @@ class ChronicleAutoConfiguration {
      * one, or when more than one is declared and none is primary, the read model identifier is used.
      *
      * Every [IObserverDeliveryScope] bean, in `@Order`, contributes to the coroutine context each reactor and reducer
-     * delivery runs in.
+     * delivery runs in. Every [IAppendOutcomeObserver] bean, in `@Order`, sees the outcome of each append before it
+     * returns.
      */
     @Bean
     @ConditionalOnMissingBean
@@ -67,7 +69,8 @@ class ChronicleAutoConfiguration {
         artifactActivator: IArtifactActivator,
         @Value("\${spring.application.name:Unknown}") applicationName: String,
         readModelNamingPolicy: ObjectProvider<ReadModelNamingPolicy>,
-        observerDeliveryScopes: ObjectProvider<IObserverDeliveryScope>
+        observerDeliveryScopes: ObjectProvider<IObserverDeliveryScope>,
+        appendOutcomeObservers: ObjectProvider<IAppendOutcomeObserver>
     ): ChronicleOptions = ChronicleOptions(
         connectionString = ChronicleConnectionString.parse(properties.connectionString),
         programIdentifier = properties.programIdentifier ?: applicationName,
@@ -81,6 +84,10 @@ class ChronicleAutoConfiguration {
         .let { options ->
             val scopes = observerDeliveryScopes.orderedStream().toList()
             if (scopes.isEmpty()) options else options.withObserverDeliveryScopes(scopes)
+        }
+        .let { options ->
+            val observers = appendOutcomeObservers.orderedStream().toList()
+            if (observers.isEmpty()) options else options.withAppendOutcomeObservers(observers)
         }
 
     /** Lets artifacts be ordinary Spring components, with ordinary constructor injection. */

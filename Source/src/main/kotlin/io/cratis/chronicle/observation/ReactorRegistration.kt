@@ -15,6 +15,7 @@ import kotlin.reflect.full.findAnnotation
  * @property startAtTail Whether the reactor begins at the tail of the event sequence when it is first registered.
  * @property tags Descriptive labels for the reactor itself.
  * @property filters Narrows which events the kernel delivers.
+ * @property generationDelivery How the kernel selects the delivered event generation.
  * @property handlers The handler methods, and how they are chosen per event.
  * @property replayNotifications The replay begin and end methods, when the reactor asked to be told.
  */
@@ -25,6 +26,7 @@ internal data class ReactorRegistration(
     val startAtTail: Boolean,
     val tags: List<String>,
     val filters: ObserverFilters,
+    val generationDelivery: EventGenerationDelivery,
     val handlers: ReactorHandlers,
     val replayNotifications: ReplayNotifications
 ) {
@@ -54,6 +56,7 @@ internal data class ReactorRegistration(
 
                 tags = ObserverFilters.tagsOf(reactorClass),
                 filters = ObserverFilters.from(reactorClass),
+                generationDelivery = reactorClass.findAnnotation<GenerationDelivery>()?.value ?: EventGenerationDelivery.Compatibility,
 
                 handlers = ReactorHandlers.from(reactorClass, arguments),
                 replayNotifications = ReplayNotifications.from(reactorClass)

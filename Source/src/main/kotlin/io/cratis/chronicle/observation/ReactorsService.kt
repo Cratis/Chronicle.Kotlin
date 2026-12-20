@@ -189,6 +189,7 @@ class ReactorsService internal constructor(
                                     // Proto3 omits false; the kernel defaults to true, so send the companion (ignored by older kernels).
                                     .setIsNotReplayable(!registration.isReplayable)
                                     .setStartAtTail(registration.startAtTail)
+                                    .setGenerationDeliveryValue(registration.generationDelivery.wireValue)
                                     .addAllTags(registration.tags)
                                     .setFilters(
                                         ObservationReactors.ObserverFilters.newBuilder()

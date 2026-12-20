@@ -43,7 +43,8 @@ class ChronicleClient(private val options: ChronicleOptions) : IChronicleClient 
                 options.readModelNamingPolicy,
                 options.defaultGraphSinkTypeId,
                 branchNames[key],
-                options.observerDeliveryScopes
+                options.observerDeliveryScopes,
+                options.appendOutcomeObservers
             ).also { eventStore ->
                 eventStore.scopeOpener = { scopedNamespace, branch -> openScope(name, scopedNamespace, branch) }
             }

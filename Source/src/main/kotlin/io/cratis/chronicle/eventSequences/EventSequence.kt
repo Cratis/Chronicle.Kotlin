@@ -39,6 +39,8 @@ import java.util.UUID
 import kotlin.reflect.KClass
 import kotlin.reflect.full.memberFunctions
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -75,6 +77,9 @@ open class EventSequence(
     override val appendOperations: SharedFlow<List<AppendedEventWithResult>> = _appendOperations.asSharedFlow()
 
     internal var resolveConstraintMessage: (ConstraintViolation) -> ConstraintViolation = { it }
+
+    /** Invoked inline with the outcome of every append before it returns. Set by the event store. */
+    internal var appendOutcomeObservers: List<IAppendOutcomeObserver> = emptyList()
 
     /** The kernel's `Imports` service; without it this sequence cannot import. Set by the event store. */
     internal var importCalls: ImportCalls? = null
@@ -477,7 +482,7 @@ open class EventSequence(
 
             // The event source belongs to the compensated event and is resolved by the kernel, so the
             // emission carries no event source id - only the link back to the original.
-            _appendOperations.tryEmit(
+            publishOutcome(
                 listOf(
                     AppendedEventWithResult(
                         io.cratis.chronicle.events.EventContext(
@@ -897,7 +902,7 @@ open class EventSequence(
     ): ConcurrencyScope? = predicateFor(routing, eventSourceId, eventStreamType, eventStreamId, eventSourceType)
         ?.let { guardFor(it, eventSourceId) }
 
-    private fun emitAppendOperations(
+    private suspend fun emitAppendOperations(
         events: List<EventForEventSourceId>,
         results: List<AppendResult>,
         correlationId: UUID,
@@ -917,8 +922,54 @@ open class EventSequence(
             )
             AppendedEventWithResult(context, event.event, results[index])
         }
-        _appendOperations.tryEmit(entries)
+        publishOutcome(entries)
     }
+
+    /**
+     * Hands a completed append to [appendOperations] and then, inline, to every [IAppendOutcomeObserver], so the
+     * observers have seen the outcome before the append returns. Observers share one read-only snapshot, so none of them
+     * can alter what the caller, the flow or another observer sees. An observer that throws - including its own
+     * timeout - is logged and skipped; it cannot change the outcome or cause a retry. Only cancellation of the
+     * appender itself propagates.
+     */
+    private suspend fun publishOutcome(entries: List<AppendedEventWithResult>) {
+        _appendOperations.tryEmit(entries)
+        if (appendOutcomeObservers.isEmpty()) return
+        val snapshot = readOnlySnapshotOf(entries)
+        for (observer in appendOutcomeObservers) {
+            try {
+                observer.onAppended(id, snapshot)
+            } catch (cancellation: kotlinx.coroutines.CancellationException) {
+                // Rethrows when the appender was cancelled; a cancellation raised inside the observer is its failure.
+                currentCoroutineContext().ensureActive()
+                logObserverFailure(observer, cancellation)
+            } catch (failure: Exception) {
+                logObserverFailure(observer, failure)
+            }
+        }
+    }
+
+    private fun logObserverFailure(observer: IAppendOutcomeObserver, failure: Exception) {
+        outcomeLogger.log(
+            System.Logger.Level.WARNING,
+            "Append outcome observer ${observer::class.java.name} failed for event sequence '${id.value}'",
+            failure
+        )
+    }
+
+    private fun readOnlySnapshotOf(entries: List<AppendedEventWithResult>): List<AppendedEventWithResult> =
+        java.util.Collections.unmodifiableList(
+            entries.map { entry ->
+                entry.copy(
+                    result = entry.result.copy(
+                        constraintViolations = java.util.Collections.unmodifiableList(
+                            entry.result.constraintViolations.map { it.copy(details = java.util.Collections.unmodifiableMap(LinkedHashMap(it.details))) }
+                        ),
+                        errors = java.util.Collections.unmodifiableList(ArrayList(entry.result.errors))
+                    )
+                )
+            }
+        )
 
     /** What a reader of a trace needs to find this append: which event, where it went. */
     private fun appendAttributes(eventSourceId: String, eventTypeId: String): Attributes = Attributes.of(
@@ -1148,5 +1199,7 @@ open class EventSequence(
  * The compliance subject defaults to the event source, matching the .NET client - the event is
  * about the thing it happened to unless the caller says otherwise.
  */
+private val outcomeLogger: System.Logger = System.getLogger(IAppendOutcomeObserver::class.java.name)
+
 private fun AppendOptions?.subjectOrDefault(eventSourceId: String): String =
     this?.subject ?: eventSourceId

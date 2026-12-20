@@ -166,6 +166,7 @@ class ReducersService internal constructor(
                                             .setEventSequenceId(registration.eventSequenceId)
                                             .setReadModel(registration.readModelName)
                                             .setIsActive(registration.isActive)
+                                            .setGenerationDeliveryValue(registration.generationDelivery.wireValue)
                                             .addAllTags(registration.tags)
                                             .setFilters(
                                                 ObservationReducers.ObserverFilters.newBuilder()
