@@ -13,7 +13,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
 @EventType
-record ImportingLegacyCustomerRegistered(String name) {}
+record CustomerRegistered(String name) {}
 
 record ImportingLegacyRow(String eventId, String customerId, String name, Instant at, long position) {}
 
@@ -22,7 +22,7 @@ class EventsImportingFromAStream {
     CompletableFuture<ImportResult> run(EventStore store, Stream<ImportingLegacyRow> rows) {
         var eventLog = new BlockingEventSequence(store.getEventLog());
         var events = rows.map(row -> new EventForEventSourceId(
-            row.customerId(), new ImportingLegacyCustomerRegistered(row.name()),
+            row.customerId(), new CustomerRegistered(row.name()),
             null, null, null, List.of(), row.at(), null, List.of(), null, null,
             null, null, null, row.position(), row.eventId()));
         return eventLog.importEvents(

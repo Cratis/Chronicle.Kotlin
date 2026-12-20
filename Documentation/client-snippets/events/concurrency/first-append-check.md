@@ -5,7 +5,7 @@ import io.cratis.chronicle.eventSequences.AppendOptions
 import io.cratis.chronicle.eventSequences.concurrency.ConcurrencyScopeBuilder
 
 @EventType
-data class ConcurrencyFirstAccountOpened(val accountName: String = "")
+data class AccountOpened(val accountName: String = "")
 
 /**
  * Opts in to the first-append check with [ConcurrencyScopeBuilder.withExpectsNoMatchingEvent].
@@ -20,7 +20,7 @@ suspend fun openAccountOnce(store: IEventStore, accountId: String, accountName: 
 
     val result = store.eventLog.append(
         accountId,
-        ConcurrencyFirstAccountOpened(accountName),
+        AccountOpened(accountName),
         AppendOptions(concurrencyScope = concurrencyScope)
     )
 

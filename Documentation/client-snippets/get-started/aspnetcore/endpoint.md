@@ -10,6 +10,6 @@ import io.cratis.chronicle.IEventStore
  */
 class AspNetCoreBookEndpoint(private val eventStore: IEventStore) {
     suspend fun borrow(bookId: String, memberName: String) =
-        eventStore.eventLog.append(bookId, GetStartedBookBorrowed(memberName))
+        eventStore.eventLog.append(bookId, BookBorrowed(memberName))
 }
 ```

@@ -11,9 +11,9 @@ class EvtSeedingCorrection {
         // Each call builds a fresh seed request from just the seeders passed in.
         ICanSeedEvents correctedSeeder = builder -> EventSeedingBuilderJavaBridge.forEventType(
             builder,
-            EvtSeedingUserRegistered.class,
+            UserRegistered.class,
             userId,
-            List.of(new EvtSeedingUserRegistered(email, displayName)));
+            List.of(new UserRegistered(email, displayName)));
 
         EventSeedingServiceJavaBridge.seed(eventStore.getSeeding(), correctedSeeder);
     }

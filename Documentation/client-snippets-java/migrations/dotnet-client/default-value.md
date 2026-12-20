@@ -4,7 +4,7 @@ import io.cratis.chronicle.events.migrations.EventTypeMigration;
 import io.cratis.chronicle.events.migrations.EventTypeMigrationBuilder;
 
 @EventType(id = "dotnet-client-task-created", generation = 2)
-record MigrationsDotnetClientDefaultValueTaskCreated(
+record TaskCreated(
         String title,
         String status,
         int retryCount,
@@ -12,20 +12,20 @@ record MigrationsDotnetClientDefaultValueTaskCreated(
 }
 
 @EventType(id = "dotnet-client-task-created", generation = 1)
-record MigrationsDotnetClientDefaultValueTaskCreatedV1(String title) {
+record TaskCreatedV1(String title) {
 }
 
 class MigrationsDotnetClientDefaultValueTaskCreatedMigration
-        extends EventTypeMigration<MigrationsDotnetClientDefaultValueTaskCreated,
-                                   MigrationsDotnetClientDefaultValueTaskCreatedV1> {
+        extends EventTypeMigration<TaskCreated,
+                                   TaskCreatedV1> {
     MigrationsDotnetClientDefaultValueTaskCreatedMigration() {
-        super(MigrationsDotnetClientDefaultValueTaskCreated.class,
-              MigrationsDotnetClientDefaultValueTaskCreatedV1.class);
+        super(TaskCreated.class,
+              TaskCreatedV1.class);
     }
 
     @Override
-    public void upcast(EventTypeMigrationBuilder<MigrationsDotnetClientDefaultValueTaskCreated,
-                                                 MigrationsDotnetClientDefaultValueTaskCreatedV1> builder) {
+    public void upcast(EventTypeMigrationBuilder<TaskCreated,
+                                                 TaskCreatedV1> builder) {
         builder
             .defaultValue("status", "active")
             .defaultValue("retryCount", 0)
@@ -33,8 +33,8 @@ class MigrationsDotnetClientDefaultValueTaskCreatedMigration
     }
 
     @Override
-    public void downcast(EventTypeMigrationBuilder<MigrationsDotnetClientDefaultValueTaskCreatedV1,
-                                                   MigrationsDotnetClientDefaultValueTaskCreated> builder) {
+    public void downcast(EventTypeMigrationBuilder<TaskCreatedV1,
+                                                   TaskCreated> builder) {
         // status, retryCount, and enabled did not exist in generation 1 - nothing to map back
     }
 }

@@ -8,7 +8,7 @@ data class ConstraintsModelBoundUniqueEmailAddress(val value: String) : ConceptA
 }
 
 @EventType
-data class ConstraintsModelBoundUniqueAuthorRegistered(
+data class AuthorRegistered(
     @Unique(id = "UniqueAuthorEmail") val email: ConstraintsModelBoundUniqueEmailAddress
 )
 ```

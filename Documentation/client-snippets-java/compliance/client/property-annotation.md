@@ -5,7 +5,7 @@ import io.cratis.chronicle.events.EventType;
 import java.time.Instant;
 
 @EventType
-record ComplianceClientEmployeeRegistered(
+record EmployeeRegistered(
         @Pii String firstName,
         @Pii String lastName,
         String department,

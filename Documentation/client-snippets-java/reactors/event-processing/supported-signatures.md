@@ -6,38 +6,38 @@ import io.cratis.chronicle.observation.Reactor;
 import java.util.List;
 
 @EventType
-record EventProcessingSignaturesOrderPlaced(String orderId) {}
+record OrderPlaced(String orderId) {}
 
 @EventType
-record EventProcessingSignaturesOrderShipped(String orderId) {}
+record OrderShipped(String orderId) {}
 
 @EventType
-record EventProcessingSignaturesOrderCancelled(String orderId) {}
+record OrderCancelled(String orderId) {}
 
 @EventType
-record EventProcessingSignaturesRefundIssued(String orderId, double amount) {}
+record RefundIssued(String orderId, double amount) {}
 
 @EventType
-record EventProcessingSignaturesOrderArchived(String orderId) {}
+record OrderArchived(String orderId) {}
 
 @Reactor
 class EventProcessingSignaturesReactor {
     // (event) - no metadata needed, no side effect
-    void placed(EventProcessingSignaturesOrderPlaced event) {
+    void placed(OrderPlaced event) {
     }
 
     // (event, context) - no side effect
-    void shipped(EventProcessingSignaturesOrderShipped event, EventContext context) {
+    void shipped(OrderShipped event, EventContext context) {
     }
 
     // (event) - returns a single side-effect event
-    EventProcessingSignaturesOrderArchived cancelled(EventProcessingSignaturesOrderCancelled event) {
-        return new EventProcessingSignaturesOrderArchived(event.orderId());
+    OrderArchived cancelled(OrderCancelled event) {
+        return new OrderArchived(event.orderId());
     }
 
     // (event, context) - returns a list of side-effect events
-    List<Object> refundIssued(EventProcessingSignaturesRefundIssued event, EventContext context) {
-        return List.of(new EventProcessingSignaturesOrderArchived(event.orderId()));
+    List<Object> refundIssued(RefundIssued event, EventContext context) {
+        return List.of(new OrderArchived(event.orderId()));
     }
 }
 ```

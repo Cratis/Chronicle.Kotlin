@@ -5,17 +5,17 @@ import io.cratis.chronicle.projections.SetFrom;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record AccountOpenedForRename(String accountName) {}
+record AccountOpened(String accountName) {}
 
 @EventType
-record AccountRenamedForRename(String newName) {}
+record AccountRenamed(String newName) {}
 
 @ReadModel
-@FromEvent(eventType = AccountOpenedForRename.class)
-@FromEvent(eventType = AccountRenamedForRename.class)
+@FromEvent(eventType = AccountOpened.class)
+@FromEvent(eventType = AccountRenamed.class)
 class RenameableAccount {
-    @SetFrom(propertyPath = "accountName", eventType = AccountOpenedForRename.class)
-    @SetFrom(propertyPath = "newName", eventType = AccountRenamedForRename.class)
+    @SetFrom(propertyPath = "accountName", eventType = AccountOpened.class)
+    @SetFrom(propertyPath = "newName", eventType = AccountRenamed.class)
     public String name = "";
 }
 ```

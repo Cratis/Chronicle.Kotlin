@@ -5,10 +5,10 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class OrderCreatedDeclarativeAll(val orderNumber: String)
+data class OrderCreated(val orderNumber: String)
 
 @EventType
-data class OrderShippedDeclarativeAll(val trackingNumber: String)
+data class OrderShipped(val trackingNumber: String)
 
 data class OrderDeclarativeAll(
     val orderNumber: String = "",
@@ -20,10 +20,10 @@ class OrderDeclarativeAllProjection : IProjectionFor<OrderDeclarativeAll> {
     override fun define(builder: IProjectionBuilderFor<OrderDeclarativeAll>) {
         builder
             .fromAll { it.set(OrderDeclarativeAll::lastModified).toEventContextProperty("occurred") }
-            .from(OrderCreatedDeclarativeAll::class) {
+            .from(OrderCreated::class) {
                 it.set(OrderDeclarativeAll::status).toValue("Placed")
             }
-            .from(OrderShippedDeclarativeAll::class) {
+            .from(OrderShipped::class) {
                 it.set(OrderDeclarativeAll::status).toValue("Shipped")
             }
     }

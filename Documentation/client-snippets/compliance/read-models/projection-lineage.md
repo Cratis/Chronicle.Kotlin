@@ -11,10 +11,10 @@ data class ComplianceReadModelsPersonName(val value: String) : ConceptAs<String>
 }
 
 @EventType
-data class ComplianceReadModelsEmployeeRegistered(val name: ComplianceReadModelsPersonName, val department: String)
+data class EmployeeRegistered(val name: ComplianceReadModelsPersonName, val department: String)
 
 @ReadModel
-@FromEvent(ComplianceReadModelsEmployeeRegistered::class)
+@FromEvent(EmployeeRegistered::class)
 data class ComplianceReadModelsEmployee(
     val id: String = "",
     val name: String = "",        // mapped from ComplianceReadModelsPersonName - stored encrypted at rest

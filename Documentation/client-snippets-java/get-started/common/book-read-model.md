@@ -6,18 +6,18 @@ import io.cratis.chronicle.projections.SetValue;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @ReadModel
-@FromEvent(eventType = GetStartedBookAdded.class)
+@FromEvent(eventType = BookAdded.class)
 record GetStartedBookDetails(
-    @SetFromContext(eventType = GetStartedBookAdded.class, contextProperty = "eventSourceId")
+    @SetFromContext(eventType = BookAdded.class, contextProperty = "eventSourceId")
     String id,
     String title,
     String isbn,
-    @SetValue(eventType = GetStartedBookAdded.class, value = "false")
-    @SetValue(eventType = GetStartedBookBorrowed.class, value = "true")
-    @SetValue(eventType = GetStartedBookReturned.class, value = "false")
+    @SetValue(eventType = BookAdded.class, value = "false")
+    @SetValue(eventType = BookBorrowed.class, value = "true")
+    @SetValue(eventType = BookReturned.class, value = "false")
     boolean onLoan,
-    @SetFrom(propertyPath = "memberName", eventType = GetStartedBookBorrowed.class)
-    @SetValue(eventType = GetStartedBookReturned.class, clear = true)
+    @SetFrom(propertyPath = "memberName", eventType = BookBorrowed.class)
+    @SetValue(eventType = BookReturned.class, clear = true)
     String borrowedBy
 ) {}
 ```

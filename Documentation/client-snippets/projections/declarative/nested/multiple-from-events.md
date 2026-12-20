@@ -4,19 +4,19 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class SliceCreatedForNestedUpdates(val name: String)
+data class SliceCreated(val name: String)
 
 @EventType
-data class CommandSetForNestedUpdates(val name: String, val schema: String)
+data class CommandSet(val name: String, val schema: String)
 
 @EventType
-data class CommandRenamedForNestedUpdates(val newName: String)
+data class CommandRenamed(val newName: String)
 
 @EventType
-data class CommandSchemaUpdatedForNestedUpdates(val updatedSchema: String)
+data class CommandSchemaUpdated(val updatedSchema: String)
 
 @EventType
-data class CommandClearedForNestedUpdates(val placeholder: Boolean = true)
+data class CommandCleared(val placeholder: Boolean = true)
 
 data class SliceForNestedUpdates(
     val name: String = "",
@@ -31,17 +31,17 @@ data class CommandItemForNestedUpdates(
 class SliceProjectionForNestedUpdates : IProjectionFor<SliceForNestedUpdates> {
     override fun define(builder: IProjectionBuilderFor<SliceForNestedUpdates>) {
         builder
-            .from(SliceCreatedForNestedUpdates::class)
+            .from(SliceCreated::class)
             .nested(SliceForNestedUpdates::command, CommandItemForNestedUpdates::class) { nested ->
                 nested
-                    .from(CommandSetForNestedUpdates::class)
-                    .from(CommandRenamedForNestedUpdates::class) {
+                    .from(CommandSet::class)
+                    .from(CommandRenamed::class) {
                         it.set(CommandItemForNestedUpdates::name).toProperty("newName")
                     }
-                    .from(CommandSchemaUpdatedForNestedUpdates::class) {
+                    .from(CommandSchemaUpdated::class) {
                         it.set(CommandItemForNestedUpdates::schema).toProperty("updatedSchema")
                     }
-                    .clearWith(CommandClearedForNestedUpdates::class)
+                    .clearWith(CommandCleared::class)
             }
     }
 }

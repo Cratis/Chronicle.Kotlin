@@ -6,7 +6,7 @@ import io.cratis.chronicle.eventSequences.EventSequenceNumber
 import io.cratis.chronicle.eventSequences.concurrency.ConcurrencyScopeBuilder
 
 @EventType
-data class ConcurrencyMoneyDeposited(val amount: Double = 0.0)
+data class MoneyDeposited(val amount: Double = 0.0)
 
 /**
  * Uses [ConcurrencyScopeBuilder] to fluently narrow a concurrency scope to this account's own
@@ -21,7 +21,7 @@ suspend fun processTransaction(store: IEventStore, accountId: String, amount: Do
 
     store.eventLog.append(
         accountId,
-        ConcurrencyMoneyDeposited(amount),
+        MoneyDeposited(amount),
         AppendOptions(eventStreamType = "Transactions", concurrencyScope = concurrencyScope)
     )
 }

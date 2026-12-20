@@ -6,32 +6,32 @@ import io.cratis.chronicle.projections.SetFrom;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record MbJoinsMultipleOrderPlaced(String customerId) {}
+record OrderPlaced(String customerId) {}
 
 @EventType
-record MbJoinsMultipleCustomerCreated(String name) {}
+record CustomerCreated(String name) {}
 
 @EventType
-record MbJoinsCustomerUpdated(String email) {}
+record CustomerUpdated(String email) {}
 
 @EventType
-record MbJoinsShippingAddressSet(String address) {}
+record ShippingAddressSet(String address) {}
 
 @ReadModel
-@FromEvent(eventType = MbJoinsMultipleOrderPlaced.class)
+@FromEvent(eventType = OrderPlaced.class)
 class MbJoinsEnrichedOrder {
-    @SetFrom(propertyPath = "customerId", eventType = MbJoinsMultipleOrderPlaced.class)
+    @SetFrom(propertyPath = "customerId", eventType = OrderPlaced.class)
     public String customerId = "";
 
-    @Join(eventType = MbJoinsMultipleCustomerCreated.class, on = "customerId")
+    @Join(eventType = CustomerCreated.class, on = "customerId")
     public String customerName = "";
 
-    @Join(eventType = MbJoinsCustomerUpdated.class, on = "customerId")
+    @Join(eventType = CustomerUpdated.class, on = "customerId")
     public String customerEmail = "";
 
     // ShippingAddressSet is raised on the order's own event source, so it joins on the
     // read model's own event source id rather than a separate correlating property.
-    @Join(eventType = MbJoinsShippingAddressSet.class)
+    @Join(eventType = ShippingAddressSet.class)
     public String shippingAddress = "";
 }
 ```

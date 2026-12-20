@@ -5,9 +5,9 @@ import io.cratis.chronicle.events.EventType;
 
 // Model-bound equivalent: the fluent unique builder has no removedWith() on the JVM.
 @EventType
-record ConstraintsUniqueProjectCreated(@Unique(id = "ConstraintsUniqueProjectName") String name) {}
+record ProjectCreated(@Unique(id = "ConstraintsUniqueProjectName") String name) {}
 
 @EventType
 @RemoveConstraint("ConstraintsUniqueProjectName")
-record ConstraintsUniqueProjectRemoved() {}
+record ProjectRemoved() {}
 ```

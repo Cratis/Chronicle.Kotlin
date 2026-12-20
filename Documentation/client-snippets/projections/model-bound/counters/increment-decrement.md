@@ -6,17 +6,17 @@ import io.cratis.chronicle.projections.Increment
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-class MbCountersUserConnected
+class UserConnected
 
 @EventType
-class MbCountersUserDisconnected
+class UserDisconnected
 
 @ReadModel
-@FromEvent(MbCountersUserConnected::class)
-@FromEvent(MbCountersUserDisconnected::class)
+@FromEvent(UserConnected::class)
+@FromEvent(UserDisconnected::class)
 data class MbCountersServerStatistics(
-    @Increment(MbCountersUserConnected::class)
-    @Decrement(MbCountersUserDisconnected::class)
+    @Increment(UserConnected::class)
+    @Decrement(UserDisconnected::class)
     val activeConnections: Int = 0
 )
 ```

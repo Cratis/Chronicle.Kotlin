@@ -4,7 +4,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class IndexExplicitAccountOpened(
+data class AccountOpened(
     val name: String,
     val initialBalance: Double
 )
@@ -16,7 +16,7 @@ data class IndexExplicitAccountInfo(
 
 class IndexExplicitAccountProjection : IProjectionFor<IndexExplicitAccountInfo> {
     override fun define(builder: IProjectionBuilderFor<IndexExplicitAccountInfo>) {
-        builder.from(IndexExplicitAccountOpened::class) {
+        builder.from(AccountOpened::class) {
             it.set(IndexExplicitAccountInfo::name).toProperty("name")
             it.set(IndexExplicitAccountInfo::balance).toProperty("initialBalance")
         }

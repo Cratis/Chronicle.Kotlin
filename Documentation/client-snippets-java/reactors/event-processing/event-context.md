@@ -5,11 +5,11 @@ import io.cratis.chronicle.observation.Reactor;
 import java.time.Instant;
 
 @EventType
-record ReactorAccountClosed(String accountId) {}
+record AccountClosed(String accountId) {}
 
 @Reactor
 class AuditReactor {
-    void accountClosed(ReactorAccountClosed event, EventContext context) {
+    void accountClosed(AccountClosed event, EventContext context) {
         writeAudit(event.accountId(), context.getOccurred(), context.getEventSourceId());
     }
 

@@ -5,10 +5,10 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class CompositeOrderCreatedForItems(val customerId: String, val orderNumber: String)
+data class OrderCreated(val customerId: String, val orderNumber: String)
 
 @EventType
-data class CompositeItemAddedToOrder(
+data class ItemAddedToOrder(
     val customerId: String,
     val orderNumber: String,
     val productId: String,
@@ -32,10 +32,10 @@ class CompositeOrderItemsProjection : IProjectionFor<CompositeOrderWithItems> {
         }.build()
 
         builder
-            .from(CompositeOrderCreatedForItems::class) { it.usingKey(orderKey) }
+            .from(OrderCreated::class) { it.usingKey(orderKey) }
             .children(CompositeOrderWithItems::orderItems, CompositeOrderItem::class) { items ->
                 items.identifiedBy("id")
-                    .from(CompositeItemAddedToOrder::class) { it.usingParentKey(orderKey).usingKey(itemKey) }
+                    .from(ItemAddedToOrder::class) { it.usingParentKey(orderKey).usingKey(itemKey) }
             }
     }
 }

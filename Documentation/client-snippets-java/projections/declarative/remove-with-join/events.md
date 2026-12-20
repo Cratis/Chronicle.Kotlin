@@ -5,25 +5,25 @@ import java.time.Instant;
 import java.util.List;
 
 @EventType
-record DecRemoveWithJoinUserRegistered(String username, String email) {}
+record UserRegistered(String username, String email) {}
 
 @EventType
-record DecRemoveWithJoinUserJoinedGroup(String userId, String groupId, String role) {}
+record UserJoinedGroup(String userId, String groupId, String role) {}
 
 @EventType
-record DecRemoveWithJoinUserLeftGroup(String userId, String groupId) {}
+record UserLeftGroup(String userId, String groupId) {}
 
 @EventType
-record DecRemoveWithJoinGroupCreated(String groupName, String groupType) {}
+record GroupCreated(String groupName, String groupType) {}
 
 @EventType
-record DecRemoveWithJoinGroupDisbanded() {}
+record GroupDisbanded() {}
 
 @EventType
-record DecRemoveWithJoinDeveloperOnboarded(String name, List<String> skills) {}
+record DeveloperOnboarded(String name, List<String> skills) {}
 
 @EventType
-record DecRemoveWithJoinDeveloperAssignedToProject(
+record DeveloperAssignedToProject(
     String developerId,
     String projectId,
     String role,
@@ -31,14 +31,14 @@ record DecRemoveWithJoinDeveloperAssignedToProject(
 ) {}
 
 @EventType
-record DecRemoveWithJoinDeveloperUnassignedFromProject(String developerId, String projectId) {}
+record DeveloperUnassignedFromProject(String developerId, String projectId) {}
 
 @EventType
-record DecRemoveWithJoinProjectInitiated(String projectName, String priority, Instant deadline) {}
+record ProjectInitiated(String projectName, String priority, Instant deadline) {}
 
 @EventType
-record DecRemoveWithJoinProjectCancelled() {}
+record ProjectCancelled() {}
 
 @EventType
-record DecRemoveWithJoinProjectCompleted() {}
+record ProjectCompleted() {}
 ```

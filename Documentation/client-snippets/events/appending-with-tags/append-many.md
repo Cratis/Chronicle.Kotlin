@@ -5,16 +5,16 @@ import io.cratis.chronicle.eventSequences.EventForEventSourceId
 import io.cratis.chronicle.events.EventType
 
 @EventType
-data class TaggedMoneyWithdrawn(val amount: Double)
+data class MoneyWithdrawn(val amount: Double)
 
 @EventType
-data class TaggedMoneyDeposited(val amount: Double)
+data class MoneyDeposited(val amount: Double)
 
 class TaggedTransferService(private val eventStore: IEventStore) {
     suspend fun transfer(fromAccount: String, toAccount: String, amount: Double): List<AppendResult> {
         val events = listOf(
-            EventForEventSourceId(fromAccount, TaggedMoneyWithdrawn(amount), tags = listOf("transfer", "audit")),
-            EventForEventSourceId(toAccount, TaggedMoneyDeposited(amount), tags = listOf("transfer", "audit"))
+            EventForEventSourceId(fromAccount, MoneyWithdrawn(amount), tags = listOf("transfer", "audit")),
+            EventForEventSourceId(toAccount, MoneyDeposited(amount), tags = listOf("transfer", "audit"))
         )
 
         return eventStore.eventLog.appendMany(events)

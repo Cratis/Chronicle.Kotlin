@@ -6,14 +6,14 @@ import io.cratis.chronicle.events.EventType;
 import io.cratis.chronicle.java.UniqueConstraintBuilderJavaBridge;
 
 @EventType
-record ConstraintsUniqueCasingUserRegistered(String email) {}
+record UserRegistered(String email) {}
 
 @Constraint
 class ConstraintsUniqueCasingEmail implements IConstraint {
     @Override
     public void define(IConstraintBuilder builder) {
         builder.unique(unique -> {
-            UniqueConstraintBuilderJavaBridge.on(unique, ConstraintsUniqueCasingUserRegistered.class, "email")
+            UniqueConstraintBuilderJavaBridge.on(unique, UserRegistered.class, "email")
                 .ignoreCasing();
         });
     }

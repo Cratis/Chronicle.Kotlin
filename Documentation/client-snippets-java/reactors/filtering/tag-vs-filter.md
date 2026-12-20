@@ -6,7 +6,7 @@ import io.cratis.chronicle.observation.Reactor;
 import io.cratis.chronicle.observation.Tag;
 
 @EventType
-record ReactorsFilteringInvoiceIssued(double amount) {}
+record InvoiceIssued(double amount) {}
 
 // @Tag labels the reactor itself and shows up in tooling - it changes nothing about
 // what the reactor observes. @FilterEventsByTag is what narrows the event stream.
@@ -14,7 +14,7 @@ record ReactorsFilteringInvoiceIssued(double amount) {}
 @Tag({"finance", "owned-by-billing"})
 @FilterEventsByTag("audited")
 class ReactorsFilteringInvoiceAuditor {
-    void issued(ReactorsFilteringInvoiceIssued event, EventContext context) {
+    void issued(InvoiceIssued event, EventContext context) {
     }
 }
 ```

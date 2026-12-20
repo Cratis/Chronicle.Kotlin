@@ -6,8 +6,8 @@ class DecPassiveUserSummaryProjection implements IProjectionFor<DecPassiveUserSu
     @Override
     public void define(IProjectionBuilderFor<DecPassiveUserSummary> builder) {
         builder
-            .from(DecPassiveUserCreated.class)
-            .from(DecPassiveUserUpdated.class);
+            .from(UserCreated.class)
+            .from(UserUpdated.class);
     }
 }
 ```

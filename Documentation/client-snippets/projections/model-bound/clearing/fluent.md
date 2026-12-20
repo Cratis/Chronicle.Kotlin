@@ -4,22 +4,22 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class MbClearingFluentNoted(val note: String)
+data class NoteAdded(val note: String)
 
 @EventType
-class MbClearingFluentNoteCleared
+class NoteCleared
 
 @EventType
-data class MbClearingFluentSummarised(val headline: String, val note: String)
+data class SummaryAdded(val headline: String, val note: String)
 
 @EventType
-class MbClearingFluentSummaryNoteCleared
+class SummaryNoteCleared
 
 @EventType
-data class MbClearingFluentTaskAdded(val taskId: String, val title: String, val note: String)
+data class TaskAdded(val taskId: String, val title: String, val note: String)
 
 @EventType
-data class MbClearingFluentTaskNoteCleared(val taskId: String)
+data class TaskNoteCleared(val taskId: String)
 
 data class MbClearingFluentSummary(val headline: String, val note: String?)
 data class MbClearingFluentTask(val id: String, val title: String, val note: String?)
@@ -33,24 +33,24 @@ data class MbClearingFluentProject(
 class MbClearingFluentProjectProjection : IProjectionFor<MbClearingFluentProject> {
     override fun define(builder: IProjectionBuilderFor<MbClearingFluentProject>) {
         builder
-            .from(MbClearingFluentNoted::class) { it.set(MbClearingFluentProject::note).toProperty("note") }
-            .from(MbClearingFluentNoteCleared::class) { it.set(MbClearingFluentProject::note).toValue(null) }
+            .from(NoteAdded::class) { it.set(MbClearingFluentProject::note).toProperty("note") }
+            .from(NoteCleared::class) { it.set(MbClearingFluentProject::note).toValue(null) }
             .nested(MbClearingFluentProject::summary, MbClearingFluentSummary::class) { summary ->
-                summary.from(MbClearingFluentSummarised::class) {
+                summary.from(SummaryAdded::class) {
                     it.set(MbClearingFluentSummary::headline).toProperty("headline")
                     it.set(MbClearingFluentSummary::note).toProperty("note")
-                }.from(MbClearingFluentSummaryNoteCleared::class) {
+                }.from(SummaryNoteCleared::class) {
                     it.set(MbClearingFluentSummary::note).toValue(null)
                 }
             }
             .children(MbClearingFluentProject::tasks, MbClearingFluentTask::class) { tasks ->
                 tasks.identifiedBy("id")
-                    .from(MbClearingFluentTaskAdded::class) {
+                    .from(TaskAdded::class) {
                         it.usingKey("taskId")
                         it.set(MbClearingFluentTask::title).toProperty("title")
                         it.set(MbClearingFluentTask::note).toProperty("note")
                     }
-                    .from(MbClearingFluentTaskNoteCleared::class) {
+                    .from(TaskNoteCleared::class) {
                         it.usingKey("taskId").set(MbClearingFluentTask::note).toValue(null)
                     }
             }

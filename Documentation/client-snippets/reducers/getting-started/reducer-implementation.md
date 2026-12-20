@@ -4,17 +4,17 @@ import io.cratis.chronicle.observation.Reducer
 import java.time.Instant
 
 @EventType
-data class ReducersGettingStartedOrderCreated(val orderId: String)
+data class OrderCreated(val orderId: String)
 
 @EventType
-data class ReducersGettingStartedItemAddedToOrder(val price: Double, val quantity: Int)
+data class ItemAddedToOrder(val price: Double, val quantity: Int)
 
 @EventType
-data class ReducersGettingStartedItemRemovedFromOrder(val price: Double, val quantity: Int)
+data class ItemRemovedFromOrder(val price: Double, val quantity: Int)
 
 @Reducer
 class ReducersGettingStartedOrderSummaryReducer {
-    fun created(event: ReducersGettingStartedOrderCreated): ReducersGettingStartedOrderSummary =
+    fun created(event: OrderCreated): ReducersGettingStartedOrderSummary =
         ReducersGettingStartedOrderSummary(
             orderId = event.orderId,
             totalAmount = 0.0,
@@ -23,7 +23,7 @@ class ReducersGettingStartedOrderSummaryReducer {
         )
 
     fun itemAdded(
-        event: ReducersGettingStartedItemAddedToOrder,
+        event: ItemAddedToOrder,
         current: ReducersGettingStartedOrderSummary?
     ): ReducersGettingStartedOrderSummary? {
         if (current == null) return null // Skip if order not created yet
@@ -36,7 +36,7 @@ class ReducersGettingStartedOrderSummaryReducer {
     }
 
     fun itemRemoved(
-        event: ReducersGettingStartedItemRemovedFromOrder,
+        event: ItemRemovedFromOrder,
         current: ReducersGettingStartedOrderSummary?
     ): ReducersGettingStartedOrderSummary? {
         if (current == null) return null // Skip if order not created yet

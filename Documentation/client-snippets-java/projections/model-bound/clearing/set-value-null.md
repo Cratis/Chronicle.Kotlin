@@ -5,18 +5,18 @@ import io.cratis.chronicle.projections.SetValue;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record MbClearingInvoiceIssued(String reference) {}
+record InvoiceIssued(String reference) {}
 
 @EventType
-record MbClearingInvoiceVoided() {}
+record InvoiceVoided() {}
 
 @ReadModel
-@FromEvent(eventType = MbClearingInvoiceIssued.class)
+@FromEvent(eventType = InvoiceIssued.class)
 class MbClearingInvoice {
-    // AutoMap sets this from the matching "reference" field on MbClearingInvoiceIssued; SetValue with
+    // AutoMap sets this from the matching "reference" field on InvoiceIssued; SetValue with
     // clear = true is the only way to null it back out - @ClearWith targets CLASS only, so it cannot
     // sit on a plain scalar field the way the .NET client's [ClearWith<T>] can.
-    @SetValue(eventType = MbClearingInvoiceVoided.class, clear = true)
+    @SetValue(eventType = InvoiceVoided.class, clear = true)
     public String reference;
 }
 ```

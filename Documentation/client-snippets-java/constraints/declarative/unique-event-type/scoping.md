@@ -5,7 +5,7 @@ import io.cratis.chronicle.constraints.IConstraintBuilder;
 import io.cratis.chronicle.events.EventType;
 
 @EventType
-record ConstraintsUniqueEventTypeScopedLoanCheckedOut(String title) {
+record LoanCheckedOut(String title) {
 }
 
 @Constraint
@@ -18,7 +18,7 @@ class ConstraintsUniqueEventTypeOneLoanPerBranch implements IConstraint {
     public void define(IConstraintBuilder builder) {
         builder
             .perEventStreamId()
-            .uniqueFor(ConstraintsUniqueEventTypeScopedLoanCheckedOut.class);
+            .uniqueFor(LoanCheckedOut.class);
     }
 }
 ```

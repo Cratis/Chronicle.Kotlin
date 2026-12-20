@@ -13,26 +13,26 @@ data class TestingAssertionsEmail(val value: String) : ConceptAs<String> {
 }
 
 @EventType
-data class TestingAssertionsAuthorRegisteredWithEmail(val email: TestingAssertionsEmail)
+data class AuthorRegistered(val email: TestingAssertionsEmail)
 
 @Constraint(id = "TestingAssertionsUniqueAuthorEmail")
 class TestingAssertionsUniqueAuthorEmail : IConstraint {
     override fun define(builder: IConstraintBuilder) {
         builder.unique {
-            it.on(TestingAssertionsAuthorRegisteredWithEmail::class, TestingAssertionsAuthorRegisteredWithEmail::email)
+            it.on(AuthorRegistered::class, AuthorRegistered::email)
         }
     }
 }
 
 // Use an isolated kernel-backed test store; the in-memory append helper does not enforce constraints.
 suspend fun assertDuplicateAuthorEmailRejected(store: IEventStore) {
-    store.eventTypes.register(TestingAssertionsAuthorRegisteredWithEmail::class)
+    store.eventTypes.register(AuthorRegistered::class)
     store.constraints.register(TestingAssertionsUniqueAuthorEmail())
     val email = TestingAssertionsEmail("author@example.com")
-    val seed = store.eventLog.append("author-1", TestingAssertionsAuthorRegisteredWithEmail(email))
+    val seed = store.eventLog.append("author-1", AuthorRegistered(email))
     assertTrue(seed.isSuccess)
 
-    val result = store.eventLog.append("author-2", TestingAssertionsAuthorRegisteredWithEmail(email))
+    val result = store.eventLog.append("author-2", AuthorRegistered(email))
 
     assertFalse(result.isSuccess)
     assertTrue(result.constraintViolations.any { it.constraintId == "TestingAssertionsUniqueAuthorEmail" })

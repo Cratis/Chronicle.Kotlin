@@ -8,10 +8,10 @@ import io.cratis.chronicle.projections.VariantOf;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record MbVariantIssueCreated(String title) {}
+record IssueCreated(String title) {}
 
 @EventType
-record MbVariantPullRequestCreated(String pullRequestUrl) {}
+record PullRequestCreated(String pullRequestUrl) {}
 
 /**
  * Anchors the logical identity shared by every variant. It does not need to be a read model
@@ -21,25 +21,25 @@ class MbVariantWorkItem {}
 
 @ReadModel
 @VariantOf(identity = MbVariantWorkItem.class, key = "id")
-@EntersOn(eventType = MbVariantIssueCreated.class)
-@FromEvent(eventType = MbVariantIssueCreated.class)
+@EntersOn(eventType = IssueCreated.class)
+@FromEvent(eventType = IssueCreated.class)
 class MbVariantBacklogItem {
     @FromEventSourceId
     public String id = "";
 
-    @SetFrom(propertyPath = "title", eventType = MbVariantIssueCreated.class)
+    @SetFrom(propertyPath = "title", eventType = IssueCreated.class)
     public String title = "";
 }
 
 @ReadModel
 @VariantOf(identity = MbVariantWorkItem.class, key = "id")
-@EntersOn(eventType = MbVariantPullRequestCreated.class)
-@FromEvent(eventType = MbVariantPullRequestCreated.class)
+@EntersOn(eventType = PullRequestCreated.class)
+@FromEvent(eventType = PullRequestCreated.class)
 class MbVariantPullRequestItem {
     @FromEventSourceId
     public String id = "";
 
-    @SetFrom(propertyPath = "pullRequestUrl", eventType = MbVariantPullRequestCreated.class)
+    @SetFrom(propertyPath = "pullRequestUrl", eventType = PullRequestCreated.class)
     public String pullRequestUrl = "";
 }
 ```

@@ -8,19 +8,19 @@ import java.time.Instant;
 import java.util.UUID;
 
 @EventType
-record EventProcessingOrderCreatedForStatus(UUID orderId) {}
+record OrderCreated(UUID orderId) {}
 
 @EventType
-record EventProcessingOrderPaid(UUID orderId) {}
+record OrderPaid(UUID orderId) {}
 
 @EventType
-record EventProcessingOrderShipped(UUID orderId) {}
+record OrderShipped(UUID orderId) {}
 
 @EventType
-record EventProcessingOrderDelivered(UUID orderId) {}
+record OrderDelivered(UUID orderId) {}
 
 @EventType
-record EventProcessingOrderCancelled(UUID orderId) {}
+record OrderCancelled(UUID orderId) {}
 
 @ReadModel
 record EventProcessingOrderStatus(String state, Instant lastUpdated) {
@@ -31,23 +31,23 @@ record EventProcessingOrderStatus(String state, Instant lastUpdated) {
 
 @Reducer
 class EventProcessingOrderStatusReducer {
-    EventProcessingOrderStatus created(EventProcessingOrderCreatedForStatus event, EventProcessingOrderStatus current, EventContext context) {
+    EventProcessingOrderStatus created(OrderCreated event, EventProcessingOrderStatus current, EventContext context) {
         return new EventProcessingOrderStatus("Created", context.getOccurred());
     }
 
-    EventProcessingOrderStatus paid(EventProcessingOrderPaid event, EventProcessingOrderStatus current, EventContext context) {
+    EventProcessingOrderStatus paid(OrderPaid event, EventProcessingOrderStatus current, EventContext context) {
         return new EventProcessingOrderStatus("Paid", context.getOccurred());
     }
 
-    EventProcessingOrderStatus shipped(EventProcessingOrderShipped event, EventProcessingOrderStatus current, EventContext context) {
+    EventProcessingOrderStatus shipped(OrderShipped event, EventProcessingOrderStatus current, EventContext context) {
         return new EventProcessingOrderStatus("Shipped", context.getOccurred());
     }
 
-    EventProcessingOrderStatus delivered(EventProcessingOrderDelivered event, EventProcessingOrderStatus current, EventContext context) {
+    EventProcessingOrderStatus delivered(OrderDelivered event, EventProcessingOrderStatus current, EventContext context) {
         return new EventProcessingOrderStatus("Delivered", context.getOccurred());
     }
 
-    EventProcessingOrderStatus cancelled(EventProcessingOrderCancelled event, EventProcessingOrderStatus current, EventContext context) {
+    EventProcessingOrderStatus cancelled(OrderCancelled event, EventProcessingOrderStatus current, EventContext context) {
         return new EventProcessingOrderStatus("Cancelled", context.getOccurred());
     }
 }

@@ -8,11 +8,11 @@ suspend fun configureSubscriptionsAtStartup() {
 
     // Safe to call on every application startup - Subscribe is idempotent by subscription id
     eventStore.eventStoreSubscriptions.subscribe("orders-from-fulfillment", "fulfillment-service") { builder ->
-        builder.withEventType(SubscriptionsExplicitShipmentDispatched::class)
+        builder.withEventType(ShipmentDispatched::class)
     }
 
     eventStore.eventStoreSubscriptions.subscribe("inventory-from-warehouse", "warehouse-service") { builder ->
-        builder.withEventType(SubscriptionsExplicitStockAdjusted::class)
+        builder.withEventType(StockAdjusted::class)
     }
 }
 ```

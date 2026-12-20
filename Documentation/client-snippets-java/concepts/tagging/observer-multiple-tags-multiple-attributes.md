@@ -8,9 +8,9 @@ import io.cratis.chronicle.observation.Tag;
 @Tag("Inventory")
 @Reactor
 class TaggingInventorySyncReactor {
-    void on(TaggingInventoryAdjusted event) { }
+    void on(InventoryAdjusted event) { }
 }
 
 @EventType
-record TaggingInventoryAdjusted(String id) {}
+record InventoryAdjusted(String id) {}
 ```

@@ -6,9 +6,9 @@ import io.cratis.chronicle.events.EventType;
 // Model-bound equivalent: only one open shift per employee/event source.
 @EventType
 @Unique(id = "ConstraintsUniqueEventTypeOneOpenShift")
-record ConstraintsUniqueEventTypeShiftStarted(String location) {}
+record ShiftStarted(String location) {}
 
 @EventType
 @RemoveConstraint("ConstraintsUniqueEventTypeOneOpenShift")
-record ConstraintsUniqueEventTypeShiftEnded() {}
+record ShiftEnded() {}
 ```

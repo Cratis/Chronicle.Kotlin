@@ -6,23 +6,23 @@ import io.cratis.chronicle.projections.RemovedWithJoin
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class DecRemoveWithJoinExplicitEmployeeHired(val name: String)
+data class EmployeeHired(val name: String)
 
 @EventType
-data class DecRemoveWithJoinExplicitEmployeeAssignedToProject(val employeeId: String, val projectId: String)
+data class EmployeeAssignedToProject(val employeeId: String, val projectId: String)
 
 @EventType
-data class DecRemoveWithJoinExplicitProjectCancelled(val projectId: String)
+data class ProjectCancelled(val projectId: String)
 
 data class DecRemoveWithJoinExplicitEmployeeProject(val projectId: String = "")
 
 @ReadModel
-@FromEvent(DecRemoveWithJoinExplicitEmployeeHired::class)
+@FromEvent(EmployeeHired::class)
 data class DecRemoveWithJoinExplicitEmployee(
     val name: String = "",
     // Configure the matching keys on the model-bound collection rather than in the fluent builder.
-    @ChildrenFrom(DecRemoveWithJoinExplicitEmployeeAssignedToProject::class, key = "projectId", parentKey = "employeeId", identifiedBy = "projectId")
-    @RemovedWithJoin(DecRemoveWithJoinExplicitProjectCancelled::class, key = "projectId")
+    @ChildrenFrom(EmployeeAssignedToProject::class, key = "projectId", parentKey = "employeeId", identifiedBy = "projectId")
+    @RemovedWithJoin(ProjectCancelled::class, key = "projectId")
     val projects: List<DecRemoveWithJoinExplicitEmployeeProject> = emptyList()
 )
 ```

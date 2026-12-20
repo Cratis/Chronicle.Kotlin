@@ -2,18 +2,18 @@
 import io.cratis.chronicle.events.EventType;
 
 @EventType
-record DecFromEventSequenceOrderCreated(
+record OrderCreated(
     String orderNumber,
     String customerId,
     double totalAmount) {}
 
 @EventType
-record DecFromEventSequenceOrderUpdated(
+record OrderUpdated(
     String orderNumber,
     double newTotalAmount) {}
 
 @EventType
-record DecFromEventSequenceOrderShipped(
+record OrderShipped(
     String orderNumber,
     String shippedAt) {}
 ```

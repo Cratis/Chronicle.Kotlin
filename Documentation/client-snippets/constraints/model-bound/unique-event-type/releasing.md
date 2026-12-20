@@ -4,5 +4,5 @@ import io.cratis.chronicle.events.EventType
 
 @EventType
 @RemoveConstraint("UniqueUser")
-data class ConstraintsModelBoundUniqueEventTypeUserRemoved(val userId: String)
+data class UserRemoved(val userId: String)
 ```

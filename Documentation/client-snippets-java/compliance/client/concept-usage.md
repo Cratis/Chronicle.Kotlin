@@ -2,11 +2,11 @@
 import io.cratis.chronicle.events.EventType;
 
 @EventType
-record ComplianceClientEmployeeRegisteredWithConcept(ComplianceClientPersonName name, String department) {
+record EmployeeRegistered(ComplianceClientPersonName name, String department) {
 }
 
 // also encrypted
 @EventType
-record ComplianceClientEmployeeNameChanged(ComplianceClientPersonName newName) {
+record EmployeeNameChanged(ComplianceClientPersonName newName) {
 }
 ```

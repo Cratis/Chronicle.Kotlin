@@ -4,13 +4,13 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record NodDeclarativeSliceCreated(String name) {}
+record SliceCreated(String name) {}
 
 @EventType
-record NodDeclarativeCommandSet(String name, String schema) {}
+record CommandSet(String name, String schema) {}
 
 @EventType
-record NodDeclarativeCommandCleared() {}
+record CommandCleared() {}
 
 record NodDeclarativeSlice(String name, NodDeclarativeCommandItem command) {}
 
@@ -20,11 +20,11 @@ class NodDeclarativeSliceProjection implements IProjectionFor<NodDeclarativeSlic
     @Override
     public void define(IProjectionBuilderFor<NodDeclarativeSlice> builder) {
         builder
-            .from(NodDeclarativeSliceCreated.class)
+            .from(SliceCreated.class)
             .nested("command", NodDeclarativeCommandItem.class, nested -> {
                 nested
-                    .from(NodDeclarativeCommandSet.class)
-                    .clearWith(NodDeclarativeCommandCleared.class);
+                    .from(CommandSet.class)
+                    .clearWith(CommandCleared.class);
             });
     }
 }

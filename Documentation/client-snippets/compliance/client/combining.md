@@ -9,7 +9,7 @@ data class ComplianceClientEmailAddress(val value: String) : ConceptAs<String> {
 }
 
 @EventType
-data class ComplianceClientCustomerRegistered(
+data class CustomerRegistered(
     val name: ComplianceClientPersonName,      // encrypted via concept type
     val email: ComplianceClientEmailAddress,   // encrypted via concept type
     @Pii val phoneNumber: String,              // encrypted via property annotation

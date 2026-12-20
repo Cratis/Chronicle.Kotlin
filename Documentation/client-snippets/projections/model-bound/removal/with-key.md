@@ -6,16 +6,16 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbRemovalWithKeyAccountOpened(val name: String)
+data class AccountOpened(val name: String)
 
 @EventType
-data class MbRemovalWithKeyAccountClosed(val accountId: String)
+data class AccountClosed(val accountId: String)
 
 @ReadModel
-@FromEvent(MbRemovalWithKeyAccountOpened::class)
-@RemovedWith(MbRemovalWithKeyAccountClosed::class, key = "accountId")
+@FromEvent(AccountOpened::class)
+@RemovedWith(AccountClosed::class, key = "accountId")
 data class MbRemovalWithKeyAccount(
-    @SetFrom("name", MbRemovalWithKeyAccountOpened::class)
+    @SetFrom("name", AccountOpened::class)
     val name: String = ""
 )
 ```

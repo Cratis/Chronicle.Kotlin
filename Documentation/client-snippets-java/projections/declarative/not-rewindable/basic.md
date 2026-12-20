@@ -10,7 +10,7 @@ class DecNotRewindableAuditLogProjection implements IProjectionFor<DecNotRewinda
             .fromEvery(feb -> {
                 feb.set("processedAt").toEventContextProperty("occurred");
             })
-            .from(DecNotRewindableUserAction.class);
+            .from(UserActionRecorded.class);
     }
 }
 ```

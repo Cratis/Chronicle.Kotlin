@@ -4,11 +4,11 @@ import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.observation.Reactor
 
 @EventType
-data class ReactorAccountClosed(val accountId: String)
+data class AccountClosed(val accountId: String)
 
 @Reactor
 class AuditReactor {
-    fun accountClosed(event: ReactorAccountClosed, context: EventContext) {
+    fun accountClosed(event: AccountClosed, context: EventContext) {
         writeAudit(event.accountId, context.occurred, context.eventSourceId)
     }
 

@@ -7,15 +7,15 @@ import io.cratis.chronicle.observation.EventStreamType
 import io.cratis.chronicle.observation.Reactor
 
 @EventType
-data class FilterByStreamTypePaymentCaptured(val amount: Double = 0.0)
+data class PaymentCaptured(val amount: Double = 0.0)
 
 suspend fun capture(store: IEventStore, eventSourceId: String, amount: Double) =
-    store.eventLog.append(eventSourceId, FilterByStreamTypePaymentCaptured(amount), AppendOptions(eventStreamType = "payments"))
+    store.eventLog.append(eventSourceId, PaymentCaptured(amount), AppendOptions(eventStreamType = "payments"))
 
 @EventStreamType("payments")
 @Reactor
 class FilterByStreamTypePaymentNotificationsReactor {
-    fun paymentCaptured(event: FilterByStreamTypePaymentCaptured, context: EventContext) {
+    fun paymentCaptured(event: PaymentCaptured, context: EventContext) {
         // Only handles events appended to the "payments" stream type
     }
 }

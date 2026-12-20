@@ -5,7 +5,7 @@ import io.cratis.chronicle.java.AppendOptionsBuilder;
 import io.cratis.chronicle.java.BlockingEventStore;
 
 @EventType
-record TaggedOrderPlaced(String customerId, double total) {}
+record OrderPlaced(String customerId, double total) {}
 
 class TaggedCheckoutService {
     private final BlockingEventStore eventStore;
@@ -16,7 +16,7 @@ class TaggedCheckoutService {
 
     void placeOrder(String orderId, String customerId, double total) {
         var options = new AppendOptionsBuilder().tag("checkout").tag("priority").build();
-        eventStore.getEventLog().append(orderId, new TaggedOrderPlaced(customerId, total), options);
+        eventStore.getEventLog().append(orderId, new OrderPlaced(customerId, total), options);
     }
 }
 ```

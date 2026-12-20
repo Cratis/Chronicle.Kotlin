@@ -8,7 +8,7 @@ import io.cratis.chronicle.observation.Reducer
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class ReducersFilteringInvoiceIssued(val amount: Double)
+data class InvoiceIssued(val amount: Double)
 
 @ReadModel
 data class ReducersFilteringCustomerInvoiceTotal(val amount: Double = 0.0)
@@ -17,7 +17,7 @@ class ReducersFilteringInvoicingService(private val eventLog: IEventLog) {
     suspend fun issueCustomerInvoice(eventSourceId: String, amount: Double) =
         eventLog.append(
             eventSourceId,
-            ReducersFilteringInvoiceIssued(amount),
+            InvoiceIssued(amount),
             AppendOptions(eventSourceType = "customer")
         )
 }
@@ -25,7 +25,7 @@ class ReducersFilteringInvoicingService(private val eventLog: IEventLog) {
 @Reducer
 @EventSourceType("customer")
 class ReducersFilteringCustomerInvoiceTotalReducer {
-    fun issued(event: ReducersFilteringInvoiceIssued, current: ReducersFilteringCustomerInvoiceTotal?, context: EventContext) =
+    fun issued(event: InvoiceIssued, current: ReducersFilteringCustomerInvoiceTotal?, context: EventContext) =
         ReducersFilteringCustomerInvoiceTotal((current?.amount ?: 0.0) + event.amount)
 }
 ```

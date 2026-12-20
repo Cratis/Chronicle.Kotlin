@@ -4,7 +4,7 @@ import io.cratis.chronicle.events.EventType;
 import io.cratis.chronicle.java.BlockingEventStore;
 
 @EventType
-record EcCqsBookCreated(String title) {}
+record BookCreated(String title) {}
 
 record EcCqsBook(String id, String title) {
     EcCqsBook() {
@@ -21,7 +21,7 @@ class EcCqsBookCommandHandler {
     }
 
     void create(String bookId, String title) {
-        store.getEventLog().append(bookId, new EcCqsBookCreated(title));
+        store.getEventLog().append(bookId, new BookCreated(title));
     }
 }
 

@@ -7,19 +7,19 @@ import io.cratis.chronicle.observation.EventSourceType
 import io.cratis.chronicle.observation.Reactor
 
 @EventType
-data class FilterBySourceTypeCustomerRegistered(val emailAddress: String = "")
+data class CustomerRegistered(val emailAddress: String = "")
 
 suspend fun registerByEventSourceType(store: IEventStore, eventSourceId: String, emailAddress: String) =
     store.eventLog.append(
         eventSourceId,
-        FilterBySourceTypeCustomerRegistered(emailAddress),
+        CustomerRegistered(emailAddress),
         AppendOptions(eventSourceType = "customer")
     )
 
 @EventSourceType("customer")
 @Reactor
 class FilterBySourceTypeCustomerWelcomeReactor {
-    fun customerRegistered(event: FilterBySourceTypeCustomerRegistered, context: EventContext) {
+    fun customerRegistered(event: CustomerRegistered, context: EventContext) {
         // Only invoked for events appended with eventSourceType: "customer"
     }
 }

@@ -4,7 +4,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record AccountTouchedDeclarativeAll(String reason) {}
+record AccountActivityRecorded(String reason) {}
 
 class AccountAuditDeclarativeAll {
     public String lastUpdated = "";
@@ -16,7 +16,7 @@ class AccountAuditDeclarativeAllProjection implements IProjectionFor<AccountAudi
     @Override
     public void define(IProjectionBuilderFor<AccountAuditDeclarativeAll> builder) {
         builder
-            .from(AccountTouchedDeclarativeAll.class)
+            .from(AccountActivityRecorded.class)
             .fromAll(feb -> {
                 feb.set("lastUpdated").toEventContextProperty("occurred");
                 feb.set("lastEventSequence").toEventContextProperty("sequenceNumber");

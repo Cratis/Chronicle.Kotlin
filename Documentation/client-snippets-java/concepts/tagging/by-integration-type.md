@@ -9,9 +9,9 @@ import io.cratis.chronicle.observation.Tag;
 @Tag("FileSystem")
 @Reactor
 class TaggingByIntegrationTypeExample {
-    void on(TaggingByIntegrationTypeRecordSynced event) { }
+    void on(RecordSynced event) { }
 }
 
 @EventType
-record TaggingByIntegrationTypeRecordSynced(String id) {}
+record RecordSynced(String id) {}
 ```

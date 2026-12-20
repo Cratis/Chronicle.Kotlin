@@ -13,12 +13,12 @@ import io.cratis.chronicle.java.AppendOptionsBuilder;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record FilterByTagCustomerRegistered(String emailAddress) {}
+record CustomerRegistered(String emailAddress) {}
 
 @FilterEventsByTag("vip")
 @Reactor
 class FilterByTagVipWelcomeReactor {
-    public void customerRegistered(FilterByTagCustomerRegistered event, EventContext context) {
+    public void customerRegistered(CustomerRegistered event, EventContext context) {
         // Only receives events appended with the "vip" tag
     }
 }
@@ -26,7 +26,7 @@ class FilterByTagVipWelcomeReactor {
 class EventsFilteringByTagReactor {
     AppendResult register(EventStore store, String eventSourceId, String emailAddress) {
         AppendOptions options = new AppendOptionsBuilder().tags(List.of("vip", "onboarding")).build();
-        return EventLogJavaBridge.append(store.getEventLog(), eventSourceId, new FilterByTagCustomerRegistered(emailAddress), options);
+        return EventLogJavaBridge.append(store.getEventLog(), eventSourceId, new CustomerRegistered(emailAddress), options);
     }
 }
 ```

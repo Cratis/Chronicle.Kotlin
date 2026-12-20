@@ -12,11 +12,11 @@ record ReducersGettingStartedAttributeOrderSummary(String orderId) {
 
 @Reducer(id = "order-summary", eventSequence = "outbox", isActive = false)
 class ReducersGettingStartedAttributeOrderSummaryReducer {
-    public ReducersGettingStartedAttributeOrderSummary on(ReducersGettingStartedAttributeOrderPlaced event) {
+    public ReducersGettingStartedAttributeOrderSummary on(OrderPlaced event) {
         return new ReducersGettingStartedAttributeOrderSummary(event.orderId());
     }
 }
 
 @EventType
-record ReducersGettingStartedAttributeOrderPlaced(String orderId) {}
+record OrderPlaced(String orderId) {}
 ```

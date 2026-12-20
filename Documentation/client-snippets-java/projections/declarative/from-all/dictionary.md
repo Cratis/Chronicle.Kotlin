@@ -7,10 +7,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 @EventType
-record UserRegisteredForEventCounts(String name) {}
+record UserRegistered(String name) {}
 
 @EventType
-record OrderPlacedForEventCounts(String orderId) {}
+record OrderPlaced(String orderId) {}
 
 class EventTypeCountsReadModel {
     public String id = "";

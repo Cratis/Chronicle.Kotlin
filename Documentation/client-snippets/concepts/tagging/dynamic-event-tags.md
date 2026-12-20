@@ -4,13 +4,13 @@ import io.cratis.chronicle.eventSequences.IEventLog
 import io.cratis.chronicle.events.EventType
 
 @EventType
-data class TaggingUserLoggedIn(val userId: String)
+data class UserLoggedIn(val userId: String)
 
 class TaggingUserLoginService(private val eventLog: IEventLog) {
     suspend fun recordLogin(eventSourceId: String) {
         eventLog.append(
             eventSourceId,
-            TaggingUserLoggedIn("user123"),
+            UserLoggedIn("user123"),
             AppendOptions(tags = listOf("production", "critical"))
         )
     }

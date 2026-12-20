@@ -17,7 +17,7 @@ class InitialValuesAddress {
 }
 
 @EventType
-record InitialValuesCustomerRegistered(String name) {}
+record CustomerRegistered(String name) {}
 
 class InitialValuesCustomerRecord {
     public String name = "";
@@ -28,7 +28,7 @@ class InitialValuesCustomerRecord {
 class InitialValuesCustomerRecordProjection implements IProjectionFor<InitialValuesCustomerRecord> {
     @Override
     public void define(IProjectionBuilderFor<InitialValuesCustomerRecord> builder) {
-        builder.from(InitialValuesCustomerRegistered.class);
+        builder.from(CustomerRegistered.class);
     }
 }
 ```

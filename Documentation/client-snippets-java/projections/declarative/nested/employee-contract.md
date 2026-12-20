@@ -12,14 +12,14 @@ class EmployeeProjectionWithNestedContract implements IProjectionFor<EmployeeWit
     @Override
     public void define(IProjectionBuilderFor<EmployeeWithNestedContract> builder) {
         builder
-            .from(EmployeeHiredForNestedContractEvents.class)
+            .from(EmployeeHired.class)
             .nested("activeContract", ContractForNestedEmployee.class, contract -> {
                 contract
-                    .from(ContractStartedForNestedContractEvents.class)
-                    .from(ContractExtendedForNestedContractEvents.class, fb -> {
+                    .from(ContractStarted.class)
+                    .from(ContractExtended.class, fb -> {
                         fb.<LocalDate>set("endDate").toProperty("newEndDate");
                     })
-                    .clearWith(ContractEndedForNestedContractEvents.class);
+                    .clearWith(ContractEnded.class);
             });
     }
 }

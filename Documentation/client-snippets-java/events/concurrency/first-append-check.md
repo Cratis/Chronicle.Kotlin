@@ -9,7 +9,7 @@ import io.cratis.chronicle.eventSequences.concurrency.ConcurrencyScopeBuilder;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record ConcurrencyFirstAccountOpened(String accountName) {}
+record AccountOpened(String accountName) {}
 
 class EventsConcurrencyFirstAppendCheck {
     // Opts in to the first-append check with withExpectsNoMatchingEvent(). The kernel rejects the
@@ -22,7 +22,7 @@ class EventsConcurrencyFirstAppendCheck {
             .build();
 
         AppendResult result = EventLogJavaBridge.append(
-            store.getEventLog(), accountId, new ConcurrencyFirstAccountOpened(accountName), new AppendOptions(null, scope));
+            store.getEventLog(), accountId, new AccountOpened(accountName), new AppendOptions(null, scope));
 
         return result.isSuccess();
     }

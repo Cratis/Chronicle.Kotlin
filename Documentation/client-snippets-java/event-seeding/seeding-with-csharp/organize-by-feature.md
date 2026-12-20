@@ -13,9 +13,9 @@ class EvtSeedingUserFeatureSeeding implements ICanSeedEvents {
     public void seed(IEventSeedingBuilder builder) {
         EventSeedingBuilderJavaBridge.forEventType(
             builder,
-            EvtSeedingUserRegistered.class,
+            UserRegistered.class,
             "test-user-1",
-            List.of(new EvtSeedingUserRegistered("test1@example.com", "Test User 1")));
+            List.of(new UserRegistered("test1@example.com", "Test User 1")));
     }
 }
 
@@ -25,9 +25,9 @@ class EvtSeedingOrderFeatureSeeding implements ICanSeedEvents {
     public void seed(IEventSeedingBuilder builder) {
         EventSeedingBuilderJavaBridge.forEventType(
             builder,
-            EvtSeedingOrderPlaced.class,
+            OrderPlaced.class,
             "test-order-1",
-            List.of(new EvtSeedingOrderPlaced("test-user-1", 100.00)));
+            List.of(new OrderPlaced("test-user-1", 100.00)));
     }
 }
 ```

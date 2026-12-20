@@ -6,15 +6,15 @@ import io.cratis.chronicle.projections.SetFromContext;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record OrderPlacedForAudit(String customerName) {}
+record OrderPlaced(String customerName) {}
 
 @ReadModel
-@FromEvent(eventType = OrderPlacedForAudit.class)
+@FromEvent(eventType = OrderPlaced.class)
 class AuditedOrder {
-    @SetFrom(propertyPath = "customerName", eventType = OrderPlacedForAudit.class)
+    @SetFrom(propertyPath = "customerName", eventType = OrderPlaced.class)
     public String customerName = "";
 
-    @SetFromContext(eventType = OrderPlacedForAudit.class, contextProperty = "occurred")
+    @SetFromContext(eventType = OrderPlaced.class, contextProperty = "occurred")
     public String orderedAt = "";
 }
 ```

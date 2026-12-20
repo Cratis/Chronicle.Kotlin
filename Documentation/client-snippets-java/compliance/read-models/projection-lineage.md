@@ -10,11 +10,11 @@ record ComplianceReadModelsPersonName(String value) implements ConceptAs<String>
 }
 
 @EventType
-record ComplianceReadModelsEmployeeRegistered(ComplianceReadModelsPersonName name, String department) {
+record EmployeeRegistered(ComplianceReadModelsPersonName name, String department) {
 }
 
 @ReadModel
-@FromEvent(eventType = ComplianceReadModelsEmployeeRegistered.class)
+@FromEvent(eventType = EmployeeRegistered.class)
 class ComplianceReadModelsEmployee {
     public String id = "";
     public String name = "";        // mapped from ComplianceReadModelsPersonName - stored encrypted at rest

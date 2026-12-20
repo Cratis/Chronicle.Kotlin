@@ -7,12 +7,12 @@ import io.cratis.chronicle.readModels.Passive
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class DesigningReadModelsCustomerNamed(val name: String)
+data class CustomerNamed(val name: String)
 
 // Nothing materializes this read model: every read computes it from the event log.
 @Passive
 @ReadModel
-@FromEvent(DesigningReadModelsCustomerNamed::class)
+@FromEvent(CustomerNamed::class)
 data class DesigningReadModelsCustomerDetail(val name: String = "")
 
 class DesigningReadModelsCustomerDetailService(private val eventStore: IEventStore) {

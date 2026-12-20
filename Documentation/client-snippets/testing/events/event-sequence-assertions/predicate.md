@@ -6,7 +6,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 
 @EventType
-data class TestingSeqPredicateAuthorRegistered(val name: String)
+data class AuthorRegistered(val name: String)
 
 class PredicateTests {
 
@@ -14,9 +14,9 @@ class PredicateTests {
     fun `an appended event satisfies a condition`() = runBlocking {
         val scenario = EventScenario()
 
-        scenario.eventLog.append("author-1", TestingSeqPredicateAuthorRegistered("Jane Smith"))
+        scenario.eventLog.append("author-1", AuthorRegistered("Jane Smith"))
 
-        scenario.shouldHaveAppended<TestingSeqPredicateAuthorRegistered> { it.name == "Jane Smith" }
+        scenario.shouldHaveAppended<AuthorRegistered> { it.name == "Jane Smith" }
     }
 }
 ```

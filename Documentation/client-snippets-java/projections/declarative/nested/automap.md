@@ -4,16 +4,16 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record SliceCreatedForNestedAutoMap(String name) {}
+record SliceCreated(String name) {}
 
 @EventType
-record CommandSetForNestedAutoMap(String name, String schema) {}
+record CommandSet(String name, String schema) {}
 
 @EventType
-record CommandUpdatedForNestedAutoMap(String schema) {}
+record CommandUpdated(String schema) {}
 
 @EventType
-record CommandClearedForNestedAutoMap() {}
+record CommandCleared() {}
 
 record SliceForNestedAutoMap(String name, CommandItemForNestedAutoMap command) {}
 
@@ -23,12 +23,12 @@ class SliceProjectionForNestedAutoMap implements IProjectionFor<SliceForNestedAu
     @Override
     public void define(IProjectionBuilderFor<SliceForNestedAutoMap> builder) {
         builder
-            .from(SliceCreatedForNestedAutoMap.class)
+            .from(SliceCreated.class)
             .nested("command", CommandItemForNestedAutoMap.class, nested -> {
                 nested
-                    .from(CommandSetForNestedAutoMap.class)
-                    .from(CommandUpdatedForNestedAutoMap.class)
-                    .clearWith(CommandClearedForNestedAutoMap.class);
+                    .from(CommandSet.class)
+                    .from(CommandUpdated.class)
+                    .clearWith(CommandCleared.class);
             });
     }
 }

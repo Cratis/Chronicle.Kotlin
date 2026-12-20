@@ -7,10 +7,10 @@ import java.util.List;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record CopyingAccountOpened(String owner) {}
+record AccountOpened(String owner) {}
 
 @EventType
-record CopyingAddressChanged(String street, String city) {}
+record AddressChanged(String street, String city) {}
 
 class EventsCopyingByEventSourceAndTypes {
     // Copies only the given event types for an event source, leaving every other event type behind.
@@ -19,7 +19,7 @@ class EventsCopyingByEventSourceAndTypes {
             store.getEventLog(),
             sourceId,
             targetId,
-            List.of(CopyingAccountOpened.class, CopyingAddressChanged.class));
+            List.of(AccountOpened.class, AddressChanged.class));
     }
 }
 ```

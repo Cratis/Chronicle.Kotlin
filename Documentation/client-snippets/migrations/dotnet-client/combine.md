@@ -4,29 +4,29 @@ import io.cratis.chronicle.events.migrations.EventTypeMigration
 import io.cratis.chronicle.events.migrations.EventTypeMigrationBuilder
 
 @EventType(id = "dotnet-client-shipping-address-recorded", generation = 2)
-data class MigrationsDotnetClientCombineShippingAddressRecorded(val fullAddress: String)
+data class ShippingAddressRecorded(val fullAddress: String)
 
 @EventType(id = "dotnet-client-shipping-address-recorded", generation = 1)
-data class MigrationsDotnetClientCombineShippingAddressRecordedV1(val street: String, val city: String)
+data class ShippingAddressRecordedV1(val street: String, val city: String)
 
 class MigrationsDotnetClientCombineShippingAddressRecordedMigration :
-    EventTypeMigration<MigrationsDotnetClientCombineShippingAddressRecorded, MigrationsDotnetClientCombineShippingAddressRecordedV1>(
-        MigrationsDotnetClientCombineShippingAddressRecorded::class,
-        MigrationsDotnetClientCombineShippingAddressRecordedV1::class
+    EventTypeMigration<ShippingAddressRecorded, ShippingAddressRecordedV1>(
+        ShippingAddressRecorded::class,
+        ShippingAddressRecordedV1::class
     ) {
-    override fun upcast(builder: EventTypeMigrationBuilder<MigrationsDotnetClientCombineShippingAddressRecorded, MigrationsDotnetClientCombineShippingAddressRecordedV1>) {
+    override fun upcast(builder: EventTypeMigrationBuilder<ShippingAddressRecorded, ShippingAddressRecordedV1>) {
         builder.combine(
-            MigrationsDotnetClientCombineShippingAddressRecorded::fullAddress,
+            ShippingAddressRecorded::fullAddress,
             " ",
-            MigrationsDotnetClientCombineShippingAddressRecordedV1::street,
-            MigrationsDotnetClientCombineShippingAddressRecordedV1::city
+            ShippingAddressRecordedV1::street,
+            ShippingAddressRecordedV1::city
         )
     }
 
-    override fun downcast(builder: EventTypeMigrationBuilder<MigrationsDotnetClientCombineShippingAddressRecordedV1, MigrationsDotnetClientCombineShippingAddressRecorded>) {
+    override fun downcast(builder: EventTypeMigrationBuilder<ShippingAddressRecordedV1, ShippingAddressRecorded>) {
         builder
-            .split(MigrationsDotnetClientCombineShippingAddressRecordedV1::street, MigrationsDotnetClientCombineShippingAddressRecorded::fullAddress, " ", 0)
-            .split(MigrationsDotnetClientCombineShippingAddressRecordedV1::city, MigrationsDotnetClientCombineShippingAddressRecorded::fullAddress, " ", 1)
+            .split(ShippingAddressRecordedV1::street, ShippingAddressRecorded::fullAddress, " ", 0)
+            .split(ShippingAddressRecordedV1::city, ShippingAddressRecorded::fullAddress, " ", 1)
     }
 }
 ```

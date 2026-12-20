@@ -11,14 +11,14 @@ enum OrderStateFromEvery {
 }
 
 @EventType
-record OrderConfirmedForEvery(OrderStateFromEvery status) {}
+record OrderConfirmed(OrderStateFromEvery status) {}
 
 @EventType
-record OrderShippedForEvery(OrderStateFromEvery status) {}
+record OrderShipped(OrderStateFromEvery status) {}
 
 @ReadModel
-@FromEvent(eventType = OrderConfirmedForEvery.class)
-@FromEvent(eventType = OrderShippedForEvery.class)
+@FromEvent(eventType = OrderConfirmed.class)
+@FromEvent(eventType = OrderShipped.class)
 class OrderStatusFromEvery {
     @FromEvery(property = "status")
     public OrderStateFromEvery currentStatus = OrderStateFromEvery.New;

@@ -11,6 +11,6 @@ import java.util.UUID
  */
 fun seedFirstBook(eventStore: IEventStore) = runBlocking {
     val bookId = UUID.randomUUID().toString()
-    eventStore.eventLog.append(bookId, GetStartedBookAdded("The Pragmatic Programmer", "978-0135957059"))
+    eventStore.eventLog.append(bookId, BookAdded("The Pragmatic Programmer", "978-0135957059"))
 }
 ```

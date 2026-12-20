@@ -7,6 +7,6 @@ record ConstraintsModelBoundUniqueEmailAddress(String value) implements ConceptA
 }
 
 @EventType
-record ConstraintsModelBoundUniqueAuthorRegistered(
+record AuthorRegistered(
     @Unique(id = "UniqueAuthorEmail") ConstraintsModelBoundUniqueEmailAddress email) {}
 ```

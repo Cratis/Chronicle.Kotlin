@@ -7,13 +7,13 @@ import io.cratis.chronicle.readModels.Passive
 import java.time.Instant
 
 @EventType
-data class DecNotRewindableOrderReceived(val orderId: String)
+data class OrderReceived(val orderId: String)
 
 @EventType
-data class DecNotRewindableOrderProcessing(val orderId: String)
+data class OrderProcessingStarted(val orderId: String)
 
 @EventType
-data class DecNotRewindableOrderCompleted(val orderId: String)
+data class OrderCompleted(val orderId: String)
 
 @Passive
 data class DecNotRewindableOrderStatus(val status: String, val lastUpdatedAt: Instant)
@@ -24,9 +24,9 @@ class DecNotRewindableRealTimeOrderStatusProjection : IProjectionFor<DecNotRewin
         builder
             .notRewindable()
             .fromEvery { it.set(DecNotRewindableOrderStatus::lastUpdatedAt).toEventContextProperty("occurred") }
-            .from(DecNotRewindableOrderReceived::class) { it.set(DecNotRewindableOrderStatus::status).toValue("RECEIVED") }
-            .from(DecNotRewindableOrderProcessing::class) { it.set(DecNotRewindableOrderStatus::status).toValue("PROCESSING") }
-            .from(DecNotRewindableOrderCompleted::class) { it.set(DecNotRewindableOrderStatus::status).toValue("COMPLETED") }
+            .from(OrderReceived::class) { it.set(DecNotRewindableOrderStatus::status).toValue("RECEIVED") }
+            .from(OrderProcessingStarted::class) { it.set(DecNotRewindableOrderStatus::status).toValue("PROCESSING") }
+            .from(OrderCompleted::class) { it.set(DecNotRewindableOrderStatus::status).toValue("COMPLETED") }
     }
 }
 ```

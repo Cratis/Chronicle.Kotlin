@@ -11,7 +11,7 @@ import io.cratis.chronicle.java.JavaEventImport;
 import java.util.List;
 
 @EventType
-record ImportingLegacyOrderPlaced(String orderNumber) {}
+record OrderPlaced(String orderNumber) {}
 
 record ImportingLegacyOrder(String orderId, String number) {}
 
@@ -23,7 +23,7 @@ class EventsImportingSession {
         try {
             for (var batch : batches) {
                 importSession.add(batch.stream()
-                    .map(order -> new EventForEventSourceId(order.orderId(), new ImportingLegacyOrderPlaced(order.number())))
+                    .map(order -> new EventForEventSourceId(order.orderId(), new OrderPlaced(order.number())))
                     .toList()).join();
             }
             return importSession.complete().join();

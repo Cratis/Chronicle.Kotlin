@@ -4,13 +4,13 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class DecVariantFullIssueCreated(val title: String)
+data class IssueCreated(val title: String)
 
 @EventType
-data class DecVariantFullPullRequestCreated(val pullRequestUrl: String)
+data class PullRequestCreated(val pullRequestUrl: String)
 
 @EventType
-data class DecVariantFullBuildCompleted(val buildStatus: String)
+data class BuildCompleted(val buildStatus: String)
 
 /**
  * Anchors the logical identity shared by DecVariantFullBacklogItem and
@@ -27,21 +27,21 @@ class DecVariantFullBacklogItemProjection : IProjectionFor<DecVariantFullBacklog
     override fun define(builder: IProjectionBuilderFor<DecVariantFullBacklogItem>) {
         builder
             .variantOf(DecVariantFullWorkItem::class, DecVariantFullBacklogItem::id)
-            .entersOn(DecVariantFullIssueCreated::class)
+            .entersOn(IssueCreated::class)
     }
 }
 
 /**
  * The variant an entity enters once a pull request is created for it. buildStatus comes from
- * DecVariantFullBuildCompleted - an event that is NOT this variant's entering event, so the
+ * BuildCompleted - an event that is NOT this variant's entering event, so the
  * builder reclassifies it into an update-only join and it can never create the row on its own.
  */
 class DecVariantFullPullRequestItemProjection : IProjectionFor<DecVariantFullPullRequestItem> {
     override fun define(builder: IProjectionBuilderFor<DecVariantFullPullRequestItem>) {
         builder
             .variantOf(DecVariantFullWorkItem::class, DecVariantFullPullRequestItem::id)
-            .entersOn(DecVariantFullPullRequestCreated::class)
-            .from(DecVariantFullBuildCompleted::class)
+            .entersOn(PullRequestCreated::class)
+            .from(BuildCompleted::class)
     }
 }
 ```

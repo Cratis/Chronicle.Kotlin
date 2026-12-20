@@ -7,38 +7,38 @@ import java.time.Instant
 import java.util.UUID
 
 @EventType
-data class EventProcessingOrderCreatedForStatus(val orderId: UUID)
+data class OrderCreated(val orderId: UUID)
 
 @EventType
-data class EventProcessingOrderPaid(val orderId: UUID)
+data class OrderPaid(val orderId: UUID)
 
 @EventType
-data class EventProcessingOrderShipped(val orderId: UUID)
+data class OrderShipped(val orderId: UUID)
 
 @EventType
-data class EventProcessingOrderDelivered(val orderId: UUID)
+data class OrderDelivered(val orderId: UUID)
 
 @EventType
-data class EventProcessingOrderCancelled(val orderId: UUID)
+data class OrderCancelled(val orderId: UUID)
 
 @ReadModel
 data class EventProcessingOrderStatus(val state: String = "", val lastUpdated: Instant = Instant.EPOCH)
 
 @Reducer
 class EventProcessingOrderStatusReducer {
-    fun created(event: EventProcessingOrderCreatedForStatus, current: EventProcessingOrderStatus?, context: EventContext) =
+    fun created(event: OrderCreated, current: EventProcessingOrderStatus?, context: EventContext) =
         EventProcessingOrderStatus("Created", context.occurred)
 
-    fun paid(event: EventProcessingOrderPaid, current: EventProcessingOrderStatus?, context: EventContext) =
+    fun paid(event: OrderPaid, current: EventProcessingOrderStatus?, context: EventContext) =
         EventProcessingOrderStatus("Paid", context.occurred)
 
-    fun shipped(event: EventProcessingOrderShipped, current: EventProcessingOrderStatus?, context: EventContext) =
+    fun shipped(event: OrderShipped, current: EventProcessingOrderStatus?, context: EventContext) =
         EventProcessingOrderStatus("Shipped", context.occurred)
 
-    fun delivered(event: EventProcessingOrderDelivered, current: EventProcessingOrderStatus?, context: EventContext) =
+    fun delivered(event: OrderDelivered, current: EventProcessingOrderStatus?, context: EventContext) =
         EventProcessingOrderStatus("Delivered", context.occurred)
 
-    fun cancelled(event: EventProcessingOrderCancelled, current: EventProcessingOrderStatus?, context: EventContext) =
+    fun cancelled(event: OrderCancelled, current: EventProcessingOrderStatus?, context: EventContext) =
         EventProcessingOrderStatus("Cancelled", context.occurred)
 }
 ```

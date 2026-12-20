@@ -12,13 +12,13 @@ import io.cratis.chronicle.java.EventSeedingScopeBuilderJavaBridge;
 import java.util.List;
 
 @EventType
-record EvtSeedingProductCreated(String name, double price) {}
+record ProductCreated(String name, double price) {}
 
 @EventType
-record EvtSeedingOrganizationCreated(String name) {}
+record OrganizationCreated(String name) {}
 
 @EventType
-record EvtSeedingBillingSetUp(String billingEmail) {}
+record BillingSetUp(String billingEmail) {}
 
 @Seeder
 class EvtSeedingTenantSeeding implements ICanSeedEvents {
@@ -28,30 +28,30 @@ class EvtSeedingTenantSeeding implements ICanSeedEvents {
         // event store has. For a namespace created later, scope the data with forNamespace.
         EventSeedingBuilderJavaBridge.forEventType(
             builder,
-            EvtSeedingProductCreated.class,
+            ProductCreated.class,
             "product-1",
-            List.of(new EvtSeedingProductCreated("Laptop", 1299.00)));
+            List.of(new ProductCreated("Laptop", 1299.00)));
 
         // Namespace-scoped seed data - applied only to the "acme" namespace
         IEventSeedingScopeBuilder acme = builder.forNamespace("acme");
         EventSeedingScopeBuilderJavaBridge.forEventType(
             acme,
-            EvtSeedingUserRegistered.class,
+            UserRegistered.class,
             "user-1",
-            List.of(new EvtSeedingUserRegistered("admin@acme.com", "Acme Admin")));
+            List.of(new UserRegistered("admin@acme.com", "Acme Admin")));
 
         // A second namespace with different seed data
         IEventSeedingScopeBuilder contoso = builder.forNamespace("contoso");
         EventSeedingScopeBuilderJavaBridge.forEventType(
             contoso,
-            EvtSeedingUserRegistered.class,
+            UserRegistered.class,
             "user-1",
-            List.of(new EvtSeedingUserRegistered("admin@contoso.com", "Contoso Admin")));
+            List.of(new UserRegistered("admin@contoso.com", "Contoso Admin")));
         contoso.forEventSource(
             "org-1",
             List.of(
-                new EvtSeedingOrganizationCreated("Contoso"),
-                new EvtSeedingBillingSetUp("contoso@billing.com")));
+                new OrganizationCreated("Contoso"),
+                new BillingSetUp("contoso@billing.com")));
     }
 }
 ```

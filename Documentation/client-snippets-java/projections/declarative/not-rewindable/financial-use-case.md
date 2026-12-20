@@ -4,7 +4,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record DecNotRewindablePaymentProcessed(String paymentId, double amount) {}
+record PaymentProcessed(String paymentId, double amount) {}
 
 class DecNotRewindableLedgerEntry {
     public String recordedAt = "";
@@ -18,7 +18,7 @@ class DecNotRewindableTransactionLedgerProjection implements IProjectionFor<DecN
             .fromEvery(feb -> {
                 feb.set("recordedAt").toEventContextProperty("occurred");
             })
-            .from(DecNotRewindablePaymentProcessed.class);
+            .from(PaymentProcessed.class);
     }
 }
 ```

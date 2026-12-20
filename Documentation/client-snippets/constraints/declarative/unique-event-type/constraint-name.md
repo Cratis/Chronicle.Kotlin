@@ -6,13 +6,13 @@ import io.cratis.chronicle.constraints.IConstraintBuilder
 import io.cratis.chronicle.events.EventType
 
 @EventType
-class ConstraintsUniqueEventTypeNamedProjectInitialized
+class ProjectInitialized
 
 @Constraint(id = "UniqueProjectInitialization")
 class ConstraintsUniqueEventTypeNamedProjectInitialization : IConstraint {
     override fun define(builder: IConstraintBuilder) {
         builder.uniqueFor(
-            ConstraintsUniqueEventTypeNamedProjectInitialized::class,
+            ProjectInitialized::class,
             message = "A project can only be initialized once."
         )
     }

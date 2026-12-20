@@ -8,10 +8,10 @@ data class ReducersGettingStartedAttributeOrderSummary(val orderId: String = "")
 
 @Reducer(id = "order-summary", eventSequence = "outbox", isActive = false)
 class ReducersGettingStartedAttributeOrderSummaryReducer {
-    fun on(event: ReducersGettingStartedAttributeOrderPlaced) =
+    fun on(event: OrderPlaced) =
         ReducersGettingStartedAttributeOrderSummary(event.orderId)
 }
 
 @EventType
-data class ReducersGettingStartedAttributeOrderPlaced(val orderId: String = "")
+data class OrderPlaced(val orderId: String = "")
 ```

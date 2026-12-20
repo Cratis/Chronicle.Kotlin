@@ -5,7 +5,7 @@ import io.cratis.chronicle.eventSequences.AppendOptions
 import io.cratis.chronicle.eventSequences.concurrency.ConcurrencyScopeBuilder
 
 @EventType
-data class ConcurrencySafeAccountOpened(val accountName: String = "")
+data class AccountOpened(val accountName: String = "")
 
 /**
  * Handles a concurrency violation reported on [io.cratis.chronicle.eventSequences.AppendResult.concurrencyViolation]
@@ -20,7 +20,7 @@ suspend fun tryOpenAccount(store: IEventStore, accountId: String, accountName: S
 
     val result = store.eventLog.append(
         accountId,
-        ConcurrencySafeAccountOpened(accountName),
+        AccountOpened(accountName),
         AppendOptions(concurrencyScope = concurrencyScope)
     )
 

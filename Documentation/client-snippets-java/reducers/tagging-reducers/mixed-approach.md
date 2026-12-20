@@ -15,11 +15,11 @@ record TaggingReducersExecutiveDashboard(int metricCount) {
 @Tag({"Analytics", "Reporting"})
 @Tag("Executive")
 class TaggingReducersExecutiveDashboardReducer {
-    public TaggingReducersExecutiveDashboard on(TaggingReducersKpiRecorded event) {
+    public TaggingReducersExecutiveDashboard on(KpiRecorded event) {
         return new TaggingReducersExecutiveDashboard(event.metricCount());
     }
 }
 
 @EventType
-record TaggingReducersKpiRecorded(int metricCount) {}
+record KpiRecorded(int metricCount) {}
 ```

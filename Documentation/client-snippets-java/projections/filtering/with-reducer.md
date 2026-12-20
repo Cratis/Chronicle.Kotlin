@@ -9,7 +9,7 @@ record FilteringPremiumOrderTotals(int count, double total) {}
 @FilterEventsByTag("premium")
 class FilteringPremiumOrderTotalsReducer {
     FilteringPremiumOrderTotals placed(
-        FilteringWithReactorOrderPlaced event,
+        OrderPlaced event,
         FilteringPremiumOrderTotals current,
         EventContext context
     ) {

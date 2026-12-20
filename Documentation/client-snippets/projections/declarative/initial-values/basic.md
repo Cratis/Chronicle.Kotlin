@@ -9,7 +9,7 @@ enum class InitialValuesUserStatus {
 }
 
 @EventType
-data class InitialValuesUserCreated(val name: String, val email: String)
+data class UserCreated(val name: String, val email: String)
 
 // Kotlin default parameter values are the read model's initial values — the kernel builds
 // the starting instance by calling the primary constructor with none of its arguments supplied.
@@ -24,7 +24,7 @@ data class InitialValuesUserProfile(
 
 class InitialValuesUserProfileProjection : IProjectionFor<InitialValuesUserProfile> {
     override fun define(builder: IProjectionBuilderFor<InitialValuesUserProfile>) {
-        builder.from(InitialValuesUserCreated::class)
+        builder.from(UserCreated::class)
     }
 }
 ```

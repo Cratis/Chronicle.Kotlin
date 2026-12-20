@@ -17,10 +17,10 @@ data class TestSliceBookId(val value: String) : EventSourceId {
 }
 
 @EventType
-data class TestSliceBookAdded(val title: String, @property:Unique(id = "TestSliceUniqueIsbn") val isbn: String)
+data class BookAdded(val title: String, @property:Unique(id = "TestSliceUniqueIsbn") val isbn: String)
 
 @EventType
-data class TestSliceBookBorrowed(val borrowedBy: String)
+data class BookBorrowed(val borrowedBy: String)
 
 class WhenAddingABook {
     @Test
@@ -28,7 +28,7 @@ class WhenAddingABook {
         val scenario = EventScenario()
         val result = scenario.eventLog.append(
             TestSliceBookId.newId().value(),
-            TestSliceBookAdded("The Pragmatic Programmer", "978-0135957059")
+            BookAdded("The Pragmatic Programmer", "978-0135957059")
         )
 
         assertTrue(result.isSuccess)

@@ -5,5 +5,5 @@ import io.cratis.chronicle.events.EventType
 
 // Throws PiiAndEncryptedCombinedNotSupported at schema-generation time.
 @EventType
-data class EncryptedAttrCustomerRegistered(@Pii @Encrypted val someValue: String)
+data class CustomerRegistered(@Pii @Encrypted val someValue: String)
 ```

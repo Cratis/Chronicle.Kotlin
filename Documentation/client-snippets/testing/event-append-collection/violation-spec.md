@@ -14,15 +14,15 @@ suspend fun assertFollowUpViolation(eventLog: IEventLog) = withTimeout(5_000) {
     val existingSource = UUID.randomUUID().toString()
     val newSource = UUID.randomUUID().toString()
     val uniqueValue = UUID.randomUUID().toString()
-    val followUp = AppendCollectionUniqueValueFollowUp(uniqueValue)
+    val followUp = ValueClaimed(uniqueValue)
     assertTrue(eventLog.append(existingSource, followUp).isSuccess)
 
     val attemptedFollowUp = async(start = CoroutineStart.UNDISPATCHED) {
         eventLog.appendOperations.first { batch ->
-            batch.any { it.context.eventSourceId == newSource && it.event is AppendCollectionUniqueValueFollowUp }
-        }.single { it.context.eventSourceId == newSource && it.event is AppendCollectionUniqueValueFollowUp }
+            batch.any { it.context.eventSourceId == newSource && it.event is ValueClaimed }
+        }.single { it.context.eventSourceId == newSource && it.event is ValueClaimed }
     }
-    assertTrue(eventLog.append(newSource, AppendCollectionUniqueValueRecorded(uniqueValue)).isSuccess)
+    assertTrue(eventLog.append(newSource, ValueSubmitted(uniqueValue)).isSuccess)
 
     val recorded = attemptedFollowUp.await()
     assertEquals(followUp, recorded.event)

@@ -5,7 +5,7 @@ import io.cratis.chronicle.constraints.IConstraintBuilder
 import io.cratis.chronicle.events.EventType
 
 @EventType
-data class ConstraintsUniqueEventTypeScopedLoanCheckedOut(val title: String)
+data class LoanCheckedOut(val title: String)
 
 @Constraint
 class ConstraintsUniqueEventTypeOneLoanPerBranch : IConstraint {
@@ -16,7 +16,7 @@ class ConstraintsUniqueEventTypeOneLoanPerBranch : IConstraint {
     override fun define(builder: IConstraintBuilder) {
         builder
             .perEventStreamId()
-            .uniqueFor(ConstraintsUniqueEventTypeScopedLoanCheckedOut::class)
+            .uniqueFor(LoanCheckedOut::class)
     }
 }
 ```

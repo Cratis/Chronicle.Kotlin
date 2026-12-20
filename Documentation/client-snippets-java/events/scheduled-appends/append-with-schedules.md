@@ -10,10 +10,10 @@ import java.time.Instant;
 import java.util.List;
 
 @EventType
-record TrialGrantedWithEnd(long days) {}
+record TrialGranted(long days) {}
 
 @EventType
-record TrialExpiredWithEnd(String endsAt) {}
+record TrialExpired(String endsAt) {}
 
 class TrialGrantService {
     private final BlockingEventStore store;
@@ -28,9 +28,9 @@ class TrialGrantService {
         try {
             // Both are committed together: nothing is appended or scheduled unless this succeeds.
             var result = store.getEventLog().appendManyWithSchedules(
-                List.of(new EventForEventSourceId(vesselId, new TrialGrantedWithEnd(days))),
+                List.of(new EventForEventSourceId(vesselId, new TrialGranted(days))),
                 // The key comes from the business meaning. Granting again replaces the pending end.
-                List.of(new ScheduledEvent("trial:" + vesselId, endsAt, new EventForEventSourceId(vesselId, new TrialExpiredWithEnd(endsAt.toString())))));
+                List.of(new ScheduledEvent("trial:" + vesselId, endsAt, new EventForEventSourceId(vesselId, new TrialExpired(endsAt.toString())))));
             return result.isSuccess();
         } catch (ScheduledAppendsNotSupported e) {
             // The connected kernel is too old; nothing was sent.

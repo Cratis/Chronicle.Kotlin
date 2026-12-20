@@ -6,10 +6,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 @EventType
-data class TestingSeqTailAuthorRegistered(val name: String)
+data class AuthorRegistered(val name: String)
 
 @EventType
-data class TestingSeqTailBookAdded(val title: String)
+data class BookAdded(val title: String)
 
 class TailSequenceNumberTests {
 
@@ -18,8 +18,8 @@ class TailSequenceNumberTests {
         val scenario = EventScenario()
         val authorId = "author-1"
 
-        scenario.eventLog.append(authorId, TestingSeqTailAuthorRegistered("Jane Smith"))
-        scenario.eventLog.append(authorId, TestingSeqTailBookAdded("Clean Code"))
+        scenario.eventLog.append(authorId, AuthorRegistered("Jane Smith"))
+        scenario.eventLog.append(authorId, BookAdded("Clean Code"))
 
         assertEquals(1L, scenario.eventLog.getTailSequenceNumber().value)
     }

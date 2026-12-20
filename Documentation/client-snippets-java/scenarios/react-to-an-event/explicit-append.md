@@ -12,9 +12,9 @@ public class ScenariosReactStockKeepingExplicit {
         this.eventStore = new BlockingEventStore(eventStore);
     }
 
-    public void bookReserved(ScenariosReactBookReserved event, EventContext context) {
+    public void bookReserved(BookReserved event, EventContext context) {
         var result = eventStore.getEventLog().append(
-            context.getEventSourceId(), new ScenariosReactStockDecreased(event.isbn(), 1));
+            context.getEventSourceId(), new StockDecreased(event.isbn(), 1));
 
         if (!result.isSuccess()) {
             throw new IllegalStateException("Stock could not be decreased for ISBN " + event.isbn());

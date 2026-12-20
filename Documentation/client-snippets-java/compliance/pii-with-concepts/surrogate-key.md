@@ -8,7 +8,7 @@ record PiiConceptsSurrogateEmployeeId(String value) implements EventSourceId {
 
 // Sensitive values stored in PII-marked concept types instead
 @EventType
-record PiiConceptsSurrogateEmployeeRegistered(
+record EmployeeRegistered(
         PiiConceptsNationalIdNumber nationalId,
         PiiConceptsPersonName name) {
 }

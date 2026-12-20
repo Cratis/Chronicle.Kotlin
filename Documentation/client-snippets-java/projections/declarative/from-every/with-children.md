@@ -7,13 +7,13 @@ import java.time.Instant;
 import java.util.List;
 
 @EventType
-record OrderCreatedDeclarativeEveryChildren(String orderNumber) {}
+record OrderCreated(String orderNumber) {}
 
 @EventType
-record ItemAddedDeclarativeEveryChildren(String orderId, String productId, String productName, int quantity) {}
+record ItemAdded(String orderId, String productId, String productName, int quantity) {}
 
 @EventType
-record ItemQuantityChangedDeclarativeEveryChildren(String orderId, String productId, int quantity) {}
+record ItemQuantityChanged(String orderId, String productId, int quantity) {}
 
 class OrderDeclarativeEveryChildren {
     public String orderNumber = "";
@@ -27,18 +27,18 @@ class OrderDeclarativeEveryChildrenProjection implements IProjectionFor<OrderDec
     @Override
     public void define(IProjectionBuilderFor<OrderDeclarativeEveryChildren> builder) {
         builder
-            .from(OrderCreatedDeclarativeEveryChildren.class)
+            .from(OrderCreated.class)
             .fromEvery(feb -> {
                 feb.set("lastModified").toEventContextProperty("occurred");
             })
             .children("items", OrderItemDeclarativeEveryChildren.class, children -> {
                 children
                     .identifiedBy("productId")
-                    .from(ItemAddedDeclarativeEveryChildren.class, fb -> {
+                    .from(ItemAdded.class, fb -> {
                         fb.usingKey("productId");
                         fb.usingParentKey("orderId");
                     })
-                    .from(ItemQuantityChangedDeclarativeEveryChildren.class, fb -> {
+                    .from(ItemQuantityChanged.class, fb -> {
                         fb.usingKey("productId");
                         fb.usingParentKey("orderId");
                     });

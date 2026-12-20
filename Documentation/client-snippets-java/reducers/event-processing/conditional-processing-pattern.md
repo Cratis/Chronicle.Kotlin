@@ -7,13 +7,13 @@ import io.cratis.chronicle.readModels.ReadModel;
 import java.util.UUID;
 
 @EventType
-record EventProcessingAccountOpened(UUID accountId) {}
+record AccountOpened(UUID accountId) {}
 
 @EventType
-record EventProcessingDepositMade(double amount) {}
+record DepositMade(double amount) {}
 
 @EventType
-record EventProcessingAccountClosed() {}
+record AccountClosed() {}
 
 @ReadModel
 record EventProcessingAccount(UUID accountId, double balance, boolean isActive) {
@@ -24,18 +24,18 @@ record EventProcessingAccount(UUID accountId, double balance, boolean isActive) 
 
 @Reducer
 class EventProcessingAccountReducer {
-    EventProcessingAccount opened(EventProcessingAccountOpened event, EventProcessingAccount current, EventContext context) {
+    EventProcessingAccount opened(AccountOpened event, EventProcessingAccount current, EventContext context) {
         return new EventProcessingAccount(event.accountId(), 0.0, true);
     }
 
-    EventProcessingAccount depositMade(EventProcessingDepositMade event, EventProcessingAccount current, EventContext context) {
+    EventProcessingAccount depositMade(DepositMade event, EventProcessingAccount current, EventContext context) {
         // Skip if account doesn't exist or is not active
         if (current == null || !current.isActive()) return current;
 
         return new EventProcessingAccount(current.accountId(), current.balance() + event.amount(), current.isActive());
     }
 
-    EventProcessingAccount closed(EventProcessingAccountClosed event, EventProcessingAccount current, EventContext context) {
+    EventProcessingAccount closed(AccountClosed event, EventProcessingAccount current, EventContext context) {
         if (current == null) return null;
 
         return new EventProcessingAccount(current.accountId(), current.balance(), false);

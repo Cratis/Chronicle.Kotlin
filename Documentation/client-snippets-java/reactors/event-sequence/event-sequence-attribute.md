@@ -4,12 +4,12 @@ import io.cratis.chronicle.observation.EventSequence;
 import io.cratis.chronicle.observation.Reactor;
 
 @EventType
-record ReactorsEventSequenceOrderDelivered(String orderId) {}
+record OrderDelivered(String orderId) {}
 
 @Reactor
 @EventSequence("outbox")
 class ReactorsEventSequenceDeliveryNotifications {
-    void delivered(ReactorsEventSequenceOrderDelivered event) {
+    void delivered(OrderDelivered event) {
         // Observed from the "outbox" sequence, without giving up the conventional identifier.
     }
 }

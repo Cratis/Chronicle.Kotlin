@@ -5,13 +5,13 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class IndexAccountOpened(
+data class AccountOpened(
     val name: String,
     val initialBalance: Double
 )
 
 @ReadModel
-@FromEvent(IndexAccountOpened::class)
+@FromEvent(AccountOpened::class)
 data class IndexAccountInfo(
     val name: String = "",
 

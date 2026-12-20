@@ -4,7 +4,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class ArchitectureDeclarativeItemAdded(val category: String)
+data class ItemAdded(val category: String)
 
 data class ArchitectureDeclarativeSummary(
     val category: String = "",
@@ -14,7 +14,7 @@ data class ArchitectureDeclarativeSummary(
 class ArchitectureDeclarativeSummaryProjection : IProjectionFor<ArchitectureDeclarativeSummary> {
     override fun define(builder: IProjectionBuilderFor<ArchitectureDeclarativeSummary>) {
         builder
-            .from(ArchitectureDeclarativeItemAdded::class) {
+            .from(ItemAdded::class) {
                 it.usingKey("category")
                 it.count(ArchitectureDeclarativeSummary::count)
             }

@@ -5,14 +5,14 @@ import io.cratis.chronicle.projections.FromEvent
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class ProductRenamedFromAllConvention(val name: String, val version: Int)
+data class ProductRenamed(val name: String, val version: Int)
 
 @EventType
-data class ProductPriceChangedFromAllConvention(val price: Double, val version: Int)
+data class ProductPriceChanged(val price: Double, val version: Int)
 
 @ReadModel
-@FromEvent(ProductRenamedFromAllConvention::class)
-@FromEvent(ProductPriceChangedFromAllConvention::class)
+@FromEvent(ProductRenamed::class)
+@FromEvent(ProductPriceChanged::class)
 data class ProductVersionFromAllConvention(
     val name: String = "",
     val price: Double = 0.0,

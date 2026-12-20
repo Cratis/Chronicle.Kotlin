@@ -8,16 +8,16 @@ import java.util.Collections;
 import java.util.List;
 
 @EventType
-record MbChildrenLineItemAdded(
+record LineItemAdded(
     String itemId,
     String productName,
     int quantity,
     double price) {}
 
 @ReadModel
-@FromEvent(eventType = MbChildrenLineItemAdded.class)
+@FromEvent(eventType = LineItemAdded.class)
 class MbChildrenOrder {
-    @ChildrenFrom(eventType = MbChildrenLineItemAdded.class, key = "itemId", identifiedBy = "itemId")
+    @ChildrenFrom(eventType = LineItemAdded.class, key = "itemId", identifiedBy = "itemId")
     public List<MbChildrenLineItem> items = Collections.emptyList();
 }
 

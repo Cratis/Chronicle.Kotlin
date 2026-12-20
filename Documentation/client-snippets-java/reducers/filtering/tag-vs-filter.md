@@ -8,7 +8,7 @@ import io.cratis.chronicle.observation.Tag;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record ReducersFilteringTagVsFilterOrderPlaced(double totalAmount) {}
+record OrderPlaced(double totalAmount) {}
 
 @ReadModel
 record ReducersFilteringTagVsFilterTotals(int count, double total) {
@@ -22,7 +22,7 @@ record ReducersFilteringTagVsFilterTotals(int count, double total) {
 @Tag("reporting")
 @Tag("premium")
 class ReducersFilteringLabeledFulfillmentTotalsReducer {
-    ReducersFilteringTagVsFilterTotals placed(ReducersFilteringTagVsFilterOrderPlaced event, ReducersFilteringTagVsFilterTotals current, EventContext context) {
+    ReducersFilteringTagVsFilterTotals placed(OrderPlaced event, ReducersFilteringTagVsFilterTotals current, EventContext context) {
         int count = current == null ? 0 : current.count();
         double total = current == null ? 0.0 : current.total();
         return new ReducersFilteringTagVsFilterTotals(count + 1, total + event.totalAmount());
@@ -34,7 +34,7 @@ class ReducersFilteringLabeledFulfillmentTotalsReducer {
 @FilterEventsByTag("premium")
 @EventSourceType("order")
 class ReducersFilteringFilteredFulfillmentTotalsReducer {
-    ReducersFilteringTagVsFilterTotals placed(ReducersFilteringTagVsFilterOrderPlaced event, ReducersFilteringTagVsFilterTotals current, EventContext context) {
+    ReducersFilteringTagVsFilterTotals placed(OrderPlaced event, ReducersFilteringTagVsFilterTotals current, EventContext context) {
         int count = current == null ? 0 : current.count();
         double total = current == null ? 0.0 : current.total();
         return new ReducersFilteringTagVsFilterTotals(count + 1, total + event.totalAmount());

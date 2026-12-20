@@ -8,7 +8,7 @@ import io.cratis.chronicle.observation.EventStreamType;
 import io.cratis.chronicle.observation.Reactor;
 
 @EventType
-record ReactorsFilteringPaymentCaptured(double amount) {}
+record PaymentCaptured(double amount) {}
 
 class ReactorsFilteringPaymentsService {
     private final IEventLog eventLog;
@@ -21,7 +21,7 @@ class ReactorsFilteringPaymentsService {
         EventLogJavaBridge.append(
             eventLog,
             eventSourceId,
-            new ReactorsFilteringPaymentCaptured(amount),
+            new PaymentCaptured(amount),
             new AppendOptionsBuilder().eventStreamType("payments").build());
     }
 }
@@ -29,7 +29,7 @@ class ReactorsFilteringPaymentsService {
 @Reactor
 @EventStreamType("payments")
 class ReactorsFilteringPaymentReceivedNotifier {
-    void captured(ReactorsFilteringPaymentCaptured event, EventContext context) {
+    void captured(PaymentCaptured event, EventContext context) {
     }
 }
 ```

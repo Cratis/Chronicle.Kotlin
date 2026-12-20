@@ -6,13 +6,13 @@ import io.cratis.chronicle.readModels.Passive
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbPassiveSnapshotCreated(val data: String)
+data class SnapshotCreated(val data: String)
 
 @Passive
 @ReadModel
-@FromEvent(MbPassiveSnapshotCreated::class)
+@FromEvent(SnapshotCreated::class)
 data class MbPassiveHistoricalSnapshot(
-    @SetFrom("data", MbPassiveSnapshotCreated::class)
+    @SetFrom("data", SnapshotCreated::class)
     val data: String = ""
 )
 ```

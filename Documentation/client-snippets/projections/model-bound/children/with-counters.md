@@ -8,7 +8,7 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbChildrenCountersItemAddedToCart(
+data class ItemAddedToCart(
     val itemId: String,
     val productName: String,
     val price: Double,
@@ -16,17 +16,17 @@ data class MbChildrenCountersItemAddedToCart(
 )
 
 @EventType
-data class MbChildrenCountersQuantityIncreased(val itemId: String)
+data class QuantityIncreased(val itemId: String)
 
 @EventType
-data class MbChildrenCountersQuantityDecreased(val itemId: String)
+data class QuantityDecreased(val itemId: String)
 
 @ReadModel
-@FromEvent(MbChildrenCountersItemAddedToCart::class)
+@FromEvent(ItemAddedToCart::class)
 data class MbChildrenCountersShoppingCart(
-    @ChildrenFrom(MbChildrenCountersItemAddedToCart::class, key = "itemId", identifiedBy = "itemId")
-    @ChildrenFrom(MbChildrenCountersQuantityIncreased::class, key = "itemId", identifiedBy = "itemId")
-    @ChildrenFrom(MbChildrenCountersQuantityDecreased::class, key = "itemId", identifiedBy = "itemId")
+    @ChildrenFrom(ItemAddedToCart::class, key = "itemId", identifiedBy = "itemId")
+    @ChildrenFrom(QuantityIncreased::class, key = "itemId", identifiedBy = "itemId")
+    @ChildrenFrom(QuantityDecreased::class, key = "itemId", identifiedBy = "itemId")
     val items: List<MbChildrenCountersCartItem> = emptyList()
 )
 
@@ -34,15 +34,15 @@ data class MbChildrenCountersShoppingCart(
 data class MbChildrenCountersCartItem(
     val itemId: String = "",
 
-    @SetFrom("productName", MbChildrenCountersItemAddedToCart::class)
+    @SetFrom("productName", ItemAddedToCart::class)
     val productName: String = "",
 
-    @SetFrom("price", MbChildrenCountersItemAddedToCart::class)
+    @SetFrom("price", ItemAddedToCart::class)
     val price: Double = 0.0,
 
-    @SetFrom("initialQuantity", MbChildrenCountersItemAddedToCart::class)
-    @Increment(MbChildrenCountersQuantityIncreased::class)
-    @Decrement(MbChildrenCountersQuantityDecreased::class)
+    @SetFrom("initialQuantity", ItemAddedToCart::class)
+    @Increment(QuantityIncreased::class)
+    @Decrement(QuantityDecreased::class)
     val quantity: Int = 0
 )
 ```

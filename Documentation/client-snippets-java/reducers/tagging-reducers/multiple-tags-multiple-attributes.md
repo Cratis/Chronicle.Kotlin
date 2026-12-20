@@ -16,11 +16,11 @@ record TaggingReducersComplianceReport(String status) {
 @Tag("Compliance")
 @Tag("Auditing")
 class TaggingReducersComplianceReportReducer {
-    public TaggingReducersComplianceReport on(TaggingReducersAuditEntryRecorded event) {
+    public TaggingReducersComplianceReport on(AuditEntryRecorded event) {
         return new TaggingReducersComplianceReport(event.status());
     }
 }
 
 @EventType
-record TaggingReducersAuditEntryRecorded(String status) {}
+record AuditEntryRecorded(String status) {}
 ```

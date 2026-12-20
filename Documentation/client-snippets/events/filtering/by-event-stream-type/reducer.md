@@ -6,17 +6,17 @@ import io.cratis.chronicle.observation.EventStreamType
 import io.cratis.chronicle.observation.Reducer
 
 @EventType
-data class FilterByStreamTypeShipmentSent(val shippingCost: Double = 0.0)
+data class ShipmentSent(val shippingCost: Double = 0.0)
 
 data class FilterByStreamTypeShippingTotals(val shippingCost: Double = 0.0)
 
 @EventStreamType("shipping")
 @Reducer
 class FilterByStreamTypeShippingTotalsReducer {
-    fun shipmentSent(event: FilterByStreamTypeShipmentSent, current: FilterByStreamTypeShippingTotals?): FilterByStreamTypeShippingTotals =
+    fun shipmentSent(event: ShipmentSent, current: FilterByStreamTypeShippingTotals?): FilterByStreamTypeShippingTotals =
         FilterByStreamTypeShippingTotals((current?.shippingCost ?: 0.0) + event.shippingCost)
 }
 
 suspend fun send(store: IEventStore, eventSourceId: String, shippingCost: Double) =
-    store.eventLog.append(eventSourceId, FilterByStreamTypeShipmentSent(shippingCost), AppendOptions(eventStreamType = "shipping"))
+    store.eventLog.append(eventSourceId, ShipmentSent(shippingCost), AppendOptions(eventStreamType = "shipping"))
 ```

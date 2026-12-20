@@ -6,22 +6,22 @@ import io.cratis.chronicle.projections.Nested
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class SliceCreatedForNestedMultiple(val name: String)
+data class SliceCreated(val name: String)
 
 @EventType
-data class CommandSetForNestedMultiple(val name: String, val schema: String)
+data class CommandSet(val name: String, val schema: String)
 
 @EventType
-data class CommandClearedForNestedMultiple(val placeholder: Boolean = true)
+data class CommandCleared(val placeholder: Boolean = true)
 
 @EventType
-data class ValidationConfiguredForNestedMultiple(val rules: String, val isStrict: Boolean)
+data class ValidationConfigured(val rules: String, val isStrict: Boolean)
 
 @EventType
-data class ValidationRemovedForNestedMultiple(val placeholder: Boolean = true)
+data class ValidationRemoved(val placeholder: Boolean = true)
 
 @ReadModel
-@FromEvent(SliceCreatedForNestedMultiple::class)
+@FromEvent(SliceCreated::class)
 data class SliceWithMultipleNestedObjects(
     val name: String = "",
 
@@ -32,11 +32,11 @@ data class SliceWithMultipleNestedObjects(
     val validation: ValidationConfigNestedMultiple? = null
 )
 
-@FromEvent(CommandSetForNestedMultiple::class)
-@ClearWith(CommandClearedForNestedMultiple::class)
+@FromEvent(CommandSet::class)
+@ClearWith(CommandCleared::class)
 data class CommandItemNestedMultiple(val name: String = "", val schema: String = "")
 
-@FromEvent(ValidationConfiguredForNestedMultiple::class)
-@ClearWith(ValidationRemovedForNestedMultiple::class)
+@FromEvent(ValidationConfigured::class)
+@ClearWith(ValidationRemoved::class)
 data class ValidationConfigNestedMultiple(val rules: String = "", val isStrict: Boolean = false)
 ```

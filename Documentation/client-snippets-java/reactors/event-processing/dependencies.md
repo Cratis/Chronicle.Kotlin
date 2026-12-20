@@ -5,7 +5,7 @@ import io.cratis.chronicle.observation.Reactor;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record EventProcessingOrderPlaced(String orderId) {}
+record OrderPlaced(String orderId) {}
 
 @ReadModel
 record EventProcessingOrder(String id, double total) {
@@ -28,7 +28,7 @@ class EventProcessingOrderProcessor {
 
     // `order` is looked up by the triggering event's event source id; a materialized read model
     // can lag this event or be null.
-    void orderPlaced(EventProcessingOrderPlaced event, EventProcessingOrder order, EventContext context) {
+    void orderPlaced(OrderPlaced event, EventProcessingOrder order, EventContext context) {
         if (order != null) {
             shipping.schedule(order);
         }

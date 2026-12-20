@@ -6,13 +6,13 @@ import io.cratis.chronicle.projections.SetFrom;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record MbEventSeqOrderPlaced(double amount) {}
+record OrderPlaced(double amount) {}
 
 @ReadModel
 @EventSequence("custom-sequence")
-@FromEvent(eventType = MbEventSeqOrderPlaced.class)
+@FromEvent(eventType = OrderPlaced.class)
 record MbEventSeqOrderSummary(
-    @SetFrom(propertyPath = "amount", eventType = MbEventSeqOrderPlaced.class)
+    @SetFrom(propertyPath = "amount", eventType = OrderPlaced.class)
     double totalAmount
 ) {}
 ```

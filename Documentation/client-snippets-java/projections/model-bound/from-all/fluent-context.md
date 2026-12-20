@@ -6,11 +6,11 @@ import io.cratis.chronicle.projections.IProjectionFor;
 import java.time.Instant;
 
 @EventType
-record InventoryRegisteredFromAll(String productName) {
+record InventoryRegistered(String productName) {
 }
 
 @EventType
-record InventoryAdjustedFromAll(int quantity) {
+record InventoryAdjusted(int quantity) {
 }
 
 class InventoryStatusFromAll {
@@ -22,8 +22,8 @@ class InventoryStatusFromAllProjection implements IProjectionFor<InventoryStatus
     @Override
     public void define(IProjectionBuilderFor<InventoryStatusFromAll> builder) {
         builder
-            .from(InventoryRegisteredFromAll.class)
-            .from(InventoryAdjustedFromAll.class)
+            .from(InventoryRegistered.class)
+            .from(InventoryAdjusted.class)
             .fromAll(all -> {
                 all.set("lastUpdated").toEventContextProperty("occurred");
             });

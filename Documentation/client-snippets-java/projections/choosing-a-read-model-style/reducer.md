@@ -13,7 +13,7 @@ record ChoosingStyleBookStatusReducerModel(
 @Reducer
 class ChoosingStyleBookStatusReducer {
     public ChoosingStyleBookStatusReducerModel choosingStyleBookRegistered(
-        ChoosingStyleBookRegistered event,
+        BookRegistered event,
         ChoosingStyleBookStatusReducerModel current,
         EventContext context) {
         return new ChoosingStyleBookStatusReducerModel(
@@ -21,7 +21,7 @@ class ChoosingStyleBookStatusReducer {
     }
 
     public ChoosingStyleBookStatusReducerModel choosingStyleBookBorrowed(
-        ChoosingStyleBookBorrowed event,
+        BookBorrowed event,
         ChoosingStyleBookStatusReducerModel current,
         EventContext context) {
         if (current == null) {
@@ -33,7 +33,7 @@ class ChoosingStyleBookStatusReducer {
     }
 
     public ChoosingStyleBookStatusReducerModel choosingStyleBookReturned(
-        ChoosingStyleBookReturned event,
+        BookReturned event,
         ChoosingStyleBookStatusReducerModel current,
         EventContext context) {
         if (current == null) {

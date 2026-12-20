@@ -4,7 +4,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record ArchitectureDeclarativeItemAdded(String category) {}
+record ItemAdded(String category) {}
 
 class ArchitectureDeclarativeSummary {
     public String category = "";
@@ -15,7 +15,7 @@ class ArchitectureDeclarativeSummaryProjection implements IProjectionFor<Archite
     @Override
     public void define(IProjectionBuilderFor<ArchitectureDeclarativeSummary> builder) {
         builder
-            .from(ArchitectureDeclarativeItemAdded.class, fb -> {
+            .from(ItemAdded.class, fb -> {
                 fb.usingKey("category");
                 fb.count("count");
             });

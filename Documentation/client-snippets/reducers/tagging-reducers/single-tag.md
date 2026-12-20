@@ -6,7 +6,7 @@ import io.cratis.chronicle.observation.Tag
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class TaggingReducersOrderPlaced(val totalAmount: Double)
+data class OrderPlaced(val totalAmount: Double)
 
 @ReadModel
 data class TaggingReducersOrderAnalytics(val orderCount: Int = 0, val totalAmount: Double = 0.0)
@@ -14,7 +14,7 @@ data class TaggingReducersOrderAnalytics(val orderCount: Int = 0, val totalAmoun
 @Reducer
 @Tag("Analytics")
 class TaggingReducersOrderAnalyticsReducer {
-    fun placed(event: TaggingReducersOrderPlaced, current: TaggingReducersOrderAnalytics?, context: EventContext) =
+    fun placed(event: OrderPlaced, current: TaggingReducersOrderAnalytics?, context: EventContext) =
         TaggingReducersOrderAnalytics((current?.orderCount ?: 0) + 1, (current?.totalAmount ?: 0.0) + event.totalAmount)
 }
 ```

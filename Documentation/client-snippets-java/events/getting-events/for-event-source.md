@@ -8,12 +8,12 @@ import java.util.List;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record EventsForSourceAccountOpened(String accountId, String ownerName) {}
+record AccountOpened(String accountId, String ownerName) {}
 
 class EventsGettingEventsForEventSource {
     List<AppendedEvent> getAccountOpenedEvents(EventStore store, String accountId) {
         return EventLogJavaBridge.getForEventSourceIdAndEventTypes(
-            store.getEventLog(), accountId, List.of(EventsForSourceAccountOpened.class));
+            store.getEventLog(), accountId, List.of(AccountOpened.class));
     }
 }
 ```

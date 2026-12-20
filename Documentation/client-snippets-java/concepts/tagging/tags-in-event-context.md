@@ -12,7 +12,7 @@ record TaggingUserAnalytics(int loginCount, int criticalLoginCount) {
 
 @Reducer
 class TaggingUserAnalyticsReducer {
-    TaggingUserAnalytics loggedIn(TaggingUserLoggedIn event, TaggingUserAnalytics current, EventContext context) {
+    TaggingUserAnalytics loggedIn(UserLoggedIn event, TaggingUserAnalytics current, EventContext context) {
         TaggingUserAnalytics analytics = current != null ? current : TaggingUserAnalytics.initial();
 
         // Tags the event was appended with are available on the context.

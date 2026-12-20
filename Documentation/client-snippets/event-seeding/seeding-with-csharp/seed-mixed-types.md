@@ -9,9 +9,9 @@ class EvtSeedingMixedTypesSeeding : ICanSeedEvents {
         builder.forEventSource(
             "user-123",
             listOf(
-                EvtSeedingUserRegistered("john@example.com", "John"),
-                EvtSeedingEmailVerified("john@example.com"),
-                EvtSeedingProfileUpdated("John Doe")
+                UserRegistered("john@example.com", "John"),
+                EmailVerified("john@example.com"),
+                ProfileUpdated("John Doe")
             )
         )
     }

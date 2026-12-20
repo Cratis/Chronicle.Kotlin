@@ -7,7 +7,7 @@ import io.cratis.chronicle.readModels.ReadModel
 import java.time.Instant
 
 @EventType
-data class ComplianceReadModelsPatientAdmitted(val name: ComplianceReadModelsPersonName, val admittedAt: Instant)
+data class PatientAdmitted(val name: ComplianceReadModelsPersonName, val admittedAt: Instant)
 
 @ReadModel
 data class ComplianceReadModelsPatientSummary(
@@ -19,7 +19,7 @@ data class ComplianceReadModelsPatientSummary(
 @Reducer
 class ComplianceReadModelsPatientSummaryReducer {
     fun admitted(
-        event: ComplianceReadModelsPatientAdmitted,
+        event: PatientAdmitted,
         current: ComplianceReadModelsPatientSummary?,
         context: EventContext
     ): ComplianceReadModelsPatientSummary =

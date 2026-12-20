@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @EventType
-data class TestingSeqWithResultAuthorRegistered(val name: String)
+data class AuthorRegistered(val name: String)
 
 class AppendedEventWithResultTests {
 
@@ -16,14 +16,14 @@ class AppendedEventWithResultTests {
     fun `pairing an appended event with its append result`() = runBlocking {
         val scenario = EventScenario()
         val authorId = "author-1"
-        val event = TestingSeqWithResultAuthorRegistered("Jane Smith")
+        val event = AuthorRegistered("Jane Smith")
 
         val result = scenario.eventLog.append(authorId, event)
         val context = scenario.eventLog.events.last().context
         val collected = AppendedEventWithResult(context, event, result)
 
         assertTrue(collected.result.isSuccess)
-        assertEquals("Jane Smith", (collected.event as TestingSeqWithResultAuthorRegistered).name)
+        assertEquals("Jane Smith", (collected.event as AuthorRegistered).name)
         assertEquals(authorId, collected.context.eventSourceId)
     }
 }

@@ -6,22 +6,22 @@ import io.cratis.chronicle.projections.IProjectionFor;
 import java.util.List;
 
 @EventType
-record MbClearingFluentNoted(String note) {}
+record NoteAdded(String note) {}
 
 @EventType
-record MbClearingFluentNoteCleared() {}
+record NoteCleared() {}
 
 @EventType
-record MbClearingFluentSummarised(String headline, String note) {}
+record SummaryAdded(String headline, String note) {}
 
 @EventType
-record MbClearingFluentSummaryNoteCleared() {}
+record SummaryNoteCleared() {}
 
 @EventType
-record MbClearingFluentTaskAdded(String taskId, String title, String note) {}
+record TaskAdded(String taskId, String title, String note) {}
 
 @EventType
-record MbClearingFluentTaskNoteCleared(String taskId) {}
+record TaskNoteCleared(String taskId) {}
 
 record MbClearingFluentSummary(String headline, String note) {}
 
@@ -33,22 +33,22 @@ class MbClearingFluentProjectProjection implements IProjectionFor<MbClearingFlue
     @Override
     public void define(IProjectionBuilderFor<MbClearingFluentProject> builder) {
         builder
-            .from(MbClearingFluentNoted.class, noted -> noted.set("note").toProperty("note"))
-            .from(MbClearingFluentNoteCleared.class, cleared -> cleared.set("note").toValue(null))
+            .from(NoteAdded.class, noted -> noted.set("note").toProperty("note"))
+            .from(NoteCleared.class, cleared -> cleared.set("note").toValue(null))
             .nested("summary", MbClearingFluentSummary.class, summary -> {
-                summary.from(MbClearingFluentSummarised.class, summarised -> {
+                summary.from(SummaryAdded.class, summarised -> {
                     summarised.set("headline").toProperty("headline");
                     summarised.set("note").toProperty("note");
-                }).from(MbClearingFluentSummaryNoteCleared.class, cleared -> cleared.set("note").toValue(null));
+                }).from(SummaryNoteCleared.class, cleared -> cleared.set("note").toValue(null));
             })
             .children("tasks", MbClearingFluentTask.class, tasks -> {
                 tasks.identifiedBy("id")
-                    .from(MbClearingFluentTaskAdded.class, added -> {
+                    .from(TaskAdded.class, added -> {
                         added.usingKey("taskId");
                         added.set("title").toProperty("title");
                         added.set("note").toProperty("note");
                     })
-                    .from(MbClearingFluentTaskNoteCleared.class, cleared -> cleared.usingKey("taskId").set("note").toValue(null));
+                    .from(TaskNoteCleared.class, cleared -> cleared.usingKey("taskId").set("note").toValue(null));
             });
     }
 }

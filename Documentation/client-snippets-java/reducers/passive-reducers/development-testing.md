@@ -15,11 +15,11 @@ record PassiveReducersExperimentalMetrics(int sampleCount) {
 // produced on demand until you are ready to make it active.
 @Reducer(isActive = false)
 class PassiveReducersExperimentalMetricsReducer {
-    public PassiveReducersExperimentalMetrics on(PassiveReducersMetricRecorded event) {
+    public PassiveReducersExperimentalMetrics on(MetricRecorded event) {
         return new PassiveReducersExperimentalMetrics(event.sampleCount());
     }
 }
 
 @EventType
-record PassiveReducersMetricRecorded(int sampleCount) {}
+record MetricRecorded(int sampleCount) {}
 ```

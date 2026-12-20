@@ -16,7 +16,7 @@ data class ConventionLineItem(
 )
 
 @EventType
-data class ConventionCustomerRegistered(
+data class CustomerRegistered(
     val firstName: String,
     val lastName: String,
     val billingAddress: ConventionAddress,
@@ -24,14 +24,14 @@ data class ConventionCustomerRegistered(
 )
 
 @EventType
-data class ConventionOrderCreated(
+data class OrderCreated(
     val customerEmail: String,
     val items: List<ConventionLineItem>,
     val tags: List<String>
 )
 
 @ReadModel
-@FromEvent(ConventionCustomerRegistered::class)
+@FromEvent(CustomerRegistered::class)
 data class ConventionCustomer(
     val firstName: String = "",
     val lastName: String = "",
@@ -40,7 +40,7 @@ data class ConventionCustomer(
 )
 
 @ReadModel
-@FromEvent(ConventionOrderCreated::class)
+@FromEvent(OrderCreated::class)
 data class ConventionOrder(
     val customerEmail: String = "",
     val items: List<ConventionLineItem> = emptyList(),

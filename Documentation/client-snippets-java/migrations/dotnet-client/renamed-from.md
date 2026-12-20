@@ -4,30 +4,30 @@ import io.cratis.chronicle.events.migrations.EventTypeMigration;
 import io.cratis.chronicle.events.migrations.EventTypeMigrationBuilder;
 
 @EventType(id = "dotnet-client-customer-registered", generation = 2)
-record MigrationsDotnetClientRenamedFromCustomerRegistered(String email) {
+record CustomerRegistered(String email) {
 }
 
 @EventType(id = "dotnet-client-customer-registered", generation = 1)
-record MigrationsDotnetClientRenamedFromCustomerRegisteredV1(String emailAddress) {
+record CustomerRegisteredV1(String emailAddress) {
 }
 
 class MigrationsDotnetClientRenamedFromCustomerRegisteredMigration
-        extends EventTypeMigration<MigrationsDotnetClientRenamedFromCustomerRegistered,
-                                   MigrationsDotnetClientRenamedFromCustomerRegisteredV1> {
+        extends EventTypeMigration<CustomerRegistered,
+                                   CustomerRegisteredV1> {
     MigrationsDotnetClientRenamedFromCustomerRegisteredMigration() {
-        super(MigrationsDotnetClientRenamedFromCustomerRegistered.class,
-              MigrationsDotnetClientRenamedFromCustomerRegisteredV1.class);
+        super(CustomerRegistered.class,
+              CustomerRegisteredV1.class);
     }
 
     @Override
-    public void upcast(EventTypeMigrationBuilder<MigrationsDotnetClientRenamedFromCustomerRegistered,
-                                                 MigrationsDotnetClientRenamedFromCustomerRegisteredV1> builder) {
+    public void upcast(EventTypeMigrationBuilder<CustomerRegistered,
+                                                 CustomerRegisteredV1> builder) {
         builder.renamedFrom("email", "emailAddress");
     }
 
     @Override
-    public void downcast(EventTypeMigrationBuilder<MigrationsDotnetClientRenamedFromCustomerRegisteredV1,
-                                                   MigrationsDotnetClientRenamedFromCustomerRegistered> builder) {
+    public void downcast(EventTypeMigrationBuilder<CustomerRegisteredV1,
+                                                   CustomerRegistered> builder) {
         builder.renamedFrom("emailAddress", "email");
     }
 }

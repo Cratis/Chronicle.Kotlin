@@ -6,15 +6,15 @@ import io.cratis.chronicle.projections.SetFromContext
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class OrderPlacedForAudit(val customerName: String)
+data class OrderPlaced(val customerName: String)
 
 @ReadModel
-@FromEvent(OrderPlacedForAudit::class)
+@FromEvent(OrderPlaced::class)
 data class AuditedOrder(
-    @SetFrom("customerName", OrderPlacedForAudit::class)
+    @SetFrom("customerName", OrderPlaced::class)
     val customerName: String = "",
 
-    @SetFromContext(OrderPlacedForAudit::class, contextProperty = "occurred")
+    @SetFromContext(OrderPlaced::class, contextProperty = "occurred")
     val orderedAt: String = ""
 )
 ```

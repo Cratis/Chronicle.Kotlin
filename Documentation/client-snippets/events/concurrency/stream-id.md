@@ -6,7 +6,7 @@ import io.cratis.chronicle.eventSequences.EventSequenceNumber
 import io.cratis.chronicle.eventSequences.concurrency.ConcurrencyScopeBuilder
 
 @EventType
-data class ConcurrencyMonthlyReportGenerated(val month: String = "")
+data class MonthlyReportGenerated(val month: String = "")
 
 /**
  * Scopes concurrency to a specific event stream id within a stream type, so reports for
@@ -22,7 +22,7 @@ suspend fun generateMonthlyReport(store: IEventStore, accountId: String, monthKe
 
     store.eventLog.append(
         accountId,
-        ConcurrencyMonthlyReportGenerated(monthKey),
+        MonthlyReportGenerated(monthKey),
         AppendOptions(eventStreamType = "Reporting", eventStreamId = monthKey, concurrencyScope = concurrencyScope)
     )
 }

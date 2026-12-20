@@ -7,19 +7,19 @@ import io.cratis.chronicle.observation.FilterEventsByTag
 import io.cratis.chronicle.observation.Reactor
 
 @EventType
-data class FilterByTagCustomerRegistered(val emailAddress: String = "")
+data class CustomerRegistered(val emailAddress: String = "")
 
 suspend fun registerByTag(store: IEventStore, eventSourceId: String, emailAddress: String) =
     store.eventLog.append(
         eventSourceId,
-        FilterByTagCustomerRegistered(emailAddress),
+        CustomerRegistered(emailAddress),
         AppendOptions(tags = listOf("vip", "onboarding"))
     )
 
 @FilterEventsByTag("vip")
 @Reactor
 class FilterByTagVipWelcomeReactor {
-    fun customerRegistered(event: FilterByTagCustomerRegistered, context: EventContext) {
+    fun customerRegistered(event: CustomerRegistered, context: EventContext) {
         // Only receives events appended with the "vip" tag
     }
 }

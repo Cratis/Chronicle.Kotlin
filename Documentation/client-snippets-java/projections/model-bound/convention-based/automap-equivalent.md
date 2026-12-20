@@ -6,10 +6,10 @@ import io.cratis.chronicle.projections.IProjectionFor;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record ConventionEquivalentUserRegistered(String name, String email) {}
+record UserRegistered(String name, String email) {}
 
 @ReadModel
-@FromEvent(eventType = ConventionEquivalentUserRegistered.class)
+@FromEvent(eventType = UserRegistered.class)
 class ConventionEquivalentUser {
     public String name = "";
     public String email = "";
@@ -18,7 +18,7 @@ class ConventionEquivalentUser {
 class ConventionEquivalentProjection implements IProjectionFor<ConventionEquivalentUser> {
     @Override
     public void define(IProjectionBuilderFor<ConventionEquivalentUser> builder) {
-        builder.from(ConventionEquivalentUserRegistered.class);
+        builder.from(UserRegistered.class);
     }
 }
 ```

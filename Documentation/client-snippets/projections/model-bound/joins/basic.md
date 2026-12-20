@@ -6,21 +6,21 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbJoinsOrderPlaced(val customerId: String, val amount: Double)
+data class OrderPlaced(val customerId: String, val amount: Double)
 
 @EventType
-data class MbJoinsCustomerCreated(val name: String)
+data class CustomerCreated(val name: String)
 
 @ReadModel
-@FromEvent(MbJoinsOrderPlaced::class)
+@FromEvent(OrderPlaced::class)
 data class MbJoinsOrderSummary(
-    @SetFrom("amount", MbJoinsOrderPlaced::class)
+    @SetFrom("amount", OrderPlaced::class)
     val amount: Double = 0.0,
 
-    @SetFrom("customerId", MbJoinsOrderPlaced::class)
+    @SetFrom("customerId", OrderPlaced::class)
     val customerId: String = "",
 
-    @Join(MbJoinsCustomerCreated::class, on = "customerId", eventPropertyName = "name")
+    @Join(CustomerCreated::class, on = "customerId", eventPropertyName = "name")
     val customerName: String = ""
 )
 ```

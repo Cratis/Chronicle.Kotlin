@@ -11,7 +11,7 @@ import io.cratis.chronicle.java.ConcurrencyScopeBuilderJavaBridge;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record ConcurrencyMoneyDeposited(double amount) {}
+record MoneyDeposited(double amount) {}
 
 class EventsConcurrencyBuilder {
     // Uses ConcurrencyScopeBuilder to fluently narrow a concurrency scope to this account's own
@@ -28,7 +28,7 @@ class EventsConcurrencyBuilder {
             .concurrencyScope(concurrencyScope)
             .build();
 
-        return EventLogJavaBridge.append(store.getEventLog(), accountId, new ConcurrencyMoneyDeposited(amount), options);
+        return EventLogJavaBridge.append(store.getEventLog(), accountId, new MoneyDeposited(amount), options);
     }
 }
 ```

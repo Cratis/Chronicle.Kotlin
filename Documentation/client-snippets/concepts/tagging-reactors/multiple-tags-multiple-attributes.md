@@ -5,7 +5,7 @@ import io.cratis.chronicle.observation.Reactor
 import io.cratis.chronicle.observation.Tag
 
 @EventType
-data class TaggingReactorsProductStockChanged(val productId: String, val newQuantity: Int)
+data class ProductStockChanged(val productId: String, val newQuantity: Int)
 
 interface TaggingReactorsInventoryApi {
     suspend fun updateStock(productId: String, newQuantity: Int)
@@ -16,7 +16,7 @@ interface TaggingReactorsInventoryApi {
 @Tag("Inventory")
 @Reactor
 class TaggingReactorsInventorySyncReactor(private val inventoryApi: TaggingReactorsInventoryApi) {
-    suspend fun stockChanged(event: TaggingReactorsProductStockChanged, context: EventContext) =
+    suspend fun stockChanged(event: ProductStockChanged, context: EventContext) =
         inventoryApi.updateStock(event.productId, event.newQuantity)
 }
 ```

@@ -6,7 +6,7 @@ import io.cratis.chronicle.java.AppendOptionsBuilder;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record TaggingDynamicTagsEventOccurred(String data) {}
+record ActivityRecorded(String data) {}
 
 class TaggingDynamicTagsService {
     private final IEventLog eventLog;
@@ -19,7 +19,7 @@ class TaggingDynamicTagsService {
         EventLogJavaBridge.append(
             eventLog,
             eventSourceId,
-            new TaggingDynamicTagsEventOccurred("production issue"),
+            new ActivityRecorded("production issue"),
             new AppendOptionsBuilder().tag("production").tag("critical").build());
     }
 
@@ -27,7 +27,7 @@ class TaggingDynamicTagsService {
         EventLogJavaBridge.append(
             eventLog,
             eventSourceId,
-            new TaggingDynamicTagsEventOccurred("test run"),
+            new ActivityRecorded("test run"),
             new AppendOptionsBuilder().tag("development").tag("testing").build());
     }
 
@@ -35,7 +35,7 @@ class TaggingDynamicTagsService {
         EventLogJavaBridge.append(
             eventLog,
             eventSourceId,
-            new TaggingDynamicTagsEventOccurred("batch migration"),
+            new ActivityRecorded("batch migration"),
             new AppendOptionsBuilder().tag("migration").tag("batch-process").build());
     }
 }

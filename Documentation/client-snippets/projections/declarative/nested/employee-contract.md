@@ -5,10 +5,10 @@ import io.cratis.chronicle.projections.IProjectionFor
 import java.time.LocalDate
 
 @EventType
-data class EmployeeHiredWithNestedContract(val name: String, val department: String)
+data class EmployeeHired(val name: String, val department: String)
 
 @EventType
-data class ContractStartedWithNestedContract(
+data class ContractStarted(
     val contractId: String,
     val startDate: LocalDate,
     val endDate: LocalDate,
@@ -16,10 +16,10 @@ data class ContractStartedWithNestedContract(
 )
 
 @EventType
-data class ContractExtendedWithNestedContract(val newEndDate: LocalDate)
+data class ContractExtended(val newEndDate: LocalDate)
 
 @EventType
-data class ContractEndedWithNestedContract(val placeholder: Boolean = true)
+data class ContractEnded(val placeholder: Boolean = true)
 
 data class EmployeeWithNestedContract(
     val name: String = "",
@@ -37,14 +37,14 @@ data class ContractForNestedEmployee(
 class EmployeeProjectionWithNestedContract : IProjectionFor<EmployeeWithNestedContract> {
     override fun define(builder: IProjectionBuilderFor<EmployeeWithNestedContract>) {
         builder
-            .from(EmployeeHiredWithNestedContract::class)
+            .from(EmployeeHired::class)
             .nested(EmployeeWithNestedContract::activeContract, ContractForNestedEmployee::class) { contract ->
                 contract
-                    .from(ContractStartedWithNestedContract::class)
-                    .from(ContractExtendedWithNestedContract::class) {
+                    .from(ContractStarted::class)
+                    .from(ContractExtended::class) {
                         it.set(ContractForNestedEmployee::endDate).toProperty("newEndDate")
                     }
-                    .clearWith(ContractEndedWithNestedContract::class)
+                    .clearWith(ContractEnded::class)
             }
     }
 }

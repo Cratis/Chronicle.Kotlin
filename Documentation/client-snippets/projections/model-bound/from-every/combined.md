@@ -6,25 +6,25 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class UserRegisteredForEvery(val name: String, val email: String)
+data class UserRegistered(val name: String, val email: String)
 
 @EventType
-data class UserNameChangedForEvery(val newName: String)
+data class UserNameChanged(val newName: String)
 
 @EventType
-data class UserEmailChangedForEvery(val newEmail: String)
+data class UserEmailChanged(val newEmail: String)
 
 @ReadModel
-@FromEvent(UserRegisteredForEvery::class)
-@FromEvent(UserNameChangedForEvery::class)
-@FromEvent(UserEmailChangedForEvery::class)
+@FromEvent(UserRegistered::class)
+@FromEvent(UserNameChanged::class)
+@FromEvent(UserEmailChanged::class)
 data class UserProfileFromEvery(
-    @SetFrom("name", UserRegisteredForEvery::class)
-    @SetFrom("newName", UserNameChangedForEvery::class)
+    @SetFrom("name", UserRegistered::class)
+    @SetFrom("newName", UserNameChanged::class)
     val name: String = "",
 
-    @SetFrom("email", UserRegisteredForEvery::class)
-    @SetFrom("newEmail", UserEmailChangedForEvery::class)
+    @SetFrom("email", UserRegistered::class)
+    @SetFrom("newEmail", UserEmailChanged::class)
     val email: String = "",
 
     @FromEvery(contextProperty = "occurred")

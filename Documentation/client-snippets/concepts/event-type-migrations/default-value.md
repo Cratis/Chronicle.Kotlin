@@ -4,23 +4,23 @@ import io.cratis.chronicle.events.migrations.EventTypeMigration
 import io.cratis.chronicle.events.migrations.EventTypeMigrationBuilder
 
 @EventType(id = "order-shipped", generation = 2)
-data class MigrationsDefaultValueOrderShipped(val trackingNumber: String, val retryCount: Int, val description: String)
+data class OrderShipped(val trackingNumber: String, val retryCount: Int, val description: String)
 
 @EventType(id = "order-shipped", generation = 1)
-data class MigrationsDefaultValueOrderShippedV1(val trackingNumber: String)
+data class OrderShippedV1(val trackingNumber: String)
 
 class MigrationsDefaultValueOrderShippedMigration :
-    EventTypeMigration<MigrationsDefaultValueOrderShipped, MigrationsDefaultValueOrderShippedV1>(
-        MigrationsDefaultValueOrderShipped::class,
-        MigrationsDefaultValueOrderShippedV1::class
+    EventTypeMigration<OrderShipped, OrderShippedV1>(
+        OrderShipped::class,
+        OrderShippedV1::class
     ) {
-    override fun upcast(builder: EventTypeMigrationBuilder<MigrationsDefaultValueOrderShipped, MigrationsDefaultValueOrderShippedV1>) {
+    override fun upcast(builder: EventTypeMigrationBuilder<OrderShipped, OrderShippedV1>) {
         builder
-            .defaultValue(MigrationsDefaultValueOrderShipped::retryCount, 42)
-            .defaultValue(MigrationsDefaultValueOrderShipped::description, "default string")
+            .defaultValue(OrderShipped::retryCount, 42)
+            .defaultValue(OrderShipped::description, "default string")
     }
 
-    override fun downcast(builder: EventTypeMigrationBuilder<MigrationsDefaultValueOrderShippedV1, MigrationsDefaultValueOrderShipped>) {
+    override fun downcast(builder: EventTypeMigrationBuilder<OrderShippedV1, OrderShipped>) {
         // retryCount and description did not exist in generation 1 — nothing to map back
     }
 }

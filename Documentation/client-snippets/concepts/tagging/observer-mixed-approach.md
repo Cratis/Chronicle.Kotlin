@@ -8,9 +8,9 @@ import io.cratis.chronicle.observation.Tag
 @Tag("Customer")
 @Reactor
 class TaggingSmsNotificationReactor {
-    fun on(event: TaggingSmsRequested) { }
+    fun on(event: SmsRequested) { }
 }
 
 @EventType
-data class TaggingSmsRequested(val id: String = "")
+data class SmsRequested(val id: String = "")
 ```

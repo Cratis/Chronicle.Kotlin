@@ -8,19 +8,19 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 @EventType
-data class ReducerExampleOrderCreated(val orderId: String)
+data class OrderCreated(val orderId: String)
 
 @EventType
-data class ReducerExampleItemAdded(val price: Double)
+data class ItemAdded(val price: Double)
 
 @ReadModel
 data class ReducerExampleOrderSummary(val orderId: String = "", val total: Double = 0.0)
 
 @Reducer
 class ReducerExampleOrderSummaryReducer {
-    fun orderCreated(event: ReducerExampleOrderCreated) = ReducerExampleOrderSummary(event.orderId, 0.0)
+    fun orderCreated(event: OrderCreated) = ReducerExampleOrderSummary(event.orderId, 0.0)
 
-    fun itemAdded(event: ReducerExampleItemAdded, current: ReducerExampleOrderSummary?): ReducerExampleOrderSummary {
+    fun itemAdded(event: ItemAdded, current: ReducerExampleOrderSummary?): ReducerExampleOrderSummary {
         val existing = current ?: ReducerExampleOrderSummary()
         return existing.copy(total = existing.total + event.price)
     }
@@ -34,9 +34,9 @@ class ReducerExampleTests {
 
         val instance = scenario.fold(
             "order-1",
-            ReducerExampleOrderCreated("order-1"),
-            ReducerExampleItemAdded(9.99),
-            ReducerExampleItemAdded(4.50)
+            OrderCreated("order-1"),
+            ItemAdded(9.99),
+            ItemAdded(4.50)
         )
 
         assertEquals(14.49, instance!!.total, 0.001)

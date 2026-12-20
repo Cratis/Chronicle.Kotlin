@@ -8,7 +8,7 @@ import java.time.Instant
 import java.util.UUID
 
 @EventType
-data class ReducersEventSequenceLogOrderPlaced(val orderId: UUID)
+data class OrderPlaced(val orderId: UUID)
 
 @ReadModel
 data class ReducersEventSequenceLocalOrderSummary(val orderCount: Int, val lastOrderAt: Instant)
@@ -17,7 +17,7 @@ data class ReducersEventSequenceLocalOrderSummary(val orderCount: Int, val lastO
 @EventSequence("event-log")
 class ReducersEventSequenceLocalOrderSummaryReducer {
     fun placed(
-        event: ReducersEventSequenceLogOrderPlaced,
+        event: OrderPlaced,
         current: ReducersEventSequenceLocalOrderSummary?,
         context: EventContext
     ) = ReducersEventSequenceLocalOrderSummary((current?.orderCount ?: 0) + 1, context.occurred)

@@ -7,13 +7,13 @@ import io.cratis.chronicle.observation.EventSourceType
 import io.cratis.chronicle.observation.Reactor
 
 @EventType
-data class ReactorsFilteringCustomerRegistered(val emailAddress: String)
+data class CustomerRegistered(val emailAddress: String)
 
 class ReactorsFilteringCustomerService(private val eventLog: IEventLog) {
     suspend fun register(eventSourceId: String, emailAddress: String) =
         eventLog.append(
             eventSourceId,
-            ReactorsFilteringCustomerRegistered(emailAddress),
+            CustomerRegistered(emailAddress),
             AppendOptions(eventSourceType = "customer")
         )
 }
@@ -21,7 +21,7 @@ class ReactorsFilteringCustomerService(private val eventLog: IEventLog) {
 @Reactor
 @EventSourceType("customer")
 class ReactorsFilteringCustomerWelcomeReactor {
-    fun registered(event: ReactorsFilteringCustomerRegistered, context: EventContext) {
+    fun registered(event: CustomerRegistered, context: EventContext) {
     }
 }
 ```

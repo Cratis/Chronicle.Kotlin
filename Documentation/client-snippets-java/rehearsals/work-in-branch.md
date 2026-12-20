@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.UUID;
 
 @EventType
-record RehearsalsSamplePriceChanged(BigDecimal price) {}
+record PriceChanged(BigDecimal price) {}
 
 class RehearsalsSamplePriceSimulation {
     private final BlockingEventStore eventStore;
@@ -25,7 +25,7 @@ class RehearsalsSamplePriceSimulation {
         var branch = eventStore.getBranches().start(new BranchName("Simulation"), new BranchId(simulationId), lease, List.of("pricing"));
 
         var simulation = branch.getEventStore();
-        simulation.getEventLog().append(productId, new RehearsalsSamplePriceChanged(price));
+        simulation.getEventLog().append(productId, new PriceChanged(price));
         return branch;
     }
 }

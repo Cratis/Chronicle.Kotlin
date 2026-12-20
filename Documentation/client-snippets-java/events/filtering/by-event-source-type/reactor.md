@@ -11,12 +11,12 @@ import io.cratis.chronicle.java.AppendOptionsBuilder;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record FilterBySourceTypeCustomerRegistered(String emailAddress) {}
+record CustomerRegistered(String emailAddress) {}
 
 @EventSourceType("customer")
 @Reactor
 class FilterBySourceTypeCustomerWelcomeReactor {
-    public void customerRegistered(FilterBySourceTypeCustomerRegistered event, EventContext context) {
+    public void customerRegistered(CustomerRegistered event, EventContext context) {
         // Only invoked for events appended with eventSourceType: "customer"
     }
 }
@@ -24,7 +24,7 @@ class FilterBySourceTypeCustomerWelcomeReactor {
 class EventsFilteringByEventSourceTypeReactor {
     AppendResult register(EventStore store, String eventSourceId, String emailAddress) {
         AppendOptions options = new AppendOptionsBuilder().eventSourceType("customer").build();
-        return EventLogJavaBridge.append(store.getEventLog(), eventSourceId, new FilterBySourceTypeCustomerRegistered(emailAddress), options);
+        return EventLogJavaBridge.append(store.getEventLog(), eventSourceId, new CustomerRegistered(emailAddress), options);
     }
 }
 ```

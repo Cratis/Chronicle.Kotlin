@@ -6,14 +6,14 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @EventType
-data class TestingAssertionsAuthorRegistered(val name: String)
+data class AuthorRegistered(val name: String)
 
 class TestingAssertionsHappyPathTests {
 
     @Test
     fun `appending an event succeeds`() = runBlocking {
         val scenario = EventScenario()
-        val result = scenario.eventLog.append("author-1", TestingAssertionsAuthorRegistered("Jane Smith"))
+        val result = scenario.eventLog.append("author-1", AuthorRegistered("Jane Smith"))
 
         assertTrue(result.isSuccess)
     }

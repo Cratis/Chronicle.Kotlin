@@ -5,7 +5,7 @@ import io.cratis.chronicle.projections.IProjectionFor
 import java.time.Instant
 
 @EventType
-data class DecEventContextActivityPerformed(val activityId: String, val activityType: String)
+data class ActivityPerformed(val activityId: String, val activityType: String)
 
 data class DecEventContextActivityLogEntry(val activityId: String, val timestamp: Instant, val sequenceNumber: Long)
 data class DecEventContextUserWithActivityLog(val activityLog: List<DecEventContextActivityLogEntry>)
@@ -13,7 +13,7 @@ data class DecEventContextUserWithActivityLog(val activityLog: List<DecEventCont
 class DecEventContextUserActivityLogProjection : IProjectionFor<DecEventContextUserWithActivityLog> {
     override fun define(builder: IProjectionBuilderFor<DecEventContextUserWithActivityLog>) {
         builder.children(DecEventContextUserWithActivityLog::activityLog, DecEventContextActivityLogEntry::class) { log ->
-            log.identifiedBy("activityId").from(DecEventContextActivityPerformed::class) { activity ->
+            log.identifiedBy("activityId").from(ActivityPerformed::class) { activity ->
                 activity.usingKey("activityId")
                 activity.set(DecEventContextActivityLogEntry::timestamp).toEventContextProperty("occurred")
                 activity.set(DecEventContextActivityLogEntry::sequenceNumber).toEventContextProperty("sequenceNumber")

@@ -11,7 +11,7 @@ import io.cratis.chronicle.java.ConcurrencyScopeBuilderJavaBridge;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record ConcurrencyAccountSettingsUpdated(String settings) {}
+record AccountSettingsUpdated(String settings) {}
 
 class EventsConcurrencySourceAndStreamType {
     // Scopes concurrency to a specific event source type and event stream type, in addition to
@@ -30,7 +30,7 @@ class EventsConcurrencySourceAndStreamType {
             .concurrencyScope(concurrencyScope)
             .build();
 
-        return EventLogJavaBridge.append(store.getEventLog(), accountId, new ConcurrencyAccountSettingsUpdated(settings), options);
+        return EventLogJavaBridge.append(store.getEventLog(), accountId, new AccountSettingsUpdated(settings), options);
     }
 }
 ```

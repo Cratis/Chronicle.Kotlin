@@ -13,15 +13,15 @@ class EvtSeedingUserSeeding implements ICanSeedEvents {
     public void seed(IEventSeedingBuilder builder) {
         EventSeedingBuilderJavaBridge.forEventType(
             builder,
-            EvtSeedingUserRegistered.class,
+            UserRegistered.class,
             "user-123",
-            List.of(new EvtSeedingUserRegistered("john@example.com", "John")));
+            List.of(new UserRegistered("john@example.com", "John")));
 
         builder.forEventSource(
             "user-456",
             List.of(
-                new EvtSeedingUserRegistered("jane@example.com", "Jane"),
-                new EvtSeedingEmailVerified("jane@example.com")));
+                new UserRegistered("jane@example.com", "Jane"),
+                new EmailVerified("jane@example.com")));
     }
 }
 ```

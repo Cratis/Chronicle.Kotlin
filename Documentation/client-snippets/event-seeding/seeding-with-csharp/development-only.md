@@ -11,9 +11,9 @@ class EvtSeedingDevelopmentSeeding : ICanSeedEvents {
         if (System.getenv("APP_ENVIRONMENT") != "Development") return
 
         builder.forEventType(
-            EvtSeedingUserRegistered::class,
+            UserRegistered::class,
             "dev-user-1",
-            listOf(EvtSeedingUserRegistered("dev@example.com", "Dev User"))
+            listOf(UserRegistered("dev@example.com", "Dev User"))
         )
     }
 }

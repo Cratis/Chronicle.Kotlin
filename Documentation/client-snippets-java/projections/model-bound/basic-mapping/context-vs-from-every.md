@@ -6,19 +6,19 @@ import io.cratis.chronicle.projections.SetFromContext;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record OrderPlacedForLifecycle(String customerName) {}
+record OrderPlaced(String customerName) {}
 
 @EventType
-record OrderShippedForLifecycle(String trackingNumber) {}
+record OrderShipped(String trackingNumber) {}
 
 @ReadModel
-@FromEvent(eventType = OrderPlacedForLifecycle.class)
-@FromEvent(eventType = OrderShippedForLifecycle.class)
+@FromEvent(eventType = OrderPlaced.class)
+@FromEvent(eventType = OrderShipped.class)
 class OrderLifecycle {
-    @SetFromContext(eventType = OrderPlacedForLifecycle.class, contextProperty = "occurred")
+    @SetFromContext(eventType = OrderPlaced.class, contextProperty = "occurred")
     public String placedAt = "";
 
-    @SetFromContext(eventType = OrderShippedForLifecycle.class, contextProperty = "occurred")
+    @SetFromContext(eventType = OrderShipped.class, contextProperty = "occurred")
     public String shippedAt;
 
     @FromEvery(contextProperty = "occurred")

@@ -8,7 +8,7 @@ data class ModelingEventsCustomerAddress(val street: String, val city: String)
 
 // One event trying to be everything — consumers must guess what changed
 @EventType
-data class ModelingEventsCustomerUpdated(
+data class CustomerUpdated(
     val name: ModelingEventsCustomerName?,
     val address: ModelingEventsCustomerAddress?,
     val email: ModelingEventsEmail?,
@@ -17,11 +17,11 @@ data class ModelingEventsCustomerUpdated(
 
 // Distinct facts — each consumer subscribes to exactly what it cares about
 @EventType
-data class ModelingEventsCustomerRenamed(val name: ModelingEventsCustomerName)
+data class CustomerRenamed(val name: ModelingEventsCustomerName)
 
 @EventType
-data class ModelingEventsCustomerAddressChanged(val address: ModelingEventsCustomerAddress)
+data class CustomerAddressChanged(val address: ModelingEventsCustomerAddress)
 
 @EventType
-data class ModelingEventsCustomerDeactivated(val reason: ModelingEventsDeactivationReason)
+data class CustomerDeactivated(val reason: ModelingEventsDeactivationReason)
 ```

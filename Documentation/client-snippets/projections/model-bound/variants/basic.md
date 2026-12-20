@@ -8,10 +8,10 @@ import io.cratis.chronicle.projections.VariantOf
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbVariantIssueCreated(val title: String)
+data class IssueCreated(val title: String)
 
 @EventType
-data class MbVariantPullRequestCreated(val pullRequestUrl: String)
+data class PullRequestCreated(val pullRequestUrl: String)
 
 /**
  * Anchors the logical identity shared by every variant. It does not need to be a read model
@@ -21,25 +21,25 @@ class MbVariantWorkItem
 
 @ReadModel
 @VariantOf(MbVariantWorkItem::class, key = "id")
-@EntersOn(MbVariantIssueCreated::class)
-@FromEvent(MbVariantIssueCreated::class)
+@EntersOn(IssueCreated::class)
+@FromEvent(IssueCreated::class)
 data class MbVariantBacklogItem(
     @FromEventSourceId
     val id: String = "",
 
-    @SetFrom("title", MbVariantIssueCreated::class)
+    @SetFrom("title", IssueCreated::class)
     val title: String = ""
 )
 
 @ReadModel
 @VariantOf(MbVariantWorkItem::class, key = "id")
-@EntersOn(MbVariantPullRequestCreated::class)
-@FromEvent(MbVariantPullRequestCreated::class)
+@EntersOn(PullRequestCreated::class)
+@FromEvent(PullRequestCreated::class)
 data class MbVariantPullRequestItem(
     @FromEventSourceId
     val id: String = "",
 
-    @SetFrom("pullRequestUrl", MbVariantPullRequestCreated::class)
+    @SetFrom("pullRequestUrl", PullRequestCreated::class)
     val pullRequestUrl: String = ""
 )
 ```

@@ -18,7 +18,7 @@ class TestSliceAppendSpec {
     }
 
     @EventType
-    record TestSliceBookAdded(String title, @Unique(id = "TestSliceUniqueIsbn") String isbn) {}
+    record BookAdded(String title, @Unique(id = "TestSliceUniqueIsbn") String isbn) {}
 
     @Test
     void addingABookSucceeds() {
@@ -26,7 +26,7 @@ class TestSliceAppendSpec {
         var eventLog = new BlockingEventSequence(scenario.getEventLog());
 
         var result = eventLog.append(TestSliceBookId.newId(),
-            new TestSliceBookAdded("The Pragmatic Programmer", "978-0135957059"));
+            new BookAdded("The Pragmatic Programmer", "978-0135957059"));
 
         assertTrue(result.isSuccess());
     }

@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 @EventType
-data class TestingSeqValidatorAuthorRegistered(val name: String)
+data class AuthorRegistered(val name: String)
 
 class ValidatorTests {
 
@@ -15,9 +15,9 @@ class ValidatorTests {
     fun `the event at a known position carries the expected content`() = runBlocking {
         val scenario = EventScenario()
 
-        scenario.eventLog.append("author-1", TestingSeqValidatorAuthorRegistered("Jane Smith"))
+        scenario.eventLog.append("author-1", AuthorRegistered("Jane Smith"))
 
-        val author = chronicleGson.fromJson(scenario.eventLog.events[0].content, TestingSeqValidatorAuthorRegistered::class.java)
+        val author = chronicleGson.fromJson(scenario.eventLog.events[0].content, AuthorRegistered::class.java)
         assertEquals("Jane Smith", author.name)
     }
 }

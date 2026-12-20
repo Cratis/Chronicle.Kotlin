@@ -7,23 +7,23 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbChildrenRemovedFeatureActivated(val featureId: String, val name: String)
+data class FeatureActivated(val featureId: String, val name: String)
 
 @EventType
-data class MbChildrenRemovedFeatureDeactivated(val featureId: String)
+data class FeatureDeactivated(val featureId: String)
 
 @ReadModel
-@FromEvent(MbChildrenRemovedFeatureActivated::class)
+@FromEvent(FeatureActivated::class)
 data class MbChildrenRemovedSubscription(
-    @ChildrenFrom(MbChildrenRemovedFeatureActivated::class, key = "featureId", identifiedBy = "featureId")
-    @RemovedWithJoin(MbChildrenRemovedFeatureDeactivated::class, key = "featureId")
+    @ChildrenFrom(FeatureActivated::class, key = "featureId", identifiedBy = "featureId")
+    @RemovedWithJoin(FeatureDeactivated::class, key = "featureId")
     val features: List<MbChildrenRemovedFeature> = emptyList()
 )
 
 data class MbChildrenRemovedFeature(
     val featureId: String = "",
 
-    @SetFrom("name", MbChildrenRemovedFeatureActivated::class)
+    @SetFrom("name", FeatureActivated::class)
     val name: String = ""
 )
 ```

@@ -5,14 +5,14 @@ import io.cratis.chronicle.constraints.IConstraintBuilder;
 import io.cratis.chronicle.events.EventType;
 
 @EventType
-class ConstraintsUniqueEventTypeProjectInitialized {
+class ProjectInitialized {
 }
 
 @Constraint
 class ConstraintsUniqueEventTypeProjectInitialization implements IConstraint {
     @Override
     public void define(IConstraintBuilder builder) {
-        builder.uniqueFor(ConstraintsUniqueEventTypeProjectInitialized.class, "");
+        builder.uniqueFor(ProjectInitialized.class, "");
     }
 }
 ```

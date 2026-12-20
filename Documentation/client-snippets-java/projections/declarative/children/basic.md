@@ -6,13 +6,13 @@ import io.cratis.chronicle.projections.IProjectionFor;
 import java.util.List;
 
 @EventType
-record GroupCreatedForChildren(String name, String description) {}
+record GroupCreated(String name, String description) {}
 
 @EventType
-record UserAddedToGroupForChildren(String userId, String role) {}
+record UserAddedToGroup(String userId, String role) {}
 
 @EventType
-record UserRoleChangedForChildren(String userId, String role) {}
+record UserRoleChanged(String userId, String role) {}
 
 record GroupForChildren(String name, String description, List<GroupMemberForChildren> members) {}
 
@@ -22,14 +22,14 @@ class GroupProjectionForChildren implements IProjectionFor<GroupForChildren> {
     @Override
     public void define(IProjectionBuilderFor<GroupForChildren> builder) {
         builder
-            .from(GroupCreatedForChildren.class)
+            .from(GroupCreated.class)
             .children("members", GroupMemberForChildren.class, children -> {
                 children
                     .identifiedBy("userId")
-                    .from(UserAddedToGroupForChildren.class, fb -> {
+                    .from(UserAddedToGroup.class, fb -> {
                         fb.usingKey("userId");
                     })
-                    .from(UserRoleChangedForChildren.class, fb -> {
+                    .from(UserRoleChanged.class, fb -> {
                         fb.usingKey("userId");
                     });
             });

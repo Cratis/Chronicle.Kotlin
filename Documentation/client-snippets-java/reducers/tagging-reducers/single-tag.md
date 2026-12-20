@@ -6,7 +6,7 @@ import io.cratis.chronicle.observation.Tag;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record TaggingReducersOrderPlaced(double totalAmount) {}
+record OrderPlaced(double totalAmount) {}
 
 @ReadModel
 record TaggingReducersOrderAnalytics(int orderCount, double totalAmount) {
@@ -18,7 +18,7 @@ record TaggingReducersOrderAnalytics(int orderCount, double totalAmount) {
 @Reducer
 @Tag("Analytics")
 class TaggingReducersOrderAnalyticsReducer {
-    TaggingReducersOrderAnalytics placed(TaggingReducersOrderPlaced event, TaggingReducersOrderAnalytics current, EventContext context) {
+    TaggingReducersOrderAnalytics placed(OrderPlaced event, TaggingReducersOrderAnalytics current, EventContext context) {
         int count = current == null ? 0 : current.orderCount();
         double total = current == null ? 0.0 : current.totalAmount();
         return new TaggingReducersOrderAnalytics(count + 1, total + event.totalAmount());

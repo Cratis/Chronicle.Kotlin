@@ -10,14 +10,14 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 @EventType
-data class AppendCollectionItemRenamed(val name: String)
+data class ItemRenamed(val name: String)
 
 class WhenCollectingABatchAppend {
     @Test
     fun `collects both events in append order`() = runBlocking {
         val eventLog = EventScenario().eventLog
-        val registered = AppendCollectionItemRegistered("Widget")
-        val renamed = AppendCollectionItemRenamed("New name")
+        val registered = ItemRegistered("Widget")
+        val renamed = ItemRenamed("New name")
         withTimeout(5_000) {
             val nextAppend = async(start = CoroutineStart.UNDISPATCHED) { eventLog.appendOperations.first() }
             eventLog.appendMany("item-1", listOf(registered, renamed))

@@ -6,13 +6,13 @@ import io.cratis.chronicle.projections.IProjectionFor;
 import java.time.Instant;
 
 @EventType
-record ProductListedWithNestedPromotion(String name, double basePrice) {}
+record ProductListed(String name, double basePrice) {}
 
 @EventType
-record PromotionAppliedWithNestedPromotion(String label, int discountPercent, Instant validUntil) {}
+record PromotionApplied(String label, int discountPercent, Instant validUntil) {}
 
 @EventType
-record PromotionRemovedWithNestedPromotion() {}
+record PromotionRemoved() {}
 
 record ProductWithNestedPromotion(String name, double basePrice, PromotionForNestedProduct promotion) {}
 
@@ -22,11 +22,11 @@ class ProductProjectionWithNestedPromotion implements IProjectionFor<ProductWith
     @Override
     public void define(IProjectionBuilderFor<ProductWithNestedPromotion> builder) {
         builder
-            .from(ProductListedWithNestedPromotion.class)
+            .from(ProductListed.class)
             .nested("promotion", PromotionForNestedProduct.class, promotion -> {
                 promotion
-                    .from(PromotionAppliedWithNestedPromotion.class)
-                    .clearWith(PromotionRemovedWithNestedPromotion.class);
+                    .from(PromotionApplied.class)
+                    .clearWith(PromotionRemoved.class);
             });
     }
 }

@@ -4,20 +4,20 @@ import io.cratis.chronicle.projections.FromEvent
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class ConventionPartialUserRegistered(
+data class UserRegistered(
     val email: String
 )
 
 @EventType
-data class ConventionPartialUserCompleted(
+data class UserCompleted(
     val firstName: String,
     val lastName: String,
     val phone: String
 )
 
 @ReadModel
-@FromEvent(ConventionPartialUserRegistered::class)
-@FromEvent(ConventionPartialUserCompleted::class)
+@FromEvent(UserRegistered::class)
+@FromEvent(UserCompleted::class)
 data class ConventionPartialUser(
     val email: String = "",
     val firstName: String = "",

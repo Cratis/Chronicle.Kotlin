@@ -5,14 +5,14 @@ import io.cratis.chronicle.projections.FromEvery;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record InventoryProductRegisteredForEvery(String productName) {}
+record InventoryProductRegistered(String productName) {}
 
 @EventType
-record InventoryItemsAdjustedForEvery(int quantity) {}
+record InventoryItemsAdjusted(int quantity) {}
 
 @ReadModel
-@FromEvent(eventType = InventoryProductRegisteredForEvery.class)
-@FromEvent(eventType = InventoryItemsAdjustedForEvery.class)
+@FromEvent(eventType = InventoryProductRegistered.class)
+@FromEvent(eventType = InventoryItemsAdjusted.class)
 class InventoryStatusFromEvery {
     public String productName = "";
 

@@ -7,7 +7,7 @@ class Main {
         var client = BlockingChronicleClient.connect(ChronicleOptions.development());
         var eventStore = client.getEventStore("ChronicleConsole");
 
-        eventStore.getEventLog().append("some-event-source", new TestEvent("Hello world!"));
+        eventStore.getEventLog().append("some-event-source", new MessageRecorded("Hello world!"));
     }
 }
 ```
