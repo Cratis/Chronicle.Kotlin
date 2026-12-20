@@ -28,9 +28,20 @@ fun isNonStable(version: String): Boolean {
     return unstableKeyword || !regex.matches(version)
 }
 
+// A new major release changes an API the client is written against (classgraph 6 and the Chronicle contracts 20 each
+// did), so it is adopted by hand with the code changes it needs, never by the weekly update.
+fun majorOf(version: String): Int? = version.trimStart('v').substringBefore('.').toIntOrNull()
+
+fun isNewMajor(candidate: String, current: String): Boolean {
+    val candidateMajor = majorOf(candidate)
+    val currentMajor = majorOf(current)
+    return candidateMajor != null && currentMajor != null && candidateMajor > currentMajor
+}
+
 allprojects {
     tasks.withType<com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask>().configureEach {
         rejectVersionIf {
+            if (isNewMajor(candidate.version, currentVersion)) return@rejectVersionIf true
             // Compile against the lowest supported coroutines runtime: Spring Boot 4.1.x manages
             // 1.10.2. Updating these library declarations to 1.11+ breaks Boot applications.
             val pinnedCoroutines = candidate.group == "org.jetbrains.kotlinx" &&
