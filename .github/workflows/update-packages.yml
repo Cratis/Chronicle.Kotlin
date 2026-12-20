@@ -8,5 +8,8 @@ on:
 jobs:
   update:
     uses: Cratis/Workflows/.github/workflows/update-packages.yml@main
+    with:
+      # Some tests need a Chronicle kernel, which this job does not start; the update pull request runs the build workflow that does.
+      gradle-build-arguments: -x test
     secrets:
       PAT_WORKFLOWS: ${{ secrets.PAT_WORKFLOWS }}
