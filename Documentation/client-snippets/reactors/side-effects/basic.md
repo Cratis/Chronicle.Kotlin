@@ -12,6 +12,9 @@ data class StockCheckRequested(val isbn: String)
 @EventType
 data class StockDecreased(val isbn: String, val quantity: Int)
 
+@EventType
+data class StockLevelChecked(val isbn: String, val available: Int)
+
 @Reactor
 class WarehouseReactor {
     // Return the event directly - it is appended to the event log using the EventSourceId from
@@ -20,9 +23,9 @@ class WarehouseReactor {
         StockDecreased(event.isbn, 1)
 
     // A handler may suspend before returning its side-effect event.
-    suspend fun stockCheckRequested(event: StockCheckRequested, context: EventContext): StockDecreased {
+    suspend fun stockCheckRequested(event: StockCheckRequested, context: EventContext): StockLevelChecked {
         val available = fetchCurrentStock(event.isbn)
-        return StockDecreased(event.isbn, available)
+        return StockLevelChecked(event.isbn, available)
     }
 
     private suspend fun fetchCurrentStock(isbn: String): Int = 0

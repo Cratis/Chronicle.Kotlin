@@ -176,6 +176,26 @@ class AppendOutcomeObserverTests {
     }
 
     @Test
+    fun `an interrupted observer keeps the interrupt flag, does not fail the committed append and later observers run`() =
+        runBlocking {
+            val stub = mockk<EventSequencesGrpcKt.EventSequencesCoroutineStub>()
+            coEvery { stub.append(any(), any()) } returns appended(14)
+            val interrupted = IAppendOutcomeObserver { _, _ -> throw InterruptedException("observer interrupted") }
+            val later = RecordingObserver()
+
+            val result = try {
+                sequence(stub, interrupted, later).append("seat-1", SeatReserved("1A"))
+            } finally {
+                assertTrue(Thread.interrupted(), "the observer's interrupt must be restored on the appender thread")
+            }
+
+            assertTrue(result.isSuccess)
+            assertEquals(14L, result.sequenceNumberValue)
+            assertEquals(1, later.calls.size)
+            coVerify(exactly = 1) { stub.append(any(), any()) }
+        }
+
+    @Test
     fun `an observer assertion failure is isolated and logged without payload`() = runBlocking {
         val stub = mockk<EventSequencesGrpcKt.EventSequencesCoroutineStub>()
         coEvery { stub.append(any(), any()) } returns appended(73)
