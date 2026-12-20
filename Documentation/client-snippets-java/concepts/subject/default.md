@@ -4,7 +4,7 @@ import io.cratis.chronicle.events.EventType;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record SubjectAuthorRegistered(String name) {}
+record AuthorRegistered(String name) {}
 
 class SubjectAuthorService {
     private final IEventStore eventStore;
@@ -15,11 +15,11 @@ class SubjectAuthorService {
 
     void register(String authorId, String name) {
         // Subject defaults to authorId, so encryption keys for any PII on
-        // SubjectAuthorRegistered are keyed by authorId.
+        // AuthorRegistered are keyed by authorId.
         EventLogJavaBridge.append(
             eventStore.getEventLog(),
             authorId,
-            new SubjectAuthorRegistered(name),
+            new AuthorRegistered(name),
             null);
     }
 }

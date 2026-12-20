@@ -5,12 +5,12 @@ import io.cratis.chronicle.projections.FromEvent
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class ArchitectureModelBoundItemAdded(val category: String)
+data class ItemAdded(val category: String)
 
 @ReadModel
-@FromEvent(ArchitectureModelBoundItemAdded::class, key = "category")
+@FromEvent(ItemAdded::class, key = "category")
 data class ArchitectureModelBoundSummary(
-    @Count(ArchitectureModelBoundItemAdded::class)
+    @Count(ItemAdded::class)
     val count: Int = 0
 )
 ```

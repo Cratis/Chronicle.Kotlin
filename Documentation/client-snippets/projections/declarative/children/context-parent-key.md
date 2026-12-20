@@ -4,10 +4,10 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class GroupCreatedWithContextParentKey(val name: String)
+data class GroupCreated(val name: String)
 
 @EventType
-data class UserAddedWithContextParentKey(val userId: String, val role: String)
+data class UserAdded(val userId: String, val role: String)
 
 data class GroupMemberWithContextParentKey(val userId: String, val role: String)
 data class GroupWithContextParentKey(val name: String, val members: List<GroupMemberWithContextParentKey>)
@@ -15,11 +15,11 @@ data class GroupWithContextParentKey(val name: String, val members: List<GroupMe
 class GroupWithContextParentKeyProjection : IProjectionFor<GroupWithContextParentKey> {
     override fun define(builder: IProjectionBuilderFor<GroupWithContextParentKey>) {
         builder
-            .from(GroupCreatedWithContextParentKey::class)
+            .from(GroupCreated::class)
             .children(GroupWithContextParentKey::members, GroupMemberWithContextParentKey::class) { children ->
                 children.identifiedBy("userId")
                     // The parent key defaults to the event source ID from the context.
-                    .from(UserAddedWithContextParentKey::class) { it.usingKey("userId") }
+                    .from(UserAdded::class) { it.usingKey("userId") }
             }
     }
 }

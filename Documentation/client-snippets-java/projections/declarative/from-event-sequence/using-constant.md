@@ -13,7 +13,7 @@ class DecFromEventSequenceEventSequences {
 class DecFromEventSequenceOrderProjectionWithConstant implements IProjectionFor<DecFromEventSequenceOrder> {
     @Override
     public void define(IProjectionBuilderFor<DecFromEventSequenceOrder> builder) {
-        builder.from(DecFromEventSequenceOrderCreated.class);
+        builder.from(OrderCreated.class);
     }
 }
 ```

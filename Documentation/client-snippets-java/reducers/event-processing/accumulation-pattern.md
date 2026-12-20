@@ -4,7 +4,7 @@ import io.cratis.chronicle.observation.Reducer;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record EventProcessingMetricRecorded(double value) {}
+record MetricRecorded(double value) {}
 
 @ReadModel
 record EventProcessingStatistics(double sum, int count, double average) {
@@ -15,7 +15,7 @@ record EventProcessingStatistics(double sum, int count, double average) {
 
 @Reducer
 class EventProcessingStatisticsReducer {
-    EventProcessingStatistics recorded(EventProcessingMetricRecorded event, EventProcessingStatistics current) {
+    EventProcessingStatistics recorded(MetricRecorded event, EventProcessingStatistics current) {
         double sum = (current == null ? 0.0 : current.sum()) + event.value();
         int count = (current == null ? 0 : current.count()) + 1;
         return new EventProcessingStatistics(sum, count, sum / count);

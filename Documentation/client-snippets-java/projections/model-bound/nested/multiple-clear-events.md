@@ -4,16 +4,16 @@ import io.cratis.chronicle.projections.ClearWith;
 import io.cratis.chronicle.projections.FromEvent;
 
 @EventType
-record CommandSetForNestedMultipleClear(String name, String schema) {}
+record CommandSet(String name, String schema) {}
 
 @EventType
-record CommandClearedForNestedMultipleClear() {}
+record CommandCleared() {}
 
 @EventType
-record SliceArchivedForNestedMultipleClear() {}
+record SliceArchived() {}
 
-@FromEvent(eventType = CommandSetForNestedMultipleClear.class)
-@ClearWith(eventType = CommandClearedForNestedMultipleClear.class)
-@ClearWith(eventType = SliceArchivedForNestedMultipleClear.class)
+@FromEvent(eventType = CommandSet.class)
+@ClearWith(eventType = CommandCleared.class)
+@ClearWith(eventType = SliceArchived.class)
 record CommandItemNestedMultipleClear(String name, String schema) {}
 ```

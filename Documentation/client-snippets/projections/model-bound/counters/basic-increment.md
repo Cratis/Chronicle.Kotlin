@@ -5,12 +5,12 @@ import io.cratis.chronicle.projections.Increment
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-class MbCountersUserLoggedIn
+class UserLoggedIn
 
 @ReadModel
-@FromEvent(MbCountersUserLoggedIn::class)
+@FromEvent(UserLoggedIn::class)
 data class MbCountersUserStatistics(
-    @Increment(MbCountersUserLoggedIn::class)
+    @Increment(UserLoggedIn::class)
     val loginCount: Int = 0
 )
 ```

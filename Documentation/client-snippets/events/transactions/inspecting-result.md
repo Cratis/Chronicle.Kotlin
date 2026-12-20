@@ -3,7 +3,7 @@ import io.cratis.chronicle.IEventStore
 import io.cratis.chronicle.events.EventType
 
 @EventType
-data class InspectingResultOrderPlaced(val orderId: String = "", val totalAmount: Double = 0.0)
+data class OrderPlaced(val orderId: String = "", val totalAmount: Double = 0.0)
 
 /**
  * Commits a unit of work and inspects the outcome — violations, errors, and the last committed
@@ -11,7 +11,7 @@ data class InspectingResultOrderPlaced(val orderId: String = "", val totalAmount
  */
 suspend fun commitAndInspect(store: IEventStore, orderId: String) {
     val unitOfWork = store.unitOfWorkManager.begin()
-    store.eventLog.transactional.append(orderId, InspectingResultOrderPlaced(orderId, 42.0))
+    store.eventLog.transactional.append(orderId, OrderPlaced(orderId, 42.0))
     unitOfWork.commit()
 
     if (unitOfWork.isSuccess) {

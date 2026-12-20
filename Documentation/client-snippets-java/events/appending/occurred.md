@@ -10,7 +10,7 @@ import io.cratis.chronicle.java.AppendOptionsBuilder;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record OccurredOrderPlaced(String customerId, double total) {}
+record OrderPlaced(String customerId, double total) {}
 
 class EventsAppendingOccurred {
     // Appends an event with an explicit occurred timestamp, bypassing the kernel's default of
@@ -20,7 +20,7 @@ class EventsAppendingOccurred {
             .occurred(Instant.parse("2024-01-15T10:30:00Z"))
             .build();
 
-        return EventLogJavaBridge.append(store.getEventLog(), eventSourceId, new OccurredOrderPlaced(customerId, total), options);
+        return EventLogJavaBridge.append(store.getEventLog(), eventSourceId, new OrderPlaced(customerId, total), options);
     }
 }
 ```

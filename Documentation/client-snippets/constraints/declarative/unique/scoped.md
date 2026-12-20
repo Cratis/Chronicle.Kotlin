@@ -6,7 +6,7 @@ import io.cratis.chronicle.constraints.IConstraintBuilder
 import io.cratis.chronicle.events.EventType
 
 @EventType
-data class ConstraintsUniqueScopedUserRegistered(val userId: String = "", val email: String = "")
+data class UserRegistered(val userId: String = "", val email: String = "")
 
 /**
  * Scopes uniqueness checking to be per event source type rather than globally across the whole
@@ -21,7 +21,7 @@ class ConstraintsUniqueScopedEmail : IConstraint {
             .perEventSourceType()
             .unique { unique ->
                 unique
-                    .on(ConstraintsUniqueScopedUserRegistered::class, ConstraintsUniqueScopedUserRegistered::email)
+                    .on(UserRegistered::class, UserRegistered::email)
                     .ignoreCasing()
                     .withMessage("Email must be unique per event source type.")
             }

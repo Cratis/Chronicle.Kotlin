@@ -5,13 +5,13 @@ import io.cratis.chronicle.projections.IProjectionFor;
 import io.cratis.chronicle.projections.Projection;
 
 @EventType
-record DecFromEventSequencePackageCreated(String packageId) {}
+record PackageCreated(String packageId) {}
 
 @EventType
-record DecFromEventSequencePackageShipped(String packageId, String shippedAt) {}
+record PackageShipped(String packageId, String shippedAt) {}
 
 @EventType
-record DecFromEventSequencePackageDelivered(String packageId, String deliveredAt) {}
+record PackageDelivered(String packageId, String deliveredAt) {}
 
 class DecFromEventSequenceShipping {
     public String packageId = "";
@@ -24,9 +24,9 @@ class DecFromEventSequenceShipping {
 class DecFromEventSequenceMultiOrderProjection implements IProjectionFor<DecFromEventSequenceOrder> {
     @Override
     public void define(IProjectionBuilderFor<DecFromEventSequenceOrder> builder) {
-        builder.from(DecFromEventSequenceOrderCreated.class);
-        builder.from(DecFromEventSequenceOrderUpdated.class);
-        builder.from(DecFromEventSequenceOrderShipped.class);
+        builder.from(OrderCreated.class);
+        builder.from(OrderUpdated.class);
+        builder.from(OrderShipped.class);
     }
 }
 
@@ -35,9 +35,9 @@ class DecFromEventSequenceMultiOrderProjection implements IProjectionFor<DecFrom
 class DecFromEventSequenceShippingProjection implements IProjectionFor<DecFromEventSequenceShipping> {
     @Override
     public void define(IProjectionBuilderFor<DecFromEventSequenceShipping> builder) {
-        builder.from(DecFromEventSequencePackageCreated.class);
-        builder.from(DecFromEventSequencePackageShipped.class);
-        builder.from(DecFromEventSequencePackageDelivered.class);
+        builder.from(PackageCreated.class);
+        builder.from(PackageShipped.class);
+        builder.from(PackageDelivered.class);
     }
 }
 ```

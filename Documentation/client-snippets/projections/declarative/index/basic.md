@@ -5,7 +5,7 @@ import io.cratis.chronicle.projections.IProjectionFor
 import java.time.OffsetDateTime
 
 @EventType
-data class DecIndexUserRegistered(val name: String, val email: String, val registeredAt: OffsetDateTime)
+data class UserRegistered(val name: String, val email: String, val registeredAt: OffsetDateTime)
 
 data class DecIndexUserProfile(
     val name: String = "",
@@ -15,7 +15,7 @@ data class DecIndexUserProfile(
 
 class DecIndexUserProfileProjection : IProjectionFor<DecIndexUserProfile> {
     override fun define(builder: IProjectionBuilderFor<DecIndexUserProfile>) {
-        builder.from(DecIndexUserRegistered::class)
+        builder.from(UserRegistered::class)
     }
 }
 ```

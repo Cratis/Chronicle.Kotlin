@@ -5,14 +5,14 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class ExplicitConventionUserRegistered(
+data class UserRegistered(
     val name: String,
     val email: String,
     val registeredAt: String
 )
 
 @ReadModel
-@FromEvent(ExplicitConventionUserRegistered::class)
+@FromEvent(UserRegistered::class)
 data class ExplicitConventionUser(
     @SetFrom("name")
     val name: String = "",

@@ -7,23 +7,23 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbChildrenRemovalPropertyLineItemAdded(val itemId: String, val description: String)
+data class LineItemAdded(val itemId: String, val description: String)
 
 @EventType
-data class MbChildrenRemovalPropertyLineItemRemoved(val itemId: String)
+data class LineItemRemoved(val itemId: String)
 
 @ReadModel
-@FromEvent(MbChildrenRemovalPropertyLineItemAdded::class)
+@FromEvent(LineItemAdded::class)
 data class MbChildrenRemovalPropertyOrder(
-    @ChildrenFrom(MbChildrenRemovalPropertyLineItemAdded::class, key = "itemId", identifiedBy = "itemId")
-    @RemovedWith(MbChildrenRemovalPropertyLineItemRemoved::class, key = "itemId")
+    @ChildrenFrom(LineItemAdded::class, key = "itemId", identifiedBy = "itemId")
+    @RemovedWith(LineItemRemoved::class, key = "itemId")
     val lines: List<MbChildrenRemovalPropertyOrderLine> = emptyList()
 )
 
 data class MbChildrenRemovalPropertyOrderLine(
     val itemId: String = "",
 
-    @SetFrom("description", MbChildrenRemovalPropertyLineItemAdded::class)
+    @SetFrom("description", LineItemAdded::class)
     val description: String = ""
 )
 ```

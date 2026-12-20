@@ -2,11 +2,11 @@
 import io.cratis.chronicle.events.EventType
 
 @EventType
-data class SliceCreatedForNestedEvents(val name: String)
+data class SliceCreated(val name: String)
 
 @EventType
-data class CommandSetForNestedEvents(val name: String, val schema: String)
+data class CommandSet(val name: String, val schema: String)
 
 @EventType
-data class CommandClearedForNestedEvents(val placeholder: Boolean = true)
+data class CommandCleared(val placeholder: Boolean = true)
 ```

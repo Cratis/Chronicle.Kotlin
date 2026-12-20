@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 @EventType
-record EventProcessingReuseItemAdded(UUID itemId, String name) {}
+record ItemAdded(UUID itemId, String name) {}
 
 record EventProcessingItem(UUID itemId, String name) {}
 
@@ -21,7 +21,7 @@ record EventProcessingItemList(List<EventProcessingItem> items) {
 
 @Reducer
 class EventProcessingItemListReducer {
-    EventProcessingItemList itemAdded(EventProcessingReuseItemAdded event, EventProcessingItemList current) {
+    EventProcessingItemList itemAdded(ItemAdded event, EventProcessingItemList current) {
         // Copy rather than mutate current.items() directly - a held snapshot may still reference it
         List<EventProcessingItem> items = new ArrayList<>(current == null ? List.of() : current.items());
         items.add(new EventProcessingItem(event.itemId(), event.name()));

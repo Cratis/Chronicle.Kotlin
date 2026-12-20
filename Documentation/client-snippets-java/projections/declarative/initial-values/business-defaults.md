@@ -9,7 +9,7 @@ enum InitialValuesOrderStatus {
 }
 
 @EventType
-record InitialValuesOrderSubmitted(String customerName, double totalAmount) {}
+record OrderSubmitted(String customerName, double totalAmount) {}
 
 class InitialValuesOrderSummary {
     public String customerName = "";
@@ -21,7 +21,7 @@ class InitialValuesOrderSummary {
 class InitialValuesOrderSummaryProjection implements IProjectionFor<InitialValuesOrderSummary> {
     @Override
     public void define(IProjectionBuilderFor<InitialValuesOrderSummary> builder) {
-        builder.from(InitialValuesOrderSubmitted.class);
+        builder.from(OrderSubmitted.class);
     }
 }
 ```

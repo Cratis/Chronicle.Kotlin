@@ -3,18 +3,22 @@ import io.cratis.chronicle.IEventStore;
 import io.cratis.chronicle.java.ConstraintsServiceJavaBridge;
 import io.cratis.chronicle.java.EventTypesServiceJavaBridge;
 import io.cratis.chronicle.java.ReactorsServiceJavaBridge;
-import kotlinx.coroutines.Job;
 
 class AppendCollectionViolationContext {
-    // The fixture waits for reactor readiness and cancels the job at teardown.
-    static Job register(IEventStore store) {
+    static void verify(IEventStore store) throws Exception {
         EventTypesServiceJavaBridge.register(store.getEventTypes(),
-            AppendCollectionUniqueValueReactor.AppendCollectionUniqueValueRecorded.class,
-            AppendCollectionUniqueValueReactor.AppendCollectionUniqueValueFollowUp.class);
+            AppendCollectionUniqueValueReactor.ValueSubmitted.class,
+            AppendCollectionUniqueValueReactor.ValueClaimed.class);
         ConstraintsServiceJavaBridge.register(store.getConstraints(),
             new AppendCollectionUniqueValueReactor.UniqueValueFollowUpConstraint());
-        return ReactorsServiceJavaBridge.register(store.getReactors(),
+        var job = ReactorsServiceJavaBridge.register(store.getReactors(),
             new AppendCollectionUniqueValueReactor(store.getEventLog()));
+        try {
+            AppendCollectionShipmentContext.awaitActive(store, "AppendCollectionUniqueValueReactor");
+            AppendCollectionViolationSpec.assertFollowUpViolation(store.getEventLog());
+        } finally {
+            job.cancel(null);
+        }
     }
 }
 ```

@@ -4,19 +4,19 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class SliceCreatedWithMultipleNested(val name: String)
+data class SliceCreated(val name: String)
 
 @EventType
-data class CommandSetWithMultipleNested(val name: String, val schema: String)
+data class CommandSet(val name: String, val schema: String)
 
 @EventType
-data class CommandClearedWithMultipleNested(val placeholder: Boolean = true)
+data class CommandCleared(val placeholder: Boolean = true)
 
 @EventType
-data class ValidationConfiguredWithMultipleNested(val ruleName: String)
+data class ValidationConfigured(val ruleName: String)
 
 @EventType
-data class ValidationRemovedWithMultipleNested(val placeholder: Boolean = true)
+data class ValidationRemoved(val placeholder: Boolean = true)
 
 data class SliceWithMultipleNested(
     val name: String = "",
@@ -36,16 +36,16 @@ data class ValidationConfigWithMultipleNested(
 class SliceProjectionWithMultipleNested : IProjectionFor<SliceWithMultipleNested> {
     override fun define(builder: IProjectionBuilderFor<SliceWithMultipleNested>) {
         builder
-            .from(SliceCreatedWithMultipleNested::class)
+            .from(SliceCreated::class)
             .nested(SliceWithMultipleNested::command, CommandItemWithMultipleNested::class) { nested ->
                 nested
-                    .from(CommandSetWithMultipleNested::class)
-                    .clearWith(CommandClearedWithMultipleNested::class)
+                    .from(CommandSet::class)
+                    .clearWith(CommandCleared::class)
             }
             .nested(SliceWithMultipleNested::validation, ValidationConfigWithMultipleNested::class) { nested ->
                 nested
-                    .from(ValidationConfiguredWithMultipleNested::class)
-                    .clearWith(ValidationRemovedWithMultipleNested::class)
+                    .from(ValidationConfigured::class)
+                    .clearWith(ValidationRemoved::class)
             }
     }
 }

@@ -13,11 +13,11 @@ record PassiveReducersSwitchableReadModel(int value) {
 // Was active, now passive
 @Reducer(isActive = false)
 class PassiveReducersSwitchableReducer {
-    public PassiveReducersSwitchableReadModel on(PassiveReducersValueRecorded event) {
+    public PassiveReducersSwitchableReadModel on(ValueRecorded event) {
         return new PassiveReducersSwitchableReadModel(event.value());
     }
 }
 
 @EventType
-record PassiveReducersValueRecorded(int value) {}
+record ValueRecorded(int value) {}
 ```

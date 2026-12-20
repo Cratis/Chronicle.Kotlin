@@ -8,13 +8,13 @@ import io.cratis.chronicle.readModels.Passive;
 import java.time.Instant;
 
 @EventType
-record DecNotRewindableOrderReceived(String orderId) {}
+record OrderReceived(String orderId) {}
 
 @EventType
-record DecNotRewindableOrderProcessing(String orderId) {}
+record OrderProcessingStarted(String orderId) {}
 
 @EventType
-record DecNotRewindableOrderCompleted(String orderId) {}
+record OrderCompleted(String orderId) {}
 
 @Passive
 record DecNotRewindableOrderStatus(String status, Instant lastUpdatedAt) {}
@@ -28,9 +28,9 @@ class DecNotRewindableRealTimeOrderStatusProjection implements IProjectionFor<De
             .fromEvery(every -> {
                 every.set("lastUpdatedAt").toEventContextProperty("occurred");
             })
-            .from(DecNotRewindableOrderReceived.class, received -> received.set("status").toValue("RECEIVED"))
-            .from(DecNotRewindableOrderProcessing.class, processing -> processing.set("status").toValue("PROCESSING"))
-            .from(DecNotRewindableOrderCompleted.class, completed -> completed.set("status").toValue("COMPLETED"));
+            .from(OrderReceived.class, received -> received.set("status").toValue("RECEIVED"))
+            .from(OrderProcessingStarted.class, processing -> processing.set("status").toValue("PROCESSING"))
+            .from(OrderCompleted.class, completed -> completed.set("status").toValue("COMPLETED"));
     }
 }
 ```

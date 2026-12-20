@@ -9,7 +9,7 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 
 @EventType
-record EventSequenceLogOrderPlaced(UUID orderId) {}
+record OrderPlaced(UUID orderId) {}
 
 @Reactor
 @EventSequence("event-log")
@@ -20,7 +20,7 @@ class EventSequenceLocalAuditReactor {
         this.writeAudit = writeAudit;
     }
 
-    void orderPlaced(EventSequenceLogOrderPlaced event, EventContext context) {
+    void orderPlaced(OrderPlaced event, EventContext context) {
         writeAudit.accept(event.orderId(), context.getOccurred());
     }
 }

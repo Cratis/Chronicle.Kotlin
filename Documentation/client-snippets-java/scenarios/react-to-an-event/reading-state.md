@@ -19,7 +19,7 @@ class ScenariosReactWaitlistNotifierWithTitle {
     }
 
     // Looked up by the triggering event's event source id; a materialized read model can lag this event or be null.
-    void bookReturned(ScenariosReactBookReturned event, EventContext context, ScenariosReactBook book) {
+    void bookReturned(BookReturned event, EventContext context, ScenariosReactBook book) {
         notifications.notifyNextInLine(context.getEventSourceId(), book != null ? book.title() : "");
     }
 }

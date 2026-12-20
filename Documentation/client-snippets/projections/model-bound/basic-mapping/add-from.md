@@ -6,17 +6,17 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class AccountOpenedForDeposits(val initialBalance: Double)
+data class AccountOpened(val initialBalance: Double)
 
 @EventType
-data class DepositMadeForBalance(val amount: Double)
+data class DepositMade(val amount: Double)
 
 @ReadModel
-@FromEvent(AccountOpenedForDeposits::class)
-@FromEvent(DepositMadeForBalance::class)
+@FromEvent(AccountOpened::class)
+@FromEvent(DepositMade::class)
 data class DepositAccount(
-    @SetFrom("initialBalance", AccountOpenedForDeposits::class)
-    @AddFrom(DepositMadeForBalance::class, "amount")
+    @SetFrom("initialBalance", AccountOpened::class)
+    @AddFrom(DepositMade::class, "amount")
     val balance: Double = 0.0
 )
 ```

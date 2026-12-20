@@ -10,23 +10,23 @@ import java.util.Collections;
 import java.util.List;
 
 @EventType
-record MbChildrenRemovalPropertyLineItemAdded(String itemId, String description) {}
+record LineItemAdded(String itemId, String description) {}
 
 @EventType
-record MbChildrenRemovalPropertyLineItemRemoved(String itemId) {}
+record LineItemRemoved(String itemId) {}
 
 @ReadModel
-@FromEvent(eventType = MbChildrenRemovalPropertyLineItemAdded.class)
+@FromEvent(eventType = LineItemAdded.class)
 class MbChildrenRemovalPropertyOrder {
-    @ChildrenFrom(eventType = MbChildrenRemovalPropertyLineItemAdded.class, key = "itemId", identifiedBy = "itemId")
-    @RemovedWith(eventType = MbChildrenRemovalPropertyLineItemRemoved.class, key = "itemId")
+    @ChildrenFrom(eventType = LineItemAdded.class, key = "itemId", identifiedBy = "itemId")
+    @RemovedWith(eventType = LineItemRemoved.class, key = "itemId")
     public List<MbChildrenRemovalPropertyOrderLine> lines = Collections.emptyList();
 }
 
 class MbChildrenRemovalPropertyOrderLine {
     public String itemId = "";
 
-    @SetFrom(propertyPath = "description", eventType = MbChildrenRemovalPropertyLineItemAdded.class)
+    @SetFrom(propertyPath = "description", eventType = LineItemAdded.class)
     public String description = "";
 }
 ```

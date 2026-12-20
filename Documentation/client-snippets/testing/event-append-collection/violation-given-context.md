@@ -1,11 +1,22 @@
 ```kotlin
 import io.cratis.chronicle.IEventStore
-import kotlinx.coroutines.Job
+import io.cratis.chronicle.observation.ObserverRunningState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 
-// The fixture waits for reactor readiness and cancels the job at teardown.
-suspend fun registerAppendCollectionViolation(store: IEventStore): Job {
-    store.eventTypes.register(AppendCollectionUniqueValueRecorded::class, AppendCollectionUniqueValueFollowUp::class)
+suspend fun verifyFollowUpViolation(store: IEventStore) {
+    store.eventTypes.register(ValueSubmitted::class, ValueClaimed::class)
     store.constraints.register(AppendCollectionUniqueValueConstraint())
-    return store.reactors.register(AppendCollectionUniqueValueReactor(store.eventLog))
+    val job = store.reactors.register(AppendCollectionUniqueValueReactor(store.eventLog))
+    try {
+        withTimeout(5_000) {
+            while (store.observers.getAll().none {
+                it.id == "AppendCollectionUniqueValueReactor" && it.runningState == ObserverRunningState.Active
+            }) delay(50)
+        }
+        assertFollowUpViolation(store.eventLog)
+    } finally {
+        job.cancel()
+    }
 }
 ```

@@ -5,14 +5,14 @@ import io.cratis.chronicle.projections.FromEvery
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class InventoryProductRegisteredForEvery(val productName: String)
+data class InventoryProductRegistered(val productName: String)
 
 @EventType
-data class InventoryItemsAdjustedForEvery(val quantity: Int)
+data class InventoryItemsAdjusted(val quantity: Int)
 
 @ReadModel
-@FromEvent(InventoryProductRegisteredForEvery::class)
-@FromEvent(InventoryItemsAdjustedForEvery::class)
+@FromEvent(InventoryProductRegistered::class)
+@FromEvent(InventoryItemsAdjusted::class)
 data class InventoryStatusFromEvery(
     val productName: String = "",
 

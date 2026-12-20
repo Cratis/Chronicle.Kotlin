@@ -7,7 +7,7 @@ import io.cratis.chronicle.readModels.ReadModel;
 import java.time.Instant;
 
 @EventType
-record EventProcessingPatternWithContextRecorded(double value) {}
+record MetricRecorded(double value) {}
 
 @ReadModel
 record EventProcessingPatternWithContextStats(double total, Instant lastUpdated) {
@@ -20,7 +20,7 @@ record EventProcessingPatternWithContextStats(double total, Instant lastUpdated)
 class EventProcessingPatternWithContextStatsReducer {
     // Access occurred time, correlation id, etc. via the third parameter
     EventProcessingPatternWithContextStats recorded(
-            EventProcessingPatternWithContextRecorded event,
+            MetricRecorded event,
             EventProcessingPatternWithContextStats current,
             EventContext context) {
         double total = current == null ? 0.0 : current.total();

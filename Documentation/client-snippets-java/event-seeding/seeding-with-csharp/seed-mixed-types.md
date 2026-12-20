@@ -12,9 +12,9 @@ class EvtSeedingMixedTypesSeeding implements ICanSeedEvents {
         builder.forEventSource(
             "user-123",
             List.of(
-                new EvtSeedingUserRegistered("john@example.com", "John"),
-                new EvtSeedingEmailVerified("john@example.com"),
-                new EvtSeedingProfileUpdated("John Doe")));
+                new UserRegistered("john@example.com", "John"),
+                new EmailVerified("john@example.com"),
+                new ProfileUpdated("John Doe")));
     }
 }
 ```

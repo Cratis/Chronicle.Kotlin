@@ -4,11 +4,11 @@ import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.observation.Reactor
 
 @EventType
-data class ReactorsIndexEmailConfirmed(val email: String)
+data class EmailConfirmed(val email: String)
 
 @Reactor
 class ReactorsIndexEmailNotificationsReactor {
-    fun confirmed(event: ReactorsIndexEmailConfirmed, context: EventContext) {
+    fun confirmed(event: EmailConfirmed, context: EventContext) {
         sendConfirmation(event.email, context.occurred)
     }
 

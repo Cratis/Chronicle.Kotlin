@@ -2,14 +2,14 @@
 import io.cratis.chronicle.events.EventType;
 
 @EventType
-record EvtSeedingUserRegistered(String email, String displayName) {}
+record UserRegistered(String email, String displayName) {}
 
 @EventType
-record EvtSeedingEmailVerified(String email) {}
+record EmailVerified(String email) {}
 
 @EventType
-record EvtSeedingProfileUpdated(String displayName) {}
+record ProfileUpdated(String displayName) {}
 
 @EventType
-record EvtSeedingOrderPlaced(String userId, double amount) {}
+record OrderPlaced(String userId, double amount) {}
 ```

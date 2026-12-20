@@ -4,10 +4,10 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class InventoryRegisteredDeclarativeForEvery(val productName: String)
+data class InventoryRegistered(val productName: String)
 
 @EventType
-data class InventoryAdjustedDeclarativeForEvery(val quantity: Int)
+data class InventoryAdjusted(val quantity: Int)
 
 data class InventoryStatusDeclarativeFromEvery(
     val productName: String = "",
@@ -17,8 +17,8 @@ data class InventoryStatusDeclarativeFromEvery(
 class InventoryStatusDeclarativeProjection : IProjectionFor<InventoryStatusDeclarativeFromEvery> {
     override fun define(builder: IProjectionBuilderFor<InventoryStatusDeclarativeFromEvery>) {
         builder
-            .from(InventoryRegisteredDeclarativeForEvery::class)
-            .from(InventoryAdjustedDeclarativeForEvery::class)
+            .from(InventoryRegistered::class)
+            .from(InventoryAdjusted::class)
             .fromEvery { it ->
                 it.set(InventoryStatusDeclarativeFromEvery::lastUpdated).toEventContextProperty("occurred")
             }

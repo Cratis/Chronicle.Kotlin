@@ -5,15 +5,15 @@ import io.cratis.chronicle.projections.SetFrom;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record UserRegisteredForContact(String name, String email) {}
+record UserRegistered(String name, String email) {}
 
 @ReadModel
-@FromEvent(eventType = UserRegisteredForContact.class)
+@FromEvent(eventType = UserRegistered.class)
 class UserContact {
-    @SetFrom(propertyPath = "email", eventType = UserRegisteredForContact.class)
+    @SetFrom(propertyPath = "email", eventType = UserRegistered.class)
     public String email = "";
 
-    @SetFrom(propertyPath = "name", eventType = UserRegisteredForContact.class)
+    @SetFrom(propertyPath = "name", eventType = UserRegistered.class)
     public String name = "";
 }
 ```

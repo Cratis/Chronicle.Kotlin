@@ -3,22 +3,22 @@ import io.cratis.chronicle.events.migrations.EventTypeMigration
 import io.cratis.chronicle.events.migrations.EventTypeMigrationBuilder
 
 class MigrationsDotnetClientAuthorRegisteredMigration :
-    EventTypeMigration<MigrationsDotnetClientAuthorRegistered, MigrationsDotnetClientAuthorRegisteredV1>(
-        MigrationsDotnetClientAuthorRegistered::class,
-        MigrationsDotnetClientAuthorRegisteredV1::class
+    EventTypeMigration<AuthorRegistered, AuthorRegisteredV1>(
+        AuthorRegistered::class,
+        AuthorRegisteredV1::class
     ) {
-    override fun upcast(builder: EventTypeMigrationBuilder<MigrationsDotnetClientAuthorRegistered, MigrationsDotnetClientAuthorRegisteredV1>) {
+    override fun upcast(builder: EventTypeMigrationBuilder<AuthorRegistered, AuthorRegisteredV1>) {
         builder
-            .split(MigrationsDotnetClientAuthorRegistered::firstName, MigrationsDotnetClientAuthorRegisteredV1::name, " ", 0)
-            .split(MigrationsDotnetClientAuthorRegistered::lastName, MigrationsDotnetClientAuthorRegisteredV1::name, " ", 1)
+            .split(AuthorRegistered::firstName, AuthorRegisteredV1::name, " ", 0)
+            .split(AuthorRegistered::lastName, AuthorRegisteredV1::name, " ", 1)
     }
 
-    override fun downcast(builder: EventTypeMigrationBuilder<MigrationsDotnetClientAuthorRegisteredV1, MigrationsDotnetClientAuthorRegistered>) {
+    override fun downcast(builder: EventTypeMigrationBuilder<AuthorRegisteredV1, AuthorRegistered>) {
         builder.combine(
-            MigrationsDotnetClientAuthorRegisteredV1::name,
+            AuthorRegisteredV1::name,
             " ",
-            MigrationsDotnetClientAuthorRegistered::firstName,
-            MigrationsDotnetClientAuthorRegistered::lastName
+            AuthorRegistered::firstName,
+            AuthorRegistered::lastName
         )
     }
 }

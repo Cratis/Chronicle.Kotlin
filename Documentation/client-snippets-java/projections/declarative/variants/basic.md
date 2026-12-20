@@ -7,7 +7,7 @@ class DecVariantBacklogItemProjection implements IProjectionFor<DecVariantBacklo
     public void define(IProjectionBuilderFor<DecVariantBacklogItem> builder) {
         builder
             .variantOf(DecVariantWorkItem.class, "id")
-            .entersOn(DecVariantIssueCreated.class);
+            .entersOn(IssueCreated.class);
     }
 }
 
@@ -16,7 +16,7 @@ class DecVariantPullRequestItemProjection implements IProjectionFor<DecVariantPu
     public void define(IProjectionBuilderFor<DecVariantPullRequestItem> builder) {
         builder
             .variantOf(DecVariantWorkItem.class, "id")
-            .entersOn(DecVariantPullRequestCreated.class);
+            .entersOn(PullRequestCreated.class);
     }
 }
 ```

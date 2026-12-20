@@ -5,11 +5,11 @@ import io.cratis.chronicle.observation.Reducer;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record ReducersAsyncSignaturesOpened(String orderId) {
+record OrderOpened(String orderId) {
 }
 
 @EventType
-record ReducersAsyncSignaturesItemAdded(String sku, double amount) {
+record ItemAdded(String sku, double amount) {
 }
 
 @ReadModel
@@ -29,7 +29,7 @@ class ReducersAsyncSignaturesOrderReducer {
 
     // Every shape Kotlin has is available: (event), (event, current) and
     // (event, current, context).
-    ReducersAsyncSignaturesOrder opened(ReducersAsyncSignaturesOpened event) {
+    ReducersAsyncSignaturesOrder opened(OrderOpened event) {
         return new ReducersAsyncSignaturesOrder(event.orderId(), 0, "");
     }
 
@@ -37,7 +37,7 @@ class ReducersAsyncSignaturesOrderReducer {
     // observation runs on. Keep that work short, or hand it to your own executor and await the
     // result here - the observation only moves on once the handler returns.
     ReducersAsyncSignaturesOrder itemAdded(
-            ReducersAsyncSignaturesItemAdded event,
+            ItemAdded event,
             ReducersAsyncSignaturesOrder current,
             EventContext context) {
         ReducersAsyncSignaturesOrder order = current != null

@@ -6,7 +6,7 @@ import io.cratis.chronicle.observation.Reactor
 @Reactor
 class WarehouseEventSourceReactor(private val warehouseId: String) {
     @OnceOnly
-    fun bookReserved(event: SideEffectsBookReserved) =
+    fun bookReserved(event: BookReserved) =
         EventForEventSourceId(warehouseId, StockDecreased(event.isbn, 1))
 }
 ```

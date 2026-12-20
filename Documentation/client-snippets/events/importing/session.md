@@ -6,7 +6,7 @@ import io.cratis.chronicle.imports.ImportOptions
 import io.cratis.chronicle.imports.ImportResult
 
 @EventType
-data class LegacyOrderPlaced(val orderNumber: String)
+data class OrderPlaced(val orderNumber: String)
 
 data class LegacyOrder(val orderId: String, val number: String)
 
@@ -16,7 +16,7 @@ class OrderMigration(private val eventLog: IEventLog) {
         println("Importing as ${import.importId}")
         try {
             for (batch in batches) {
-                import.add(batch.map { order -> EventForEventSourceId(order.orderId, LegacyOrderPlaced(order.number)) })
+                import.add(batch.map { order -> EventForEventSourceId(order.orderId, OrderPlaced(order.number)) })
             }
             return import.complete()
         } finally {

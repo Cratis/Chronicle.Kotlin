@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 @EventType
-data class LegacyCustomerRegistered(val name: String)
+data class CustomerRegistered(val name: String)
 
 data class LegacyRow(val eventId: String, val customerId: String, val name: String, val at: Instant, val position: Long)
 
@@ -21,7 +21,7 @@ class CustomerMigration(private val eventLog: IEventLog) {
             rows.map { row ->
                 EventForEventSourceId(
                     eventSourceId = row.customerId,
-                    event = LegacyCustomerRegistered(row.name),
+                    event = CustomerRegistered(row.name),
                     occurred = row.at,
                     idempotencyKey = row.eventId,
                     sourceSequenceNumber = row.position,

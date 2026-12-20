@@ -10,13 +10,13 @@ import io.cratis.chronicle.java.ConcurrencyScopeBuilderJavaBridge;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record ConcurrencyPaymentProcessed(double amount) {}
+record PaymentProcessed(double amount) {}
 
 @EventType
-record ConcurrencyPaymentFailed(double amount) {}
+record PaymentFailed(double amount) {}
 
 @EventType
-record ConcurrencyPaymentRefunded(double amount) {}
+record PaymentRefunded(double amount) {}
 
 class EventsConcurrencyEventTypes {
     /**
@@ -27,15 +27,15 @@ class EventsConcurrencyEventTypes {
         ConcurrencyScope concurrencyScope = ConcurrencyScopeBuilderJavaBridge
             .withSequenceNumber(new ConcurrencyScopeBuilder(), 20)
             .withEventSourceId()
-            .withEventType(EventTypeDescriptor.parse("ConcurrencyPaymentProcessed"))
-            .withEventType(EventTypeDescriptor.parse("ConcurrencyPaymentFailed"))
-            .withEventType(EventTypeDescriptor.parse("ConcurrencyPaymentRefunded"))
+            .withEventType(EventTypeDescriptor.parse("PaymentProcessed"))
+            .withEventType(EventTypeDescriptor.parse("PaymentFailed"))
+            .withEventType(EventTypeDescriptor.parse("PaymentRefunded"))
             .build();
 
         EventLogJavaBridge.append(
             store.getEventLog(),
             accountId,
-            new ConcurrencyPaymentProcessed(amount),
+            new PaymentProcessed(amount),
             new AppendOptions(null, concurrencyScope));
     }
 }

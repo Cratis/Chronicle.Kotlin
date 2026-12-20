@@ -4,16 +4,16 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class SliceCreatedForNestedAutoMap(val name: String)
+data class SliceCreated(val name: String)
 
 @EventType
-data class CommandSetForNestedAutoMap(val name: String, val schema: String)
+data class CommandSet(val name: String, val schema: String)
 
 @EventType
-data class CommandUpdatedForNestedAutoMap(val schema: String)
+data class CommandUpdated(val schema: String)
 
 @EventType
-data class CommandClearedForNestedAutoMap(val placeholder: Boolean = true)
+data class CommandCleared(val placeholder: Boolean = true)
 
 data class SliceForNestedAutoMap(
     val name: String = "",
@@ -28,12 +28,12 @@ data class CommandItemForNestedAutoMap(
 class SliceProjectionForNestedAutoMap : IProjectionFor<SliceForNestedAutoMap> {
     override fun define(builder: IProjectionBuilderFor<SliceForNestedAutoMap>) {
         builder
-            .from(SliceCreatedForNestedAutoMap::class)
+            .from(SliceCreated::class)
             .nested(SliceForNestedAutoMap::command, CommandItemForNestedAutoMap::class) { nested ->
                 nested
-                    .from(CommandSetForNestedAutoMap::class)
-                    .from(CommandUpdatedForNestedAutoMap::class)
-                    .clearWith(CommandClearedForNestedAutoMap::class)
+                    .from(CommandSet::class)
+                    .from(CommandUpdated::class)
+                    .clearWith(CommandCleared::class)
             }
     }
 }

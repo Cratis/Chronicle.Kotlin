@@ -4,7 +4,7 @@ import io.cratis.chronicle.observation.Reducer
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class EventProcessingBasicSyncRecorded(val value: Double)
+data class MetricRecorded(val value: Double)
 
 @ReadModel
 data class EventProcessingBasicSyncStats(val total: Double = 0.0)
@@ -12,7 +12,7 @@ data class EventProcessingBasicSyncStats(val total: Double = 0.0)
 @Reducer
 class EventProcessingBasicSyncStatsReducer {
     // Process event and return new state
-    fun recorded(event: EventProcessingBasicSyncRecorded, current: EventProcessingBasicSyncStats?): EventProcessingBasicSyncStats =
+    fun recorded(event: MetricRecorded, current: EventProcessingBasicSyncStats?): EventProcessingBasicSyncStats =
         EventProcessingBasicSyncStats((current?.total ?: 0.0) + event.value)
 }
 ```

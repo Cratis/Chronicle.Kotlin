@@ -6,13 +6,13 @@ import io.cratis.chronicle.projections.IProjectionFor;
 import java.math.BigDecimal;
 
 @EventType
-record DecFunctionsAccountOpened(String number) {}
+record AccountOpened(String number) {}
 
 @EventType
-record DecFunctionsMoneyDeposited(BigDecimal amount) {}
+record MoneyDeposited(BigDecimal amount) {}
 
 @EventType
-record DecFunctionsMoneyWithdrawn(BigDecimal amount) {}
+record MoneyWithdrawn(BigDecimal amount) {}
 
 class DecFunctionsAccount {
     public String number = "";
@@ -24,11 +24,11 @@ class DecFunctionsAccountProjection implements IProjectionFor<DecFunctionsAccoun
     public void define(IProjectionBuilderFor<DecFunctionsAccount> builder) {
         builder
             .autoMap()
-            .from(DecFunctionsAccountOpened.class)
-            .from(DecFunctionsMoneyDeposited.class, fb -> {
+            .from(AccountOpened.class)
+            .from(MoneyDeposited.class, fb -> {
                 fb.add("balance").with("amount");
             })
-            .from(DecFunctionsMoneyWithdrawn.class, fb -> {
+            .from(MoneyWithdrawn.class, fb -> {
                 fb.subtract("balance").with("amount");
             });
     }

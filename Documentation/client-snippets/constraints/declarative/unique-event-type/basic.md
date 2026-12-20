@@ -5,12 +5,12 @@ import io.cratis.chronicle.constraints.IConstraintBuilder
 import io.cratis.chronicle.events.EventType
 
 @EventType
-class ConstraintsUniqueEventTypeProjectInitialized
+class ProjectInitialized
 
 @Constraint
 class ConstraintsUniqueEventTypeProjectInitialization : IConstraint {
     override fun define(builder: IConstraintBuilder) {
-        builder.uniqueFor(ConstraintsUniqueEventTypeProjectInitialized::class)
+        builder.uniqueFor(ProjectInitialized::class)
     }
 }
 ```

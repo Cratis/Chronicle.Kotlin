@@ -5,7 +5,7 @@ import io.cratis.chronicle.observation.Reducer
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class EventProcessingPatternWithContextRecorded(val value: Double)
+data class MetricRecorded(val value: Double)
 
 @ReadModel
 data class EventProcessingPatternWithContextStats(val total: Double = 0.0, val lastUpdated: java.time.Instant = java.time.Instant.EPOCH)
@@ -14,7 +14,7 @@ data class EventProcessingPatternWithContextStats(val total: Double = 0.0, val l
 class EventProcessingPatternWithContextStatsReducer {
     // Access occurred time, correlation id, etc. via the third parameter
     fun recorded(
-        event: EventProcessingPatternWithContextRecorded,
+        event: MetricRecorded,
         current: EventProcessingPatternWithContextStats?,
         context: EventContext
     ): EventProcessingPatternWithContextStats =

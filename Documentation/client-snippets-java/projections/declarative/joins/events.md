@@ -3,15 +3,15 @@ import io.cratis.chronicle.events.EventType;
 
 // User stream events
 @EventType
-record DecJoinsUserCreated(String name, String email) {}
+record UserCreated(String name, String email) {}
 
 @EventType
-record DecJoinsUserAssignedToGroup(String userId, String groupId) {}
+record UserAssignedToGroup(String userId, String groupId) {}
 
 // Group stream events
 @EventType
-record DecJoinsGroupCreated(String name, String description) {}
+record GroupCreated(String name, String description) {}
 
 @EventType
-record DecJoinsGroupRenamed(String newName) {}
+record GroupRenamed(String newName) {}
 ```

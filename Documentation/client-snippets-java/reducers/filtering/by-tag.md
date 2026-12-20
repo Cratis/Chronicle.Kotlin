@@ -9,7 +9,7 @@ import io.cratis.chronicle.observation.Reducer;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record ReducersFilteringByTagOrderPlaced(double totalAmount) {}
+record OrderPlaced(double totalAmount) {}
 
 @ReadModel
 record ReducersFilteringPriorityOrderTotals(int count, double total) {
@@ -29,7 +29,7 @@ class ReducersFilteringByTagOrderService {
         EventLogJavaBridge.append(
             eventLog,
             eventSourceId,
-            new ReducersFilteringByTagOrderPlaced(totalAmount),
+            new OrderPlaced(totalAmount),
             new AppendOptionsBuilder().tag("priority").build());
     }
 }
@@ -37,7 +37,7 @@ class ReducersFilteringByTagOrderService {
 @Reducer
 @FilterEventsByTag("priority")
 class ReducersFilteringPriorityOrderTotalsReducer {
-    ReducersFilteringPriorityOrderTotals placed(ReducersFilteringByTagOrderPlaced event, ReducersFilteringPriorityOrderTotals current, EventContext context) {
+    ReducersFilteringPriorityOrderTotals placed(OrderPlaced event, ReducersFilteringPriorityOrderTotals current, EventContext context) {
         int count = current == null ? 0 : current.count();
         double total = current == null ? 0.0 : current.total();
         return new ReducersFilteringPriorityOrderTotals(count + 1, total + event.totalAmount());

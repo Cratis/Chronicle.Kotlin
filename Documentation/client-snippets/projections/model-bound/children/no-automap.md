@@ -7,10 +7,10 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbChildrenNoAutoMapOrderPlaced(val orderId: String)
+data class OrderPlaced(val orderId: String)
 
 @EventType
-data class MbChildrenNoAutoMapLineItemAdded(
+data class LineItemAdded(
     val itemId: String,
     val productName: String,
     val quantity: Int,
@@ -18,22 +18,22 @@ data class MbChildrenNoAutoMapLineItemAdded(
 )
 
 @ReadModel
-@FromEvent(MbChildrenNoAutoMapOrderPlaced::class)
+@FromEvent(OrderPlaced::class)
 data class MbChildrenNoAutoMapOrder(
-    @ChildrenFrom(MbChildrenNoAutoMapLineItemAdded::class, key = "itemId")
+    @ChildrenFrom(LineItemAdded::class, key = "itemId")
     val items: List<MbChildrenNoAutoMapLineItem> = emptyList()
 )
 
 // Now you must use @SetFrom for each property
 @NoAutoMap
 data class MbChildrenNoAutoMapLineItem(
-    @SetFrom("productName", MbChildrenNoAutoMapLineItemAdded::class)
+    @SetFrom("productName", LineItemAdded::class)
     val productName: String = "",
 
-    @SetFrom("quantity", MbChildrenNoAutoMapLineItemAdded::class)
+    @SetFrom("quantity", LineItemAdded::class)
     val quantity: Int = 0,
 
-    @SetFrom("price", MbChildrenNoAutoMapLineItemAdded::class)
+    @SetFrom("price", LineItemAdded::class)
     val price: Double = 0.0
 )
 ```

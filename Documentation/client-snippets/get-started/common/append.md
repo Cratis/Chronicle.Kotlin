@@ -7,7 +7,7 @@ class GetStartedBookService(private val eventStore: IEventStore) {
         val eventLog = eventStore.eventLog
 
         val bookId = UUID.randomUUID().toString()
-        eventLog.append(bookId, GetStartedBookAdded("The Pragmatic Programmer", "978-0135957059"))
+        eventLog.append(bookId, BookAdded("The Pragmatic Programmer", "978-0135957059"))
 
         return bookId
     }

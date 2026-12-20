@@ -6,7 +6,7 @@ import io.cratis.chronicle.readModels.ReadModel
 import java.time.Instant
 
 @EventType
-data class PassiveReducersTransactionCompleted(val amount: Double)
+data class TransactionCompleted(val amount: Double)
 
 @ReadModel
 data class PassiveReducersAdHocReport(
@@ -17,7 +17,7 @@ data class PassiveReducersAdHocReport(
 
 @Reducer(isActive = false)
 class PassiveReducersAdHocReportReducer {
-    fun completed(event: PassiveReducersTransactionCompleted, current: PassiveReducersAdHocReport?, context: EventContext): PassiveReducersAdHocReport {
+    fun completed(event: TransactionCompleted, current: PassiveReducersAdHocReport?, context: EventContext): PassiveReducersAdHocReport {
         val revenue = current?.totalRevenue ?: 0.0
         val count = current?.transactionCount ?: 0
 

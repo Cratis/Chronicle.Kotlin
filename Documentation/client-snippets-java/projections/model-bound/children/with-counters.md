@@ -11,24 +11,24 @@ import java.util.Collections;
 import java.util.List;
 
 @EventType
-record MbChildrenCountersItemAddedToCart(
+record ItemAddedToCart(
     String itemId,
     String productName,
     double price,
     int initialQuantity) {}
 
 @EventType
-record MbChildrenCountersQuantityIncreased(String itemId) {}
+record QuantityIncreased(String itemId) {}
 
 @EventType
-record MbChildrenCountersQuantityDecreased(String itemId) {}
+record QuantityDecreased(String itemId) {}
 
 @ReadModel
-@FromEvent(eventType = MbChildrenCountersItemAddedToCart.class)
+@FromEvent(eventType = ItemAddedToCart.class)
 class MbChildrenCountersShoppingCart {
-    @ChildrenFrom(eventType = MbChildrenCountersItemAddedToCart.class, key = "itemId", identifiedBy = "itemId")
-    @ChildrenFrom(eventType = MbChildrenCountersQuantityIncreased.class, key = "itemId", identifiedBy = "itemId")
-    @ChildrenFrom(eventType = MbChildrenCountersQuantityDecreased.class, key = "itemId", identifiedBy = "itemId")
+    @ChildrenFrom(eventType = ItemAddedToCart.class, key = "itemId", identifiedBy = "itemId")
+    @ChildrenFrom(eventType = QuantityIncreased.class, key = "itemId", identifiedBy = "itemId")
+    @ChildrenFrom(eventType = QuantityDecreased.class, key = "itemId", identifiedBy = "itemId")
     public List<MbChildrenCountersCartItem> items = Collections.emptyList();
 }
 
@@ -36,15 +36,15 @@ class MbChildrenCountersShoppingCart {
 class MbChildrenCountersCartItem {
     public String itemId = "";
 
-    @SetFrom(propertyPath = "productName", eventType = MbChildrenCountersItemAddedToCart.class)
+    @SetFrom(propertyPath = "productName", eventType = ItemAddedToCart.class)
     public String productName = "";
 
-    @SetFrom(propertyPath = "price", eventType = MbChildrenCountersItemAddedToCart.class)
+    @SetFrom(propertyPath = "price", eventType = ItemAddedToCart.class)
     public double price = 0.0;
 
-    @SetFrom(propertyPath = "initialQuantity", eventType = MbChildrenCountersItemAddedToCart.class)
-    @Increment(eventType = MbChildrenCountersQuantityIncreased.class)
-    @Decrement(eventType = MbChildrenCountersQuantityDecreased.class)
+    @SetFrom(propertyPath = "initialQuantity", eventType = ItemAddedToCart.class)
+    @Increment(eventType = QuantityIncreased.class)
+    @Decrement(eventType = QuantityDecreased.class)
     public int quantity = 0;
 }
 ```

@@ -2,8 +2,8 @@
 import io.cratis.chronicle.events.EventType;
 
 @EventType
-record DecEventContextUserLoggedIn(String username) {}
+record UserLoggedIn(String username) {}
 
 @EventType
-record DecEventContextUserPerformedAction(String userId, String actionType) {}
+record UserPerformedAction(String userId, String actionType) {}
 ```

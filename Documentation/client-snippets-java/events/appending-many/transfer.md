@@ -9,10 +9,10 @@ import io.cratis.chronicle.java.EventSequenceJavaBridge;
 import java.util.List;
 
 @EventType
-record TransferMoneyWithdrawn(double amount) {}
+record MoneyWithdrawn(double amount) {}
 
 @EventType
-record TransferMoneyDeposited(double amount) {}
+record MoneyDeposited(double amount) {}
 
 class EventsAppendingManyTransfer {
     // Moves money between two accounts as one atomic append — each event targets its own account,
@@ -21,8 +21,8 @@ class EventsAppendingManyTransfer {
         return EventSequenceJavaBridge.appendMany(
             store.getEventLog(),
             List.of(
-                new EventForEventSourceId(fromAccount, new TransferMoneyWithdrawn(amount)),
-                new EventForEventSourceId(toAccount, new TransferMoneyDeposited(amount))));
+                new EventForEventSourceId(fromAccount, new MoneyWithdrawn(amount)),
+                new EventForEventSourceId(toAccount, new MoneyDeposited(amount))));
     }
 }
 ```

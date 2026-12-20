@@ -8,15 +8,15 @@ class EvtSeedingUserSeeding : ICanSeedEvents {
     override fun seed(builder: IEventSeedingBuilder) {
         builder
             .forEventType(
-                EvtSeedingUserRegistered::class,
+                UserRegistered::class,
                 "user-123",
-                listOf(EvtSeedingUserRegistered("john@example.com", "John"))
+                listOf(UserRegistered("john@example.com", "John"))
             )
             .forEventSource(
                 "user-456",
                 listOf(
-                    EvtSeedingUserRegistered("jane@example.com", "Jane"),
-                    EvtSeedingEmailVerified("jane@example.com")
+                    UserRegistered("jane@example.com", "Jane"),
+                    EmailVerified("jane@example.com")
                 )
             )
     }

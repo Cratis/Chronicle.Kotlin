@@ -4,12 +4,12 @@ import io.cratis.chronicle.projections.ClearWith;
 import io.cratis.chronicle.projections.FromEvent;
 
 @EventType
-record CommandSetForNestedClear(String name, String schema) {}
+record CommandSet(String name, String schema) {}
 
 @EventType
-record CommandClearedForNestedClear() {}
+record CommandCleared() {}
 
-@FromEvent(eventType = CommandSetForNestedClear.class)
-@ClearWith(eventType = CommandClearedForNestedClear.class)
+@FromEvent(eventType = CommandSet.class)
+@ClearWith(eventType = CommandCleared.class)
 record CommandItemNestedClear(String name, String schema) {}
 ```

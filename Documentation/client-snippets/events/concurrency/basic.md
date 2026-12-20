@@ -6,7 +6,7 @@ import io.cratis.chronicle.eventSequences.concurrency.ConcurrencyScopeBuilder
 import io.cratis.chronicle.events.EventType
 
 @EventType
-data class ConcurrencyStockReserved(val sku: String = "", val quantity: Int = 0)
+data class StockReserved(val sku: String = "", val quantity: Int = 0)
 
 /**
  * Appends only if the event source is still at the expected sequence number — the kernel
@@ -18,7 +18,7 @@ suspend fun reserveStockIfUnchanged(store: IEventStore, sku: String, expectedSeq
         .withEventSourceId()
         .build()
 
-    val result = store.eventLog.append(sku, ConcurrencyStockReserved(sku, 1), AppendOptions(concurrencyScope = scope))
+    val result = store.eventLog.append(sku, StockReserved(sku, 1), AppendOptions(concurrencyScope = scope))
     val violation = result.concurrencyViolation
     if (!result.isSuccess && violation != null) {
         println("Concurrency violation: expected ${violation.expectedSequenceNumber}, actual ${violation.actualSequenceNumber}")

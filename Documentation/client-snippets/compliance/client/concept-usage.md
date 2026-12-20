@@ -2,9 +2,9 @@
 import io.cratis.chronicle.events.EventType
 
 @EventType
-data class ComplianceClientEmployeeRegisteredWithConcept(val name: ComplianceClientPersonName, val department: String)
+data class EmployeeRegistered(val name: ComplianceClientPersonName, val department: String)
 
 // also encrypted
 @EventType
-data class ComplianceClientEmployeeNameChanged(val newName: ComplianceClientPersonName)
+data class EmployeeNameChanged(val newName: ComplianceClientPersonName)
 ```

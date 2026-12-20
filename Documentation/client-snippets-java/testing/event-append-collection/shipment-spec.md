@@ -16,8 +16,8 @@ class AppendCollectionShipmentSpec {
         var orderId = UUID.randomUUID().toString();
         var placed = new CompletableFuture<AppendedEventWithResult>();
         var scheduled = new CompletableFuture<AppendedEventWithResult>();
-        var order = new AppendCollectionShipmentReactor.AppendCollectionOrderPlaced(orderId);
-        var shipment = new AppendCollectionShipmentReactor.AppendCollectionShipmentScheduled(orderId);
+        var order = new AppendCollectionShipmentReactor.OrderPlaced(orderId);
+        var shipment = new AppendCollectionShipmentReactor.ShipmentScheduled(orderId);
         try (var scope = new AppendCollectionScope(log, batch -> {
             for (var entry : batch) {
                 if (!orderId.equals(entry.getContext().getEventSourceId())) continue;

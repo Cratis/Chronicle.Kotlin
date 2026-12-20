@@ -4,7 +4,7 @@ import io.cratis.chronicle.events.EventType;
 import java.time.Instant;
 
 @EventType
-record CamelCasingUserRegistered(
+record UserRegistered(
     String firstName,
     String lastName,
     String emailAddress,

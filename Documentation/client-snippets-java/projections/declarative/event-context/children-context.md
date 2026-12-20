@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.List;
 
 @EventType
-record DecEventContextActivityPerformed(String activityId, String activityType) {}
+record ActivityPerformed(String activityId, String activityType) {}
 
 record DecEventContextActivityLogEntry(String activityId, Instant timestamp, long sequenceNumber) {}
 
@@ -17,7 +17,7 @@ class DecEventContextUserActivityLogProjection implements IProjectionFor<DecEven
     @Override
     public void define(IProjectionBuilderFor<DecEventContextUserWithActivityLog> builder) {
         builder.children("activityLog", DecEventContextActivityLogEntry.class, log -> {
-            log.identifiedBy("activityId").from(DecEventContextActivityPerformed.class, activity -> {
+            log.identifiedBy("activityId").from(ActivityPerformed.class, activity -> {
                 activity.usingKey("activityId");
                 activity.set("timestamp").toEventContextProperty("occurred");
                 activity.set("sequenceNumber").toEventContextProperty("sequenceNumber");

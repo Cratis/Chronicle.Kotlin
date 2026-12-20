@@ -8,18 +8,18 @@ import io.cratis.chronicle.projections.IncrementFromAll
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class OrderPlacedModelBound(val customerId: String, val amount: Double)
+data class OrderPlaced(val customerId: String, val amount: Double)
 
 @EventType
-data class OrderCancelledModelBound(val customerId: String)
+data class OrderCancelled(val customerId: String)
 
 @EventType
-data class PaymentReceivedModelBound(val customerId: String, val amount: Double)
+data class PaymentReceived(val customerId: String, val amount: Double)
 
 @ReadModel
-@FromEvent(OrderPlacedModelBound::class)
-@FromEvent(OrderCancelledModelBound::class)
-@FromEvent(PaymentReceivedModelBound::class)
+@FromEvent(OrderPlaced::class)
+@FromEvent(OrderCancelled::class)
+@FromEvent(PaymentReceived::class)
 data class EventStatisticsModelBound(
     @FromEventSourceId
     val id: String = "",

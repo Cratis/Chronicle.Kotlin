@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @EventType
-data class TestingAssertionsNoViolationAuthorRegistered(val name: String)
+data class AuthorRegistered(val name: String)
 
 /**
  * [EventScenario] runs in-process with no kernel behind it, so nothing enforces constraints and
@@ -17,7 +17,7 @@ class TestingAssertionsNoViolationTests {
     @Test
     fun `an in-process append never carries a constraint violation`() = runBlocking {
         val scenario = EventScenario()
-        val result = scenario.eventLog.append("author-1", TestingAssertionsNoViolationAuthorRegistered("Jane Smith"))
+        val result = scenario.eventLog.append("author-1", AuthorRegistered("Jane Smith"))
 
         assertTrue(result.constraintViolations.isEmpty())
     }

@@ -12,9 +12,9 @@ data class TaggingReducersComplianceReport(val status: String = "")
 @Tag("Compliance")
 @Tag("Auditing")
 class TaggingReducersComplianceReportReducer {
-    fun on(event: TaggingReducersAuditEntryRecorded) = TaggingReducersComplianceReport(event.status)
+    fun on(event: AuditEntryRecorded) = TaggingReducersComplianceReport(event.status)
 }
 
 @EventType
-data class TaggingReducersAuditEntryRecorded(val status: String = "")
+data class AuditEntryRecorded(val status: String = "")
 ```

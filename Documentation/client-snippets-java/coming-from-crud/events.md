@@ -2,8 +2,8 @@
 import io.cratis.chronicle.events.EventType;
 
 @EventType
-record CrudComparisonCustomerRegistered(String name, String address) {}
+record CustomerRegistered(String name, String address) {}
 
 @EventType
-record CrudComparisonAddressChanged(String address) {}
+record AddressChanged(String address) {}
 ```

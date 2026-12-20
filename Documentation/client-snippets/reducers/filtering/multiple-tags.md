@@ -6,7 +6,7 @@ import io.cratis.chronicle.observation.Reducer
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class ReducersFilteringMultiTagOrderPlaced(val totalAmount: Double)
+data class OrderPlaced(val totalAmount: Double)
 
 @ReadModel
 data class ReducersFilteringFastTrackOrderTotals(val count: Int = 0)
@@ -15,7 +15,7 @@ data class ReducersFilteringFastTrackOrderTotals(val count: Int = 0)
 @FilterEventsByTag("priority")
 @FilterEventsByTag("express")
 class ReducersFilteringFastTrackOrderTotalsReducer {
-    fun placed(event: ReducersFilteringMultiTagOrderPlaced, current: ReducersFilteringFastTrackOrderTotals?, context: EventContext) =
+    fun placed(event: OrderPlaced, current: ReducersFilteringFastTrackOrderTotals?, context: EventContext) =
         ReducersFilteringFastTrackOrderTotals((current?.count ?: 0) + 1)
 }
 ```

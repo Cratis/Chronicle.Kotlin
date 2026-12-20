@@ -4,7 +4,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class AccountTouchedDeclarativeAll(val reason: String)
+data class AccountActivityRecorded(val reason: String)
 
 data class AccountAuditDeclarativeAll(
     val lastUpdated: String = "",
@@ -15,7 +15,7 @@ data class AccountAuditDeclarativeAll(
 class AccountAuditDeclarativeAllProjection : IProjectionFor<AccountAuditDeclarativeAll> {
     override fun define(builder: IProjectionBuilderFor<AccountAuditDeclarativeAll>) {
         builder
-            .from(AccountTouchedDeclarativeAll::class)
+            .from(AccountActivityRecorded::class)
             .fromAll {
                 it.set(AccountAuditDeclarativeAll::lastUpdated).toEventContextProperty("occurred")
                 it.set(AccountAuditDeclarativeAll::lastEventSequence).toEventContextProperty("sequenceNumber")

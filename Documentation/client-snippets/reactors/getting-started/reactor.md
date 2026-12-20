@@ -9,7 +9,7 @@ interface ReactorEmailGateway {
 
 @Reactor
 class OrderNotificationsReactor(private val emailGateway: ReactorEmailGateway) {
-    fun placed(event: ReactorOrderPlaced, context: EventContext) {
+    fun placed(event: OrderPlaced, context: EventContext) {
         emailGateway.sendOrderPlaced(
             event.customerEmail,
             event.totalAmount,

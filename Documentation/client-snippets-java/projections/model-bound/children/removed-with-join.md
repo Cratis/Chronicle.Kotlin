@@ -10,23 +10,23 @@ import java.util.Collections;
 import java.util.List;
 
 @EventType
-record MbChildrenRemovedFeatureActivated(String featureId, String name) {}
+record FeatureActivated(String featureId, String name) {}
 
 @EventType
-record MbChildrenRemovedFeatureDeactivated(String featureId) {}
+record FeatureDeactivated(String featureId) {}
 
 @ReadModel
-@FromEvent(eventType = MbChildrenRemovedFeatureActivated.class)
+@FromEvent(eventType = FeatureActivated.class)
 class MbChildrenRemovedSubscription {
-    @ChildrenFrom(eventType = MbChildrenRemovedFeatureActivated.class, key = "featureId", identifiedBy = "featureId")
-    @RemovedWithJoin(eventType = MbChildrenRemovedFeatureDeactivated.class, key = "featureId")
+    @ChildrenFrom(eventType = FeatureActivated.class, key = "featureId", identifiedBy = "featureId")
+    @RemovedWithJoin(eventType = FeatureDeactivated.class, key = "featureId")
     public List<MbChildrenRemovedFeature> features = Collections.emptyList();
 }
 
 class MbChildrenRemovedFeature {
     public String featureId = "";
 
-    @SetFrom(propertyPath = "name", eventType = MbChildrenRemovedFeatureActivated.class)
+    @SetFrom(propertyPath = "name", eventType = FeatureActivated.class)
     public String name = "";
 }
 ```

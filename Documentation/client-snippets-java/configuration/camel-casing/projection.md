@@ -9,7 +9,7 @@ import io.cratis.chronicle.java.ProjectionBuilderJavaBridge;
 class CamelCasingUserProjection implements IProjectionFor<CamelCasingUserReadModel> {
     @Override
     public void define(IProjectionBuilderFor<CamelCasingUserReadModel> builder) {
-        ProjectionBuilderJavaBridge.from(builder, CamelCasingUserRegistered.class);
+        ProjectionBuilderJavaBridge.from(builder, UserRegistered.class);
     }
 }
 ```

@@ -5,21 +5,21 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class AccountOpenedForRename(
+data class AccountOpened(
     val accountName: String
 )
 
 @EventType
-data class AccountRenamedForRename(
+data class AccountRenamed(
     val newName: String
 )
 
 @ReadModel
-@FromEvent(AccountOpenedForRename::class)
-@FromEvent(AccountRenamedForRename::class)
+@FromEvent(AccountOpened::class)
+@FromEvent(AccountRenamed::class)
 data class RenameableAccount(
-    @SetFrom("accountName", AccountOpenedForRename::class)
-    @SetFrom("newName", AccountRenamedForRename::class)
+    @SetFrom("accountName", AccountOpened::class)
+    @SetFrom("newName", AccountRenamed::class)
     val name: String = ""
 )
 ```

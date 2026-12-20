@@ -5,7 +5,7 @@ import io.cratis.chronicle.java.AppendOptionsBuilder;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record SubjectShippingAddressChanged(String street) {}
+record AddressChanged(String street) {}
 
 class SubjectShippingService {
     private final IEventStore eventStore;
@@ -20,7 +20,7 @@ class SubjectShippingService {
         EventLogJavaBridge.append(
             eventStore.getEventLog(),
             orderId,
-            new SubjectShippingAddressChanged(street),
+            new AddressChanged(street),
             new AppendOptionsBuilder().subject(customerId).build());
     }
 }

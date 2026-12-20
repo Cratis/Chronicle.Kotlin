@@ -7,10 +7,10 @@ import java.time.Instant;
 import java.util.List;
 
 @EventType
-record AutoMapTeamFormed(String teamName) {}
+record TeamFormed(String teamName) {}
 
 @EventType
-record AutoMapMemberJoinedTeam(String memberId, String displayName) {}
+record MemberJoinedTeam(String memberId, String displayName) {}
 
 record AutoMapTeamMember(String memberId, String displayName) {}
 
@@ -21,14 +21,14 @@ class AutoMapTeamProjection implements IProjectionFor<AutoMapTeam> {
     public void define(IProjectionBuilderFor<AutoMapTeam> builder) {
         builder
             .noAutoMap()
-            .from(AutoMapTeamFormed.class, formed -> {
+            .from(TeamFormed.class, formed -> {
                 formed.set("name").toProperty("teamName");
                 formed.set("createdAt").toEventContextProperty("occurred");
             })
             // Fluent child collections still auto-map their own properties.
             .children("members", AutoMapTeamMember.class, members -> {
                 members.identifiedBy("memberId")
-                    .from(AutoMapMemberJoinedTeam.class, joined -> joined.usingKey("memberId"));
+                    .from(MemberJoinedTeam.class, joined -> joined.usingKey("memberId"));
             });
     }
 }

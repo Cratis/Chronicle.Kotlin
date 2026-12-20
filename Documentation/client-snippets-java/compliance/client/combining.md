@@ -8,7 +8,7 @@ record ComplianceClientEmailAddress(String value) implements ConceptAs<String> {
 }
 
 @EventType
-record ComplianceClientCustomerRegistered(
+record CustomerRegistered(
         ComplianceClientPersonName name,       // encrypted via concept type
         ComplianceClientEmailAddress email,    // encrypted via concept type
         @Pii String phoneNumber,               // encrypted via property annotation

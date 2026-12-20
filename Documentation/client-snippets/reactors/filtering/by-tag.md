@@ -7,13 +7,13 @@ import io.cratis.chronicle.observation.FilterEventsByTag
 import io.cratis.chronicle.observation.Reactor
 
 @EventType
-data class ReactorsFilteringByTagOrderPlaced(val totalAmount: Double)
+data class OrderPlaced(val totalAmount: Double)
 
 class ReactorsFilteringByTagOrderService(private val eventLog: IEventLog) {
     suspend fun placePriorityOrder(eventSourceId: String, totalAmount: Double) =
         eventLog.append(
             eventSourceId,
-            ReactorsFilteringByTagOrderPlaced(totalAmount),
+            OrderPlaced(totalAmount),
             AppendOptions(tags = listOf("priority"))
         )
 }
@@ -21,7 +21,7 @@ class ReactorsFilteringByTagOrderService(private val eventLog: IEventLog) {
 @Reactor
 @FilterEventsByTag("priority")
 class ReactorsFilteringPriorityOrderNotifier {
-    fun placed(event: ReactorsFilteringByTagOrderPlaced, context: EventContext) {
+    fun placed(event: OrderPlaced, context: EventContext) {
     }
 }
 ```

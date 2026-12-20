@@ -7,10 +7,10 @@ import java.util.List;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record RedactionPersonalDetailsRecorded(String name, String socialSecurityNumber) {}
+record PersonalDetailsRecorded(String name, String socialSecurityNumber) {}
 
 @EventType
-record RedactionAddressChanged(String street, String city) {}
+record AddressChanged(String street, String city) {}
 
 class EventsRedactionByEventSourceAndTypes {
     // Redacts only the given event types for an event source, leaving every other event type intact.
@@ -19,7 +19,7 @@ class EventsRedactionByEventSourceAndTypes {
             store.getEventLog(),
             eventSourceId,
             "PII erasure",
-            List.of(RedactionPersonalDetailsRecorded.class, RedactionAddressChanged.class));
+            List.of(PersonalDetailsRecorded.class, AddressChanged.class));
     }
 }
 ```

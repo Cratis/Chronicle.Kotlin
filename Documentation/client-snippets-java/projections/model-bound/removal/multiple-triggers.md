@@ -7,24 +7,24 @@ import io.cratis.chronicle.projections.SetFrom;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record MbRemovalMultipleAccountOpened(String name) {}
+record AccountOpened(String name) {}
 
 @EventType
-class MbRemovalMultipleAccountClosed {}
+class AccountClosed {}
 
 @EventType
-record MbRemovalMultipleAccountMerged(String sourceAccountId) {}
+record AccountMerged(String sourceAccountId) {}
 
 @EventType
-class MbRemovalMultipleOrganizationClosed {}
+class OrganizationClosed {}
 
 @ReadModel
-@FromEvent(eventType = MbRemovalMultipleAccountOpened.class)
-@RemovedWith(eventType = MbRemovalMultipleAccountClosed.class)
-@RemovedWith(eventType = MbRemovalMultipleAccountMerged.class, key = "sourceAccountId")
-@RemovedWithJoin(eventType = MbRemovalMultipleOrganizationClosed.class)
+@FromEvent(eventType = AccountOpened.class)
+@RemovedWith(eventType = AccountClosed.class)
+@RemovedWith(eventType = AccountMerged.class, key = "sourceAccountId")
+@RemovedWithJoin(eventType = OrganizationClosed.class)
 class MbRemovalMultipleAccount {
-    @SetFrom(propertyPath = "name", eventType = MbRemovalMultipleAccountOpened.class)
+    @SetFrom(propertyPath = "name", eventType = AccountOpened.class)
     public String name = "";
 }
 ```

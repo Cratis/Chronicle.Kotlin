@@ -7,9 +7,9 @@ import io.cratis.chronicle.projections.Projection;
 class DecFromEventSequenceOrderProjection implements IProjectionFor<DecFromEventSequenceOrder> {
     @Override
     public void define(IProjectionBuilderFor<DecFromEventSequenceOrder> builder) {
-        builder.from(DecFromEventSequenceOrderCreated.class);
-        builder.from(DecFromEventSequenceOrderUpdated.class);
-        builder.from(DecFromEventSequenceOrderShipped.class);
+        builder.from(OrderCreated.class);
+        builder.from(OrderUpdated.class);
+        builder.from(OrderShipped.class);
     }
 }
 ```

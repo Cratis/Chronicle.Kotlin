@@ -4,13 +4,13 @@ import io.cratis.chronicle.events.EventType;
 record DecSetPropsCustomer(String name, String email) {}
 
 @EventType
-record DecSetPropsAccountOpened(
+record AccountOpened(
     String number,
     DecSetPropsCustomer owner,
     String timestamp) {}
 
 @EventType
-record DecSetPropsMoneyDeposited(
+record MoneyDeposited(
     double amount,
     String timestamp) {}
 ```

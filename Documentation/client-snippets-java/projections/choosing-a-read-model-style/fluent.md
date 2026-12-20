@@ -7,19 +7,19 @@ class ChoosingStyleBookStatusProjection implements IProjectionFor<ChoosingStyleB
     @Override
     public void define(IProjectionBuilderFor<ChoosingStyleBookStatus> builder) {
         builder
-            .from(ChoosingStyleBookRegistered.class, fb -> {
+            .from(BookRegistered.class, fb -> {
                 fb.<String>set("id").toEventSourceId();
                 fb.<String>set("title").toProperty("title");
                 fb.<String>set("isbn").toProperty("isbn");
                 fb.<Boolean>set("isBorrowed").toValue(false);
                 fb.<String>set("borrowedBy").toValue(null);
             })
-            .from(ChoosingStyleBookBorrowed.class, fb -> {
+            .from(BookBorrowed.class, fb -> {
                 fb.<String>set("id").toEventSourceId();
                 fb.<Boolean>set("isBorrowed").toValue(true);
                 fb.<String>set("borrowedBy").toProperty("memberName");
             })
-            .from(ChoosingStyleBookReturned.class, fb -> {
+            .from(BookReturned.class, fb -> {
                 fb.<String>set("id").toEventSourceId();
                 fb.<Boolean>set("isBorrowed").toValue(false);
                 fb.<String>set("borrowedBy").toValue(null);

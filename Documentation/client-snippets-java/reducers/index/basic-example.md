@@ -5,10 +5,10 @@ import io.cratis.chronicle.readModels.ReadModel;
 import java.time.Instant;
 
 @EventType
-record ReducersIndexDepositMade(double amount) {}
+record DepositMade(double amount) {}
 
 @EventType
-record ReducersIndexWithdrawalMade(double amount) {}
+record WithdrawalMade(double amount) {}
 
 @ReadModel
 record ReducersIndexAccountBalance(double balance, Instant lastUpdated) {
@@ -19,12 +19,12 @@ record ReducersIndexAccountBalance(double balance, Instant lastUpdated) {
 
 @Reducer
 class ReducersIndexAccountBalanceReducer {
-    ReducersIndexAccountBalance deposited(ReducersIndexDepositMade event, ReducersIndexAccountBalance current) {
+    ReducersIndexAccountBalance deposited(DepositMade event, ReducersIndexAccountBalance current) {
         double currentBalance = current != null ? current.balance() : 0.0;
         return new ReducersIndexAccountBalance(currentBalance + event.amount(), Instant.now());
     }
 
-    ReducersIndexAccountBalance withdrawalMade(ReducersIndexWithdrawalMade event, ReducersIndexAccountBalance current) {
+    ReducersIndexAccountBalance withdrawalMade(WithdrawalMade event, ReducersIndexAccountBalance current) {
         double currentBalance = current != null ? current.balance() : 0.0;
         return new ReducersIndexAccountBalance(currentBalance - event.amount(), Instant.now());
     }

@@ -11,10 +11,10 @@ import io.cratis.chronicle.java.EventSequenceOperationsJavaBridge;
 import io.cratis.chronicle.java.EventSourceOperationsJavaBridge;
 
 @EventType
-record ConcurrencyAccountValidated() {}
+record AccountValidated() {}
 
 @EventType
-record ConcurrencyAccountProcessed() {}
+record AccountProcessed() {}
 
 class EventsConcurrencyForEventSourceOperations {
     // Composes two events against the same event source, with a shared concurrency scope.
@@ -25,8 +25,8 @@ class EventsConcurrencyForEventSourceOperations {
             EventSourceOperationsJavaBridge.withConcurrencyScope(
                 source,
                 scope -> ConcurrencyScopeBuilderJavaBridge.withSequenceNumber(scope, 30).withEventSourceId());
-            EventSourceOperationsJavaBridge.append(source, new ConcurrencyAccountValidated());
-            EventSourceOperationsJavaBridge.append(source, new ConcurrencyAccountProcessed());
+            EventSourceOperationsJavaBridge.append(source, new AccountValidated());
+            EventSourceOperationsJavaBridge.append(source, new AccountProcessed());
         });
 
         return EventSequenceOperationsJavaBridge.perform(operations);

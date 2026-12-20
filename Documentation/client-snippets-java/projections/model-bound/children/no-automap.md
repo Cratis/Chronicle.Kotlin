@@ -9,10 +9,10 @@ import io.cratis.chronicle.readModels.ReadModel;
 import java.util.List;
 
 @EventType
-record MbChildrenNoAutoMapOrderPlaced(String orderId) {}
+record OrderPlaced(String orderId) {}
 
 @EventType
-record MbChildrenNoAutoMapLineItemAdded(
+record LineItemAdded(
     String itemId,
     String productName,
     int quantity,
@@ -20,22 +20,22 @@ record MbChildrenNoAutoMapLineItemAdded(
 ) {}
 
 @ReadModel
-@FromEvent(eventType = MbChildrenNoAutoMapOrderPlaced.class)
+@FromEvent(eventType = OrderPlaced.class)
 record MbChildrenNoAutoMapOrder(
-    @ChildrenFrom(eventType = MbChildrenNoAutoMapLineItemAdded.class, key = "itemId")
+    @ChildrenFrom(eventType = LineItemAdded.class, key = "itemId")
     List<MbChildrenNoAutoMapLineItem> items
 ) {}
 
 // Now you must use @SetFrom for each property
 @NoAutoMap
 record MbChildrenNoAutoMapLineItem(
-    @SetFrom(propertyPath = "productName", eventType = MbChildrenNoAutoMapLineItemAdded.class)
+    @SetFrom(propertyPath = "productName", eventType = LineItemAdded.class)
     String productName,
 
-    @SetFrom(propertyPath = "quantity", eventType = MbChildrenNoAutoMapLineItemAdded.class)
+    @SetFrom(propertyPath = "quantity", eventType = LineItemAdded.class)
     int quantity,
 
-    @SetFrom(propertyPath = "price", eventType = MbChildrenNoAutoMapLineItemAdded.class)
+    @SetFrom(propertyPath = "price", eventType = LineItemAdded.class)
     double price
 ) {}
 ```

@@ -6,7 +6,7 @@ import io.cratis.chronicle.readModels.ReadModel;
 import java.time.Instant;
 
 @EventType
-record PassiveReducersDataRecorded(double value) {}
+record DataRecorded(double value) {}
 
 @ReadModel
 record PassiveReducersAnalytics(int recordCount, double totalValue, Instant lastUpdated) {
@@ -18,7 +18,7 @@ record PassiveReducersAnalytics(int recordCount, double totalValue, Instant last
 @Reducer(isActive = false)
 class PassiveReducersTemporaryAnalyticsReducer {
     PassiveReducersAnalytics recorded(
-            PassiveReducersDataRecorded event,
+            DataRecorded event,
             PassiveReducersAnalytics current,
             EventContext context) {
         int count = current == null ? 0 : current.recordCount();

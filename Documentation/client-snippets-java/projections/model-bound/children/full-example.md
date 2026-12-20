@@ -11,45 +11,45 @@ import java.util.List;
 
 // Events
 @EventType
-record MbChildrenFullOrderCreated(String customerName) {}
+record OrderCreated(String customerName) {}
 
 @EventType
-record MbChildrenFullLineItemAdded(
+record LineItemAdded(
     String itemId,
     String productName,
     int initialQuantity,
     double unitPrice) {}
 
 @EventType
-record MbChildrenFullQuantityAdjusted(String itemId, int newQuantity) {}
+record QuantityAdjusted(String itemId, int newQuantity) {}
 
 @EventType
-record MbChildrenFullLineItemRemoved(String itemId) {}
+record LineItemRemoved(String itemId) {}
 
 // Read Models
 @ReadModel
-@FromEvent(eventType = MbChildrenFullOrderCreated.class)
+@FromEvent(eventType = OrderCreated.class)
 class MbChildrenFullOrder {
-    @SetFrom(propertyPath = "customerName", eventType = MbChildrenFullOrderCreated.class)
+    @SetFrom(propertyPath = "customerName", eventType = OrderCreated.class)
     public String customer = "";
 
-    @ChildrenFrom(eventType = MbChildrenFullLineItemAdded.class, key = "itemId", identifiedBy = "itemId")
-    @ChildrenFrom(eventType = MbChildrenFullQuantityAdjusted.class, key = "itemId", identifiedBy = "itemId")
-    @RemovedWith(eventType = MbChildrenFullLineItemRemoved.class, key = "itemId")
+    @ChildrenFrom(eventType = LineItemAdded.class, key = "itemId", identifiedBy = "itemId")
+    @ChildrenFrom(eventType = QuantityAdjusted.class, key = "itemId", identifiedBy = "itemId")
+    @RemovedWith(eventType = LineItemRemoved.class, key = "itemId")
     public List<MbChildrenFullOrderLine> lines = Collections.emptyList();
 }
 
 class MbChildrenFullOrderLine {
     public String itemId = "";
 
-    @SetFrom(propertyPath = "productName", eventType = MbChildrenFullLineItemAdded.class)
+    @SetFrom(propertyPath = "productName", eventType = LineItemAdded.class)
     public String product = "";
 
-    @SetFrom(propertyPath = "initialQuantity", eventType = MbChildrenFullLineItemAdded.class)
-    @SetFrom(propertyPath = "newQuantity", eventType = MbChildrenFullQuantityAdjusted.class)
+    @SetFrom(propertyPath = "initialQuantity", eventType = LineItemAdded.class)
+    @SetFrom(propertyPath = "newQuantity", eventType = QuantityAdjusted.class)
     public int quantity = 0;
 
-    @SetFrom(propertyPath = "unitPrice", eventType = MbChildrenFullLineItemAdded.class)
+    @SetFrom(propertyPath = "unitPrice", eventType = LineItemAdded.class)
     public double unitPrice = 0.0;
 }
 ```

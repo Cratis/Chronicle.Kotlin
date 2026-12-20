@@ -5,13 +5,13 @@ import io.cratis.chronicle.projections.IProjectionFor
 class CompositeOrderProjection : IProjectionFor<CompositeOrder> {
     override fun define(builder: IProjectionBuilderFor<CompositeOrder>) {
         builder
-            .from(CompositeOrderCreated::class) {
+            .from(OrderCreated::class) {
                 it.usingCompositeKey { key ->
                     key.property("customerId", "customerId")
                         .property("orderNumber", "orderNumber")
                 }
             }
-            .from(CompositeOrderShipped::class) {
+            .from(OrderShipped::class) {
                 it.usingCompositeKey { key ->
                     key.property("customerId", "customerId")
                         .property("orderNumber", "orderNumber")

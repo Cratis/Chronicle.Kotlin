@@ -13,13 +13,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @EventType
-record AppendCollectionItemRegistered(String name) {}
+record ItemRegistered(String name) {}
 
 class WhenCollectingASingleAppend {
     @Test
     void collectsTheEventAndItsResult() throws Exception {
         var log = new EventScenario("testing", "default").getEventLog();
-        var event = new AppendCollectionItemRegistered("Widget");
+        var event = new ItemRegistered("Widget");
         var nextAppend = new CompletableFuture<List<AppendedEventWithResult>>();
         try (var scope = new AppendCollectionScope(log, nextAppend::complete)) {
             new BlockingEventSequence(log).append("item-1", event);

@@ -4,10 +4,10 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record DecFunctionsUserLoggedIn(String username) {}
+record UserLoggedIn(String username) {}
 
 @EventType
-record DecFunctionsUserPerformedAction(String username, String actionType) {}
+record UserPerformedAction(String username, String actionType) {}
 
 class DecFunctionsUserActivity {
     public String username = "";
@@ -20,10 +20,10 @@ class DecFunctionsUserActivityProjection implements IProjectionFor<DecFunctionsU
     public void define(IProjectionBuilderFor<DecFunctionsUserActivity> builder) {
         builder
             .autoMap()
-            .from(DecFunctionsUserLoggedIn.class, fb -> {
+            .from(UserLoggedIn.class, fb -> {
                 fb.count("loginCount");
             })
-            .from(DecFunctionsUserPerformedAction.class, fb -> {
+            .from(UserPerformedAction.class, fb -> {
                 fb.count("actionCount");
             });
     }

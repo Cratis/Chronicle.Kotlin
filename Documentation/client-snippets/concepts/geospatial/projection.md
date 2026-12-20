@@ -6,7 +6,7 @@ import io.cratis.chronicle.projections.IProjectionFor
 import io.cratis.chronicle.projections.Projection
 
 @EventType
-data class GeospatialProjAssetLocationUpdated(val location: Point)
+data class AssetLocationUpdated(val location: Point)
 
 data class GeospatialProjAssetReadModel(val id: String = "", val location: Point? = null)
 
@@ -14,7 +14,7 @@ data class GeospatialProjAssetReadModel(val id: String = "", val location: Point
 @Projection
 class GeospatialProjAssetProjection : IProjectionFor<GeospatialProjAssetReadModel> {
     override fun define(builder: IProjectionBuilderFor<GeospatialProjAssetReadModel>) {
-        builder.from(GeospatialProjAssetLocationUpdated::class)
+        builder.from(AssetLocationUpdated::class)
     }
 }
 ```

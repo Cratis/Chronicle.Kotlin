@@ -8,7 +8,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @EventType
-record EventProcessingContextOrderPlaced(UUID orderId, double amount) {}
+record OrderPlaced(UUID orderId, double amount) {}
 
 @ReadModel
 record EventProcessingOrderSummaryWithContext(
@@ -24,7 +24,7 @@ record EventProcessingOrderSummaryWithContext(
 
 @Reducer
 class EventProcessingOrderSummaryWithContextReducer {
-    EventProcessingOrderSummaryWithContext placed(EventProcessingContextOrderPlaced event, EventProcessingOrderSummaryWithContext current, EventContext context) {
+    EventProcessingOrderSummaryWithContext placed(OrderPlaced event, EventProcessingOrderSummaryWithContext current, EventContext context) {
         return new EventProcessingOrderSummaryWithContext(
             event.orderId(),
             event.amount(),

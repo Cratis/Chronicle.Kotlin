@@ -7,15 +7,15 @@ import io.cratis.chronicle.projections.FromEvent
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class FilteringWithReactorOrderPlaced(val customerId: String, val totalAmount: Double)
+data class OrderPlaced(val customerId: String, val totalAmount: Double)
 
 // --- Append call ---
 // Carries the "premium" tag for orders that qualify
-// eventStore.eventLog.append(orderId, FilteringWithReactorOrderPlaced(customerId, total), AppendOptions(tags = listOf("premium")))
+// eventStore.eventLog.append(orderId, OrderPlaced(customerId, total), AppendOptions(tags = listOf("premium")))
 
 // --- Projection: receives every OrderPlaced ---
 @ReadModel
-@FromEvent(FilteringWithReactorOrderPlaced::class)
+@FromEvent(OrderPlaced::class)
 data class FilteringWithReactorOrderSummary(
     val customerId: String = "",
     val totalAmount: Double = 0.0
@@ -25,7 +25,7 @@ data class FilteringWithReactorOrderSummary(
 @Reactor
 @FilterEventsByTag("premium")
 class FilteringWithReactorPremiumOrderNotifier {
-    fun placed(event: FilteringWithReactorOrderPlaced, context: EventContext) {
+    fun placed(event: OrderPlaced, context: EventContext) {
     }
 }
 ```

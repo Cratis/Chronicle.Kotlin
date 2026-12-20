@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @EventType
-record EventProcessingInvalidDataDetected(String reason) {}
+record InvalidDataDetected(String reason) {}
 
 @ReadModel
 record EventProcessingValidationResult(boolean isValid, List<String> errors) {
@@ -18,7 +18,7 @@ record EventProcessingValidationResult(boolean isValid, List<String> errors) {
 
 @Reducer
 class EventProcessingValidationResultReducer {
-    EventProcessingValidationResult detected(EventProcessingInvalidDataDetected event, EventProcessingValidationResult current) {
+    EventProcessingValidationResult detected(InvalidDataDetected event, EventProcessingValidationResult current) {
         List<String> errors = new ArrayList<>(current == null ? List.of() : current.errors());
         errors.add(event.reason());
 

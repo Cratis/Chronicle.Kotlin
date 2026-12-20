@@ -11,46 +11,46 @@ import java.time.Instant
 
 // Events
 @EventType
-data class MbCountersUserLoggedInFull(val timestamp: Instant)
+data class UserLoggedIn(val timestamp: Instant)
 
 @EventType
-data class MbCountersUserLoggedOutFull(val timestamp: Instant)
+data class UserLoggedOut(val timestamp: Instant)
 
 @EventType
-data class MbCountersPurchaseMade(val amount: Double)
+data class PurchaseMade(val amount: Double)
 
 @EventType
-data class MbCountersRefundIssued(val amount: Double)
+data class RefundIssued(val amount: Double)
 
 // Read Model
 @ReadModel
-@FromEvent(MbCountersUserLoggedInFull::class)
-@FromEvent(MbCountersUserLoggedOutFull::class)
-@FromEvent(MbCountersPurchaseMade::class)
-@FromEvent(MbCountersRefundIssued::class)
+@FromEvent(UserLoggedIn::class)
+@FromEvent(UserLoggedOut::class)
+@FromEvent(PurchaseMade::class)
+@FromEvent(RefundIssued::class)
 data class MbCountersUserActivity(
     // Track login/logout counts
-    @Count(MbCountersUserLoggedInFull::class)
+    @Count(UserLoggedIn::class)
     val totalLogins: Int = 0,
 
-    @Count(MbCountersUserLoggedOutFull::class)
+    @Count(UserLoggedOut::class)
     val totalLogouts: Int = 0,
 
     // Track active sessions
-    @Increment(MbCountersUserLoggedInFull::class)
-    @Decrement(MbCountersUserLoggedOutFull::class)
+    @Increment(UserLoggedIn::class)
+    @Decrement(UserLoggedOut::class)
     val activeSessions: Int = 0,
 
     // Track transaction counts
-    @Count(MbCountersPurchaseMade::class)
+    @Count(PurchaseMade::class)
     val purchaseCount: Int = 0,
 
-    @Count(MbCountersRefundIssued::class)
+    @Count(RefundIssued::class)
     val refundCount: Int = 0,
 
     // Track transaction values
-    @AddFrom(MbCountersPurchaseMade::class, "amount")
-    @SubtractFrom(MbCountersRefundIssued::class, "amount")
+    @AddFrom(PurchaseMade::class, "amount")
+    @SubtractFrom(RefundIssued::class, "amount")
     val netSpent: Double = 0.0
 )
 ```

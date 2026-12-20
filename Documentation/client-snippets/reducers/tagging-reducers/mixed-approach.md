@@ -11,9 +11,9 @@ data class TaggingReducersExecutiveDashboard(val metricCount: Int = 0)
 @Tag("Analytics", "Reporting")
 @Tag("Executive")
 class TaggingReducersExecutiveDashboardReducer {
-    fun on(event: TaggingReducersKpiRecorded) = TaggingReducersExecutiveDashboard(event.metricCount)
+    fun on(event: KpiRecorded) = TaggingReducersExecutiveDashboard(event.metricCount)
 }
 
 @EventType
-data class TaggingReducersKpiRecorded(val metricCount: Int = 0)
+data class KpiRecorded(val metricCount: Int = 0)
 ```

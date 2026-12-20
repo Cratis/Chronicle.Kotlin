@@ -2,14 +2,14 @@
 import io.cratis.chronicle.events.EventType
 
 @EventType
-data class DecNotRewindableUserAction(
+data class UserActionRecorded(
     val userId: String,
     val actionType: String,
     val details: String
 )
 
 @EventType
-data class DecNotRewindableSystemEvent(
+data class SystemActivityRecorded(
     val componentName: String,
     val eventType: String,
     val data: String

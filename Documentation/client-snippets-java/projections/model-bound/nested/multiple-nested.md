@@ -6,22 +6,22 @@ import io.cratis.chronicle.projections.Nested;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record SliceCreatedForNestedMultiple(String name) {}
+record SliceCreated(String name) {}
 
 @EventType
-record CommandSetForNestedMultiple(String name, String schema) {}
+record CommandSet(String name, String schema) {}
 
 @EventType
-record CommandClearedForNestedMultiple() {}
+record CommandCleared() {}
 
 @EventType
-record ValidationConfiguredForNestedMultiple(String rules, boolean isStrict) {}
+record ValidationConfigured(String rules, boolean isStrict) {}
 
 @EventType
-record ValidationRemovedForNestedMultiple() {}
+record ValidationRemoved() {}
 
 @ReadModel
-@FromEvent(eventType = SliceCreatedForNestedMultiple.class)
+@FromEvent(eventType = SliceCreated.class)
 record SliceWithMultipleNestedObjects(
     String name,
 
@@ -32,11 +32,11 @@ record SliceWithMultipleNestedObjects(
     ValidationConfigNestedMultiple validation
 ) {}
 
-@FromEvent(eventType = CommandSetForNestedMultiple.class)
-@ClearWith(eventType = CommandClearedForNestedMultiple.class)
+@FromEvent(eventType = CommandSet.class)
+@ClearWith(eventType = CommandCleared.class)
 record CommandItemNestedMultiple(String name, String schema) {}
 
-@FromEvent(eventType = ValidationConfiguredForNestedMultiple.class)
-@ClearWith(eventType = ValidationRemovedForNestedMultiple.class)
+@FromEvent(eventType = ValidationConfigured.class)
+@ClearWith(eventType = ValidationRemoved.class)
 record ValidationConfigNestedMultiple(String rules, boolean isStrict) {}
 ```

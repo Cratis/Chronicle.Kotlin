@@ -4,28 +4,28 @@ import io.cratis.chronicle.events.migrations.EventTypeMigration;
 import io.cratis.chronicle.events.migrations.EventTypeMigrationBuilder;
 
 @EventType(id = "author-registered", generation = 2)
-record MigrationsAuthorRegistered(String firstName, String lastName) {
+record AuthorRegistered(String firstName, String lastName) {
 }
 
 @EventType(id = "author-registered", generation = 1)
-record MigrationsAuthorRegisteredV1(String name) {
+record AuthorRegisteredV1(String name) {
 }
 
 class MigrationsAuthorRegisteredMigration
-        extends EventTypeMigration<MigrationsAuthorRegistered, MigrationsAuthorRegisteredV1> {
+        extends EventTypeMigration<AuthorRegistered, AuthorRegisteredV1> {
     MigrationsAuthorRegisteredMigration() {
-        super(MigrationsAuthorRegistered.class, MigrationsAuthorRegisteredV1.class);
+        super(AuthorRegistered.class, AuthorRegisteredV1.class);
     }
 
     @Override
-    public void upcast(EventTypeMigrationBuilder<MigrationsAuthorRegistered, MigrationsAuthorRegisteredV1> builder) {
+    public void upcast(EventTypeMigrationBuilder<AuthorRegistered, AuthorRegisteredV1> builder) {
         builder
             .split("firstName", "name", " ", 0)
             .split("lastName", "name", " ", 1);
     }
 
     @Override
-    public void downcast(EventTypeMigrationBuilder<MigrationsAuthorRegisteredV1, MigrationsAuthorRegistered> builder) {
+    public void downcast(EventTypeMigrationBuilder<AuthorRegisteredV1, AuthorRegistered> builder) {
         builder.combine("name", " ", "firstName", "lastName");
     }
 }

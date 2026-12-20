@@ -4,30 +4,30 @@ import io.cratis.chronicle.events.migrations.EventTypeMigration
 import io.cratis.chronicle.events.migrations.EventTypeMigrationBuilder
 
 @EventType(id = "shipping-address-recorded", generation = 2)
-data class MigrationsCombineShippingAddressRecorded(val formattedAddress: String)
+data class ShippingAddressRecorded(val formattedAddress: String)
 
 @EventType(id = "shipping-address-recorded", generation = 1)
-data class MigrationsCombineShippingAddressRecordedV1(val street: String, val city: String)
+data class ShippingAddressRecordedV1(val street: String, val city: String)
 
 class MigrationsCombineShippingAddressRecordedMigration :
-    EventTypeMigration<MigrationsCombineShippingAddressRecorded, MigrationsCombineShippingAddressRecordedV1>(
-        MigrationsCombineShippingAddressRecorded::class,
-        MigrationsCombineShippingAddressRecordedV1::class
+    EventTypeMigration<ShippingAddressRecorded, ShippingAddressRecordedV1>(
+        ShippingAddressRecorded::class,
+        ShippingAddressRecordedV1::class
     ) {
-    override fun upcast(builder: EventTypeMigrationBuilder<MigrationsCombineShippingAddressRecorded, MigrationsCombineShippingAddressRecordedV1>) {
+    override fun upcast(builder: EventTypeMigrationBuilder<ShippingAddressRecorded, ShippingAddressRecordedV1>) {
         // Joins with space separator
         builder.combine(
-            MigrationsCombineShippingAddressRecorded::formattedAddress,
+            ShippingAddressRecorded::formattedAddress,
             " ",
-            MigrationsCombineShippingAddressRecordedV1::street,
-            MigrationsCombineShippingAddressRecordedV1::city
+            ShippingAddressRecordedV1::street,
+            ShippingAddressRecordedV1::city
         )
     }
 
-    override fun downcast(builder: EventTypeMigrationBuilder<MigrationsCombineShippingAddressRecordedV1, MigrationsCombineShippingAddressRecorded>) {
+    override fun downcast(builder: EventTypeMigrationBuilder<ShippingAddressRecordedV1, ShippingAddressRecorded>) {
         builder
-            .split(MigrationsCombineShippingAddressRecordedV1::street, MigrationsCombineShippingAddressRecorded::formattedAddress, " ", 0)
-            .split(MigrationsCombineShippingAddressRecordedV1::city, MigrationsCombineShippingAddressRecorded::formattedAddress, " ", 1)
+            .split(ShippingAddressRecordedV1::street, ShippingAddressRecorded::formattedAddress, " ", 0)
+            .split(ShippingAddressRecordedV1::city, ShippingAddressRecorded::formattedAddress, " ", 1)
     }
 }
 ```

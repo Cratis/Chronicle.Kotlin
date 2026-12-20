@@ -4,7 +4,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class IndexAutoMapAccountOpened(
+data class AccountOpened(
     val name: String,
     val balance: Double
 )
@@ -17,7 +17,7 @@ data class IndexAutoMapAccountInfo(
 class IndexAutoMapAccountProjection : IProjectionFor<IndexAutoMapAccountInfo> {
     override fun define(builder: IProjectionBuilderFor<IndexAutoMapAccountInfo>) {
         // No configure block — matching properties are mapped automatically.
-        builder.from(IndexAutoMapAccountOpened::class)
+        builder.from(AccountOpened::class)
     }
 }
 ```

@@ -8,7 +8,7 @@ import io.cratis.chronicle.projections.Projection;
 import io.cratis.chronicle.java.ProjectionBuilderJavaBridge;
 
 @EventType
-record GeospatialProjAssetLocationUpdated(Point location) {}
+record AssetLocationUpdated(Point location) {}
 
 record GeospatialProjAssetReadModel(String id, Point location) {}
 
@@ -17,7 +17,7 @@ record GeospatialProjAssetReadModel(String id, Point location) {}
 class GeospatialProjAssetProjection implements IProjectionFor<GeospatialProjAssetReadModel> {
     @Override
     public void define(IProjectionBuilderFor<GeospatialProjAssetReadModel> builder) {
-        ProjectionBuilderJavaBridge.from(builder, GeospatialProjAssetLocationUpdated.class);
+        ProjectionBuilderJavaBridge.from(builder, AssetLocationUpdated.class);
     }
 }
 ```

@@ -7,29 +7,29 @@ import io.cratis.chronicle.observation.Observes;
 import io.cratis.chronicle.observation.Reducer;
 
 @EventType
-record BatchAccountOpened(String owner) {}
+record AccountOpened(String owner) {}
 
 @EventType
-record BatchMoneyDeposited(double amount) {}
+record MoneyDeposited(double amount) {}
 
 @EventType
-record BatchMoneyWithdrawn(double amount) {}
+record MoneyWithdrawn(double amount) {}
 
 record BatchAccount(String owner, double balance) {}
 
 @Reducer
 class BatchAccountReducer {
-    @Observes(BatchAccountOpened.class)
-    @Observes(BatchMoneyDeposited.class)
-    @Observes(BatchMoneyWithdrawn.class)
+    @Observes(AccountOpened.class)
+    @Observes(MoneyDeposited.class)
+    @Observes(MoneyWithdrawn.class)
     public BatchAccount reduce(EventBatch events, BatchAccount current, BatchContext context) {
         BatchAccount account = current;
         for (EventAndContext e : events) {
-            if (e.getEvent() instanceof BatchAccountOpened opened) {
+            if (e.getEvent() instanceof AccountOpened opened) {
                 account = new BatchAccount(opened.owner(), 0);
-            } else if (e.getEvent() instanceof BatchMoneyDeposited deposited && account != null) {
+            } else if (e.getEvent() instanceof MoneyDeposited deposited && account != null) {
                 account = new BatchAccount(account.owner(), account.balance() + deposited.amount());
-            } else if (e.getEvent() instanceof BatchMoneyWithdrawn withdrawn && account != null) {
+            } else if (e.getEvent() instanceof MoneyWithdrawn withdrawn && account != null) {
                 account = new BatchAccount(account.owner(), account.balance() - withdrawn.amount());
             }
         }

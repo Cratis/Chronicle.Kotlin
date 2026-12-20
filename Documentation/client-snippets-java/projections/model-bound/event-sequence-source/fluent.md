@@ -5,7 +5,7 @@ import io.cratis.chronicle.projections.IProjectionFor;
 import io.cratis.chronicle.projections.Projection;
 
 @EventType
-record MbEventSeqFluentOrderPlaced(double amount) {
+record OrderPlaced(double amount) {
 }
 
 class MbEventSeqFluentOrderSummary {
@@ -16,7 +16,7 @@ class MbEventSeqFluentOrderSummary {
 class MbEventSeqFluentOrderProjection implements IProjectionFor<MbEventSeqFluentOrderSummary> {
     @Override
     public void define(IProjectionBuilderFor<MbEventSeqFluentOrderSummary> builder) {
-        builder.from(MbEventSeqFluentOrderPlaced.class,
+        builder.from(OrderPlaced.class,
             from -> from.<Double>set("totalAmount").toProperty("amount"));
     }
 }

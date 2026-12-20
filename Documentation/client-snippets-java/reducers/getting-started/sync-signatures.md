@@ -5,13 +5,13 @@ import io.cratis.chronicle.observation.Reducer;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record ReducersSignaturesOpened(String orderId) {}
+record OrderOpened(String orderId) {}
 
 @EventType
-record ReducersSignaturesItemAdded(double amount) {}
+record ItemAdded(double amount) {}
 
 @EventType
-record ReducersSignaturesClosed(String reason) {}
+record OrderClosed(String reason) {}
 
 @ReadModel
 record ReducersSignaturesOrder(String orderId, double total, String closedAt) {
@@ -23,12 +23,12 @@ record ReducersSignaturesOrder(String orderId, double total, String closedAt) {
 @Reducer
 class ReducersSignaturesOrderReducer {
     // (event) - the state so far is not needed
-    ReducersSignaturesOrder opened(ReducersSignaturesOpened event) {
+    ReducersSignaturesOrder opened(OrderOpened event) {
         return new ReducersSignaturesOrder(event.orderId(), 0.0, "");
     }
 
     // (event, current) - current is null until the first event for an event source
-    ReducersSignaturesOrder itemAdded(ReducersSignaturesItemAdded event, ReducersSignaturesOrder current) {
+    ReducersSignaturesOrder itemAdded(ItemAdded event, ReducersSignaturesOrder current) {
         if (current == null) return null;
         return new ReducersSignaturesOrder(
             current.orderId(),
@@ -38,7 +38,7 @@ class ReducersSignaturesOrderReducer {
 
     // (event, current, context) - context carries the event's metadata
     ReducersSignaturesOrder closed(
-            ReducersSignaturesClosed event,
+            OrderClosed event,
             ReducersSignaturesOrder current,
             EventContext context) {
         if (current == null) return null;

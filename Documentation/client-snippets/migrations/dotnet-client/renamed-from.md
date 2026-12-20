@@ -4,22 +4,22 @@ import io.cratis.chronicle.events.migrations.EventTypeMigration
 import io.cratis.chronicle.events.migrations.EventTypeMigrationBuilder
 
 @EventType(id = "dotnet-client-customer-registered", generation = 2)
-data class MigrationsDotnetClientRenamedFromCustomerRegistered(val email: String)
+data class CustomerRegistered(val email: String)
 
 @EventType(id = "dotnet-client-customer-registered", generation = 1)
-data class MigrationsDotnetClientRenamedFromCustomerRegisteredV1(val emailAddress: String)
+data class CustomerRegisteredV1(val emailAddress: String)
 
 class MigrationsDotnetClientRenamedFromCustomerRegisteredMigration :
-    EventTypeMigration<MigrationsDotnetClientRenamedFromCustomerRegistered, MigrationsDotnetClientRenamedFromCustomerRegisteredV1>(
-        MigrationsDotnetClientRenamedFromCustomerRegistered::class,
-        MigrationsDotnetClientRenamedFromCustomerRegisteredV1::class
+    EventTypeMigration<CustomerRegistered, CustomerRegisteredV1>(
+        CustomerRegistered::class,
+        CustomerRegisteredV1::class
     ) {
-    override fun upcast(builder: EventTypeMigrationBuilder<MigrationsDotnetClientRenamedFromCustomerRegistered, MigrationsDotnetClientRenamedFromCustomerRegisteredV1>) {
-        builder.renamedFrom(MigrationsDotnetClientRenamedFromCustomerRegistered::email, MigrationsDotnetClientRenamedFromCustomerRegisteredV1::emailAddress)
+    override fun upcast(builder: EventTypeMigrationBuilder<CustomerRegistered, CustomerRegisteredV1>) {
+        builder.renamedFrom(CustomerRegistered::email, CustomerRegisteredV1::emailAddress)
     }
 
-    override fun downcast(builder: EventTypeMigrationBuilder<MigrationsDotnetClientRenamedFromCustomerRegisteredV1, MigrationsDotnetClientRenamedFromCustomerRegistered>) {
-        builder.renamedFrom(MigrationsDotnetClientRenamedFromCustomerRegisteredV1::emailAddress, MigrationsDotnetClientRenamedFromCustomerRegistered::email)
+    override fun downcast(builder: EventTypeMigrationBuilder<CustomerRegisteredV1, CustomerRegistered>) {
+        builder.renamedFrom(CustomerRegisteredV1::emailAddress, CustomerRegistered::email)
     }
 }
 ```

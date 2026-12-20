@@ -8,12 +8,12 @@ import io.cratis.chronicle.readModels.Passive;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record DesigningReadModelsCustomerNamed(String name) {}
+record CustomerNamed(String name) {}
 
 // Nothing materializes this read model: every read computes it from the event log.
 @Passive
 @ReadModel
-@FromEvent(eventType = DesigningReadModelsCustomerNamed.class)
+@FromEvent(eventType = CustomerNamed.class)
 class DesigningReadModelsCustomerDetail {
     public String name = "";
 }

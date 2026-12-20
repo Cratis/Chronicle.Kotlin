@@ -9,7 +9,7 @@ import io.cratis.chronicle.observation.Reducer;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record ReducersFilteringInvoiceIssued(double amount) {}
+record InvoiceIssued(double amount) {}
 
 @ReadModel
 record ReducersFilteringCustomerInvoiceTotal(double amount) {
@@ -29,7 +29,7 @@ class ReducersFilteringInvoicingService {
         EventLogJavaBridge.append(
             eventLog,
             eventSourceId,
-            new ReducersFilteringInvoiceIssued(amount),
+            new InvoiceIssued(amount),
             new AppendOptionsBuilder().eventSourceType("customer").build());
     }
 }
@@ -37,7 +37,7 @@ class ReducersFilteringInvoicingService {
 @Reducer
 @EventSourceType("customer")
 class ReducersFilteringCustomerInvoiceTotalReducer {
-    ReducersFilteringCustomerInvoiceTotal issued(ReducersFilteringInvoiceIssued event, ReducersFilteringCustomerInvoiceTotal current, EventContext context) {
+    ReducersFilteringCustomerInvoiceTotal issued(InvoiceIssued event, ReducersFilteringCustomerInvoiceTotal current, EventContext context) {
         double amount = current == null ? 0.0 : current.amount();
         return new ReducersFilteringCustomerInvoiceTotal(amount + event.amount());
     }

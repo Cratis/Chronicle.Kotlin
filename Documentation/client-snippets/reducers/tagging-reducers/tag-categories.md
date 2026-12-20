@@ -18,9 +18,9 @@ data class TaggingReducersCategoryExamples(val id: UUID = UUID(0, 0))
 @Tag("Aggregates", "Summaries", "Metrics")
 @Reducer
 class TaggingReducersCategoryExamplesReducer {
-    fun on(event: TaggingReducersCategoryOrderPlaced) = TaggingReducersCategoryExamples(event.id)
+    fun on(event: OrderPlaced) = TaggingReducersCategoryExamples(event.id)
 }
 
 @EventType
-data class TaggingReducersCategoryOrderPlaced(val id: UUID = UUID(0, 0))
+data class OrderPlaced(val id: UUID = UUID(0, 0))
 ```

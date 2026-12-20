@@ -6,14 +6,14 @@ import io.cratis.chronicle.projections.IProjectionFor;
 import java.math.BigDecimal;
 
 @EventType
-record DecConstantKeyOrderPlaced(BigDecimal total) {}
+record OrderPlaced(BigDecimal total) {}
 
 record DecConstantKeyGlobalCounter(int totalOrders) {}
 
 class DecConstantKeyGlobalCounterProjection implements IProjectionFor<DecConstantKeyGlobalCounter> {
     @Override
     public void define(IProjectionBuilderFor<DecConstantKeyGlobalCounter> builder) {
-        builder.from(DecConstantKeyOrderPlaced.class, placed -> placed.usingConstantKey("global").count("totalOrders"));
+        builder.from(OrderPlaced.class, placed -> placed.usingConstantKey("global").count("totalOrders"));
     }
 }
 ```

@@ -8,31 +8,31 @@ import io.cratis.chronicle.readModels.ReadModel;
 
 // Events
 @EventType
-record MbConstantKeyProductPurchased(String productId, double amount) {}
+record ProductPurchased(String productId, double amount) {}
 
 @EventType
-record MbConstantKeyProductReturned(String productId, double amount) {}
+record ProductReturned(String productId, double amount) {}
 
 @EventType
-record MbConstantKeyPageViewed(String pageUrl) {}
+record PageViewed(String pageUrl) {}
 
 // Global read model
 @ReadModel
-@FromEvent(eventType = MbConstantKeyProductPurchased.class)
-@FromEvent(eventType = MbConstantKeyProductReturned.class)
-@FromEvent(eventType = MbConstantKeyPageViewed.class)
+@FromEvent(eventType = ProductPurchased.class)
+@FromEvent(eventType = ProductReturned.class)
+@FromEvent(eventType = PageViewed.class)
 class MbConstantKeyStoreMetrics {
-    @Count(eventType = MbConstantKeyProductPurchased.class, constantKey = "store")
+    @Count(eventType = ProductPurchased.class, constantKey = "store")
     public int totalPurchases = 0;
 
-    @Count(eventType = MbConstantKeyProductReturned.class, constantKey = "store")
+    @Count(eventType = ProductReturned.class, constantKey = "store")
     public int totalReturns = 0;
 
-    @Increment(eventType = MbConstantKeyProductPurchased.class, constantKey = "store")
-    @Decrement(eventType = MbConstantKeyProductReturned.class, constantKey = "store")
+    @Increment(eventType = ProductPurchased.class, constantKey = "store")
+    @Decrement(eventType = ProductReturned.class, constantKey = "store")
     public int netTransactions = 0;
 
-    @Count(eventType = MbConstantKeyPageViewed.class, constantKey = "store")
+    @Count(eventType = PageViewed.class, constantKey = "store")
     public int totalPageViews = 0;
 }
 ```

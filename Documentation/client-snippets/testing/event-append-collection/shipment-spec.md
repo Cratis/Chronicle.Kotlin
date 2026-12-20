@@ -20,12 +20,12 @@ suspend fun assertShipmentAppend(eventLog: IEventLog) = withTimeout(5_000) {
             .toList()
             .flatten()
     }
-    assertTrue(eventLog.append(orderId, AppendCollectionOrderPlaced(orderId)).isSuccess)
+    assertTrue(eventLog.append(orderId, OrderPlaced(orderId)).isSuccess)
 
     val recorded = appends.await()
-    assertEquals(AppendCollectionOrderPlaced(orderId), recorded.single { it.event is AppendCollectionOrderPlaced }.event)
-    val shipment = recorded.single { it.event is AppendCollectionShipmentScheduled }
-    assertEquals(AppendCollectionShipmentScheduled(orderId), shipment.event)
+    assertEquals(OrderPlaced(orderId), recorded.single { it.event is OrderPlaced }.event)
+    val shipment = recorded.single { it.event is ShipmentScheduled }
+    assertEquals(ShipmentScheduled(orderId), shipment.event)
     assertTrue(shipment.result.isSuccess)
     assertTrue(shipment.result.sequenceNumber.isActualValue)
 }

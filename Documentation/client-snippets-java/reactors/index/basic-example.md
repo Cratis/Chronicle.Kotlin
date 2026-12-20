@@ -5,11 +5,11 @@ import io.cratis.chronicle.observation.Reactor;
 import java.time.Instant;
 
 @EventType
-record ReactorsIndexEmailConfirmed(String email) {}
+record EmailConfirmed(String email) {}
 
 @Reactor
 class ReactorsIndexEmailNotificationsReactor {
-    void confirmed(ReactorsIndexEmailConfirmed event, EventContext context) {
+    void confirmed(EmailConfirmed event, EventContext context) {
         sendConfirmation(event.email(), context.getOccurred());
     }
 

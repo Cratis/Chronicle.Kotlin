@@ -2,7 +2,7 @@
 import io.cratis.chronicle.events.EventType
 
 @EventType
-data class CompositeOrderCreated(
+data class OrderCreated(
     val customerId: String,
     val orderNumber: String,
     val customerName: String,
@@ -10,14 +10,14 @@ data class CompositeOrderCreated(
 )
 
 @EventType
-data class CompositeOrderShipped(
+data class OrderShipped(
     val customerId: String,
     val orderNumber: String,
     val shippedDate: String
 )
 
 @EventType
-data class CompositeUserAction(
+data class UserActionRecorded(
     val userId: String,
     val action: String,
     val details: String

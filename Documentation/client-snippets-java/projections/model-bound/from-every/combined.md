@@ -6,25 +6,25 @@ import io.cratis.chronicle.projections.SetFrom;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record UserRegisteredForEvery(String name, String email) {}
+record UserRegistered(String name, String email) {}
 
 @EventType
-record UserNameChangedForEvery(String newName) {}
+record UserNameChanged(String newName) {}
 
 @EventType
-record UserEmailChangedForEvery(String newEmail) {}
+record UserEmailChanged(String newEmail) {}
 
 @ReadModel
-@FromEvent(eventType = UserRegisteredForEvery.class)
-@FromEvent(eventType = UserNameChangedForEvery.class)
-@FromEvent(eventType = UserEmailChangedForEvery.class)
+@FromEvent(eventType = UserRegistered.class)
+@FromEvent(eventType = UserNameChanged.class)
+@FromEvent(eventType = UserEmailChanged.class)
 class UserProfileFromEvery {
-    @SetFrom(propertyPath = "name", eventType = UserRegisteredForEvery.class)
-    @SetFrom(propertyPath = "newName", eventType = UserNameChangedForEvery.class)
+    @SetFrom(propertyPath = "name", eventType = UserRegistered.class)
+    @SetFrom(propertyPath = "newName", eventType = UserNameChanged.class)
     public String name = "";
 
-    @SetFrom(propertyPath = "email", eventType = UserRegisteredForEvery.class)
-    @SetFrom(propertyPath = "newEmail", eventType = UserEmailChangedForEvery.class)
+    @SetFrom(propertyPath = "email", eventType = UserRegistered.class)
+    @SetFrom(propertyPath = "newEmail", eventType = UserEmailChanged.class)
     public String email = "";
 
     @FromEvery(contextProperty = "occurred")

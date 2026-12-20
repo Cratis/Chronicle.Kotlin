@@ -20,7 +20,7 @@ suspend fun collectAppends(record: (List<AppendedEventWithResult>) -> Unit) = co
         }
     }
     try {
-        eventLog.append("item-1", AppendCollectionItemRegistered("Widget"))
+        eventLog.append("item-1", ItemRegistered("Widget"))
         withTimeout(5_000) { received.await() }
     } finally {
         collector.cancelAndJoin()

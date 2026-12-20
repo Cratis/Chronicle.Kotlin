@@ -13,18 +13,18 @@ import io.cratis.chronicle.java.ConcurrencyScopeBuilderJavaBridge;
 import io.cratis.chronicle.java.EventSequenceJavaBridge;
 
 @EventType
-record ConcurrencyMoneyWithdrawnForTransfer(double amount) {}
+record MoneyWithdrawn(double amount) {}
 
 @EventType
-record ConcurrencyMoneyDepositedForTransfer(double amount) {}
+record MoneyDeposited(double amount) {}
 
 class EventsConcurrencyAppendMany {
     // Appends to two event sources as one atomic batch, each checked against its own expected
     // sequence number.
     List<AppendResult> transferMoney(EventStore store, String fromAccount, String toAccount, double amount) {
         List<EventForEventSourceId> events = List.of(
-            new EventForEventSourceId(fromAccount, new ConcurrencyMoneyWithdrawnForTransfer(amount)),
-            new EventForEventSourceId(toAccount, new ConcurrencyMoneyDepositedForTransfer(amount)));
+            new EventForEventSourceId(fromAccount, new MoneyWithdrawn(amount)),
+            new EventForEventSourceId(toAccount, new MoneyDeposited(amount)));
 
         ConcurrencyScope fromScope = ConcurrencyScopeBuilderJavaBridge
             .withSequenceNumber(new ConcurrencyScopeBuilder(), 50)

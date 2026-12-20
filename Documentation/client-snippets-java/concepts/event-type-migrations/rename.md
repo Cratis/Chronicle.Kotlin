@@ -4,28 +4,28 @@ import io.cratis.chronicle.events.migrations.EventTypeMigration;
 import io.cratis.chronicle.events.migrations.EventTypeMigrationBuilder;
 
 @EventType(id = "payment-processed", generation = 2)
-record MigrationsRenamePaymentProcessed(double amount) {
+record PaymentProcessed(double amount) {
 }
 
 @EventType(id = "payment-processed", generation = 1)
-record MigrationsRenamePaymentProcessedV1(double oldAmount) {
+record PaymentProcessedV1(double oldAmount) {
 }
 
 class MigrationsRenamePaymentProcessedMigration
-        extends EventTypeMigration<MigrationsRenamePaymentProcessed, MigrationsRenamePaymentProcessedV1> {
+        extends EventTypeMigration<PaymentProcessed, PaymentProcessedV1> {
     MigrationsRenamePaymentProcessedMigration() {
-        super(MigrationsRenamePaymentProcessed.class, MigrationsRenamePaymentProcessedV1.class);
+        super(PaymentProcessed.class, PaymentProcessedV1.class);
     }
 
     @Override
     public void upcast(
-            EventTypeMigrationBuilder<MigrationsRenamePaymentProcessed, MigrationsRenamePaymentProcessedV1> builder) {
+            EventTypeMigrationBuilder<PaymentProcessed, PaymentProcessedV1> builder) {
         builder.renamedFrom("amount", "oldAmount");
     }
 
     @Override
     public void downcast(
-            EventTypeMigrationBuilder<MigrationsRenamePaymentProcessedV1, MigrationsRenamePaymentProcessed> builder) {
+            EventTypeMigrationBuilder<PaymentProcessedV1, PaymentProcessed> builder) {
         builder.renamedFrom("oldAmount", "amount");
     }
 }

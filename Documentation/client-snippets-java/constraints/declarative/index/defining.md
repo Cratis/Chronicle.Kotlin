@@ -6,10 +6,10 @@ import io.cratis.chronicle.events.EventType;
 public class ConstraintsDeclarativeIndexDefining {
     // Use model-bound annotations to pair a uniqueness rule with its release event.
     @EventType
-    public record ConstraintsDeclarativeIndexProjectCreated(@Unique(id = "UniqueProjectName") String name) {}
+    public record ProjectCreated(@Unique(id = "UniqueProjectName") String name) {}
 
     @EventType
     @RemoveConstraint("UniqueProjectName")
-    public record ConstraintsDeclarativeIndexProjectRemoved() {}
+    public record ProjectRemoved() {}
 }
 ```

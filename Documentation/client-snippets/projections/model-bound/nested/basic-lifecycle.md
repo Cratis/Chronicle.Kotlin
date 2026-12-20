@@ -6,13 +6,13 @@ import io.cratis.chronicle.projections.Nested
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class CommandSetForNestedBasic(val name: String, val schema: String)
+data class CommandSet(val name: String, val schema: String)
 
 @EventType
-data class CommandClearedForNestedBasic(val placeholder: Boolean = true)
+data class CommandCleared(val placeholder: Boolean = true)
 
 @ReadModel
-@FromEvent(CommandSetForNestedBasic::class)
+@FromEvent(CommandSet::class)
 data class SliceWithNestedCommandBasic(
     val name: String = "",
 
@@ -20,8 +20,8 @@ data class SliceWithNestedCommandBasic(
     val command: CommandItemNestedBasic? = null
 )
 
-@FromEvent(CommandSetForNestedBasic::class)
-@ClearWith(CommandClearedForNestedBasic::class)
+@FromEvent(CommandSet::class)
+@ClearWith(CommandCleared::class)
 data class CommandItemNestedBasic(
     val name: String = "",
     val schema: String = ""

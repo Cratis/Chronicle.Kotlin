@@ -5,15 +5,15 @@ import io.cratis.chronicle.projections.FromEvent;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record IndexExplicitAccountOpened(String name, double initialBalance) {}
+record AccountOpened(String name, double initialBalance) {}
 
 @ReadModel
-@FromEvent(eventType = IndexExplicitAccountOpened.class)
+@FromEvent(eventType = AccountOpened.class)
 class IndexExplicitMbAccountInfo {
-    @SetFrom(propertyPath = "name", eventType = IndexExplicitAccountOpened.class)
+    @SetFrom(propertyPath = "name", eventType = AccountOpened.class)
     public String name = "";
 
-    @SetFrom(propertyPath = "initialBalance", eventType = IndexExplicitAccountOpened.class)
+    @SetFrom(propertyPath = "initialBalance", eventType = AccountOpened.class)
     public double balance = 0;
 }
 ```

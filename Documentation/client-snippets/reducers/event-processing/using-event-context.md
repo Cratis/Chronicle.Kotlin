@@ -7,7 +7,7 @@ import java.time.Instant
 import java.util.UUID
 
 @EventType
-data class EventProcessingContextOrderPlaced(val orderId: UUID, val amount: Double)
+data class OrderPlaced(val orderId: UUID, val amount: Double)
 
 @ReadModel
 data class EventProcessingOrderSummaryWithContext(
@@ -20,7 +20,7 @@ data class EventProcessingOrderSummaryWithContext(
 
 @Reducer
 class EventProcessingOrderSummaryWithContextReducer {
-    fun placed(event: EventProcessingContextOrderPlaced, current: EventProcessingOrderSummaryWithContext?, context: EventContext) =
+    fun placed(event: OrderPlaced, current: EventProcessingOrderSummaryWithContext?, context: EventContext) =
         EventProcessingOrderSummaryWithContext(
             orderId = event.orderId,
             total = event.amount,

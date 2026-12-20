@@ -7,14 +7,14 @@ import io.cratis.chronicle.events.EventType;
 import io.cratis.chronicle.java.UniqueConstraintBuilderJavaBridge;
 
 @EventType
-record ConstraintsUniqueMessageProjectCreated(String name) {}
+record ProjectCreated(String name) {}
 
 @Constraint
 class ConstraintsUniqueMessageProjectName implements IConstraint {
     @Override
     public void define(IConstraintBuilder builder) {
         builder.unique(unique -> {
-            UniqueConstraintBuilderJavaBridge.on(unique, ConstraintsUniqueMessageProjectCreated.class, "name")
+            UniqueConstraintBuilderJavaBridge.on(unique, ProjectCreated.class, "name")
                 .withMessage("A project with this name already exists.");
         });
     }

@@ -15,7 +15,7 @@ class OrderNotificationsReactor {
         this.emailGateway = emailGateway;
     }
 
-    void placed(ReactorOrderPlaced event, EventContext context) {
+    void placed(OrderPlaced event, EventContext context) {
         emailGateway.sendOrderPlaced(
             event.customerEmail(),
             event.totalAmount(),

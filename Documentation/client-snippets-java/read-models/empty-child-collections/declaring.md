@@ -7,21 +7,21 @@ import io.cratis.chronicle.readModels.ReadModel;
 import java.util.List;
 
 @EventType
-record EmptyChildrenOrderPlaced(String customer) {}
+record OrderPlaced(String customer) {}
 
 @EventType
-record EmptyChildrenLineItemAdded(String itemId, String productName, int quantity) {}
+record LineItemAdded(String itemId, String productName, int quantity) {}
 
 record EmptyChildrenLineItem(String id, String productName, int quantity) {}
 
 // Non-nullable: an order with no line items reads back as an empty collection, so enumerating
 // lines never needs a guard.
 @ReadModel
-@FromEvent(eventType = EmptyChildrenOrderPlaced.class)
+@FromEvent(eventType = OrderPlaced.class)
 class EmptyChildrenOrder {
     private String id = "";
     private String customer = "";
-    @ChildrenFrom(eventType = EmptyChildrenLineItemAdded.class, key = "itemId")
+    @ChildrenFrom(eventType = LineItemAdded.class, key = "itemId")
     private List<EmptyChildrenLineItem> lines = List.of();
 
     public String getId() { return id; }
@@ -36,11 +36,11 @@ class EmptyChildrenOrder {
 
 // Nullable: "no line items yet" stays distinguishable from "an empty list".
 @ReadModel
-@FromEvent(eventType = EmptyChildrenOrderPlaced.class)
+@FromEvent(eventType = OrderPlaced.class)
 class EmptyChildrenDraftOrder {
     private String id = "";
     private String customer = "";
-    @ChildrenFrom(eventType = EmptyChildrenLineItemAdded.class, key = "itemId")
+    @ChildrenFrom(eventType = LineItemAdded.class, key = "itemId")
     private List<EmptyChildrenLineItem> lines;
 
     public String getId() { return id; }

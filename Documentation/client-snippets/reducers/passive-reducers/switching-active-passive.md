@@ -9,9 +9,9 @@ data class PassiveReducersSwitchableReadModel(val value: Int = 0)
 // Was active, now passive
 @Reducer(isActive = false)
 class PassiveReducersSwitchableReducer {
-    fun on(event: PassiveReducersValueRecorded) = PassiveReducersSwitchableReadModel(event.value)
+    fun on(event: ValueRecorded) = PassiveReducersSwitchableReadModel(event.value)
 }
 
 @EventType
-data class PassiveReducersValueRecorded(val value: Int = 0)
+data class ValueRecorded(val value: Int = 0)
 ```

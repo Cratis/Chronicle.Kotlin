@@ -4,10 +4,10 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record AutoMapEmployeeHired(String employeeName, String departmentId) {}
+record EmployeeHired(String employeeName, String departmentId) {}
 
 @EventType
-record AutoMapDepartmentRenamed(String departmentName) {}
+record DepartmentRenamed(String departmentName) {}
 
 class AutoMapEmployee {
     public String employeeName = "";
@@ -19,8 +19,8 @@ class AutoMapEmployeeProjection implements IProjectionFor<AutoMapEmployee> {
     @Override
     public void define(IProjectionBuilderFor<AutoMapEmployee> builder) {
         builder
-            .from(AutoMapEmployeeHired.class)
-            .join(AutoMapDepartmentRenamed.class, jb -> {
+            .from(EmployeeHired.class)
+            .join(DepartmentRenamed.class, jb -> {
                 jb.on("departmentId");
             });
     }

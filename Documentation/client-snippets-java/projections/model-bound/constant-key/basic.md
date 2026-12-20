@@ -7,13 +7,13 @@ import io.cratis.chronicle.readModels.ReadModel;
 import java.time.Instant;
 
 @ReadModel
-@FromEvent(eventType = MbConstantKeyGlobalOrderSummary.MbConstantKeyOrderPlaced.class, key = "$value(global)")
+@FromEvent(eventType = MbConstantKeyGlobalOrderSummary.OrderPlaced.class, key = "$value(global)")
 public record MbConstantKeyGlobalOrderSummary(
-        @SetFrom(propertyPath = "customerName", eventType = MbConstantKeyGlobalOrderSummary.MbConstantKeyOrderPlaced.class)
+        @SetFrom(propertyPath = "customerName", eventType = MbConstantKeyGlobalOrderSummary.OrderPlaced.class)
         String lastCustomer,
-        @SetFrom(propertyPath = "placedAt", eventType = MbConstantKeyGlobalOrderSummary.MbConstantKeyOrderPlaced.class)
+        @SetFrom(propertyPath = "placedAt", eventType = MbConstantKeyGlobalOrderSummary.OrderPlaced.class)
         Instant lastOrderDate) {
     @EventType
-    public record MbConstantKeyOrderPlaced(String customerName, Instant placedAt) {}
+    public record OrderPlaced(String customerName, Instant placedAt) {}
 }
 ```

@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @EventType
-record EventProcessingCustomerAction(String type, String description) {}
+record CustomerActionRecorded(String type, String description) {}
 
 record EventProcessingActivity(String type, Instant timestamp, String description) {}
 
@@ -23,7 +23,7 @@ record EventProcessingCustomerActivityLog(List<EventProcessingActivity> activiti
 @Reducer
 class EventProcessingCustomerActivityLogReducer {
     EventProcessingCustomerActivityLog recorded(
-            EventProcessingCustomerAction event,
+            CustomerActionRecorded event,
             EventProcessingCustomerActivityLog current,
             EventContext context) {
         // Copy rather than mutate - current.activities() may still be referenced by a held snapshot

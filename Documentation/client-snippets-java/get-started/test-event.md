@@ -2,5 +2,5 @@
 import io.cratis.chronicle.events.EventType;
 
 @EventType
-record TestEvent(String message) {}
+record MessageRecorded(String message) {}
 ```

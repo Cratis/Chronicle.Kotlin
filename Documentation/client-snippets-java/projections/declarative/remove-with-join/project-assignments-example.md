@@ -10,19 +10,19 @@ public class ProjectAssignmentRemoval {
     public record Assignment(String projectId, String role, int allocation) {}
 
     @ReadModel
-    @FromEvent(eventType = DecRemoveWithJoinDeveloperOnboarded.class)
+    @FromEvent(eventType = DeveloperOnboarded.class)
     public static class DeveloperProfile {
         public String name = "";
 
         // With the events below, put the removal rules on the model-bound collection.
         @ChildrenFrom(
-            eventType = DecRemoveWithJoinDeveloperAssignedToProject.class,
+            eventType = DeveloperAssignedToProject.class,
             key = "projectId",
             parentKey = "developerId",
             identifiedBy = "projectId")
-        @RemovedWith(eventType = DecRemoveWithJoinDeveloperUnassignedFromProject.class, key = "projectId", parentKey = "developerId")
-        @RemovedWithJoin(eventType = DecRemoveWithJoinProjectCancelled.class)
-        @RemovedWithJoin(eventType = DecRemoveWithJoinProjectCompleted.class)
+        @RemovedWith(eventType = DeveloperUnassignedFromProject.class, key = "projectId", parentKey = "developerId")
+        @RemovedWithJoin(eventType = ProjectCancelled.class)
+        @RemovedWithJoin(eventType = ProjectCompleted.class)
         public List<Assignment> currentProjects = List.of();
     }
 }

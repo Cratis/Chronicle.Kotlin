@@ -8,10 +8,10 @@ import io.cratis.chronicle.observation.Reactor;
 @Reactor
 public class AppendCollectionShipmentReactor {
     @EventType
-    public record AppendCollectionOrderPlaced(String orderId) {}
+    public record OrderPlaced(String orderId) {}
 
     @EventType
-    public record AppendCollectionShipmentScheduled(String orderId) {}
+    public record ShipmentScheduled(String orderId) {}
 
     private final IEventLog eventLog;
 
@@ -19,9 +19,9 @@ public class AppendCollectionShipmentReactor {
         this.eventLog = eventLog;
     }
 
-    public void onOrderPlaced(AppendCollectionOrderPlaced event, EventContext context) {
+    public void onOrderPlaced(OrderPlaced event, EventContext context) {
         EventLogJavaBridge.append(eventLog, context.getEventSourceId(),
-            new AppendCollectionShipmentScheduled(event.orderId()), null);
+            new ShipmentScheduled(event.orderId()), null);
     }
 }
 ```

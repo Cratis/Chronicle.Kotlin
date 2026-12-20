@@ -2,20 +2,20 @@
 import io.cratis.chronicle.events.EventType;
 
 @EventType
-record CompositeOrderCreated(
+record OrderCreated(
     String customerId,
     String orderNumber,
     String customerName,
     String orderDate) {}
 
 @EventType
-record CompositeOrderShipped(
+record OrderShipped(
     String customerId,
     String orderNumber,
     String shippedDate) {}
 
 @EventType
-record CompositeUserAction(
+record UserActionRecorded(
     String userId,
     String action,
     String details) {}

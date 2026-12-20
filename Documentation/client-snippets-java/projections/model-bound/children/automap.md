@@ -8,23 +8,23 @@ import java.util.Collections;
 import java.util.List;
 
 @EventType
-record MbChildrenAutoMapLineItemAdded(
+record LineItemAdded(
     String itemId,
     String productName,
     int quantity,
     double price) {}
 
 @ReadModel
-@FromEvent(eventType = MbChildrenAutoMapLineItemAdded.class)
+@FromEvent(eventType = LineItemAdded.class)
 class MbChildrenAutoMapOrder {
-    @ChildrenFrom(eventType = MbChildrenAutoMapLineItemAdded.class, key = "itemId", identifiedBy = "itemId")
+    @ChildrenFrom(eventType = LineItemAdded.class, key = "itemId", identifiedBy = "itemId")
     public List<MbChildrenAutoMapLineItem> items = Collections.emptyList();
 }
 
 class MbChildrenAutoMapLineItem {
     public String itemId = "";
-    public String productName = "";  // Automatically mapped from MbChildrenAutoMapLineItemAdded.productName
-    public int quantity = 0;          // Automatically mapped from MbChildrenAutoMapLineItemAdded.quantity
-    public double price = 0.0;        // Automatically mapped from MbChildrenAutoMapLineItemAdded.price
+    public String productName = "";  // Automatically mapped from LineItemAdded.productName
+    public int quantity = 0;          // Automatically mapped from LineItemAdded.quantity
+    public double price = 0.0;        // Automatically mapped from LineItemAdded.price
 }
 ```

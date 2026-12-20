@@ -3,14 +3,14 @@ import io.cratis.chronicle.compliance.Pii;
 import io.cratis.fundamentals.concepts.ConceptAs;
 import io.cratis.chronicle.events.EventType;
 
-// Property-level: requires repetition across every event
-@EventType
-record PiiConceptsComparisonEmployeeRegistered(@Pii String name, String department) {
-}
+// Property-level alternative: requires repetition across every event.
+class PropertyLevel {
+    @EventType
+    record EmployeeRegistered(@Pii String name, String department) {}
 
-// must remember @Pii again
-@EventType
-record PiiConceptsComparisonEmployeeNameChanged(@Pii String newName) {
+    // must remember @Pii again
+    @EventType
+    record EmployeeNameChanged(@Pii String newName) {}
 }
 
 // Concept-level: declare once, apply everywhere automatically
@@ -20,11 +20,11 @@ record PiiConceptsComparisonPersonName(String value) implements ConceptAs<String
 
 // name is encrypted
 @EventType
-record PiiConceptsComparisonEmployeeRegisteredGood(PiiConceptsComparisonPersonName name, String department) {
+record EmployeeRegistered(PiiConceptsComparisonPersonName name, String department) {
 }
 
 // also encrypted, no extra annotation needed
 @EventType
-record PiiConceptsComparisonEmployeeNameChangedGood(PiiConceptsComparisonPersonName newName) {
+record EmployeeNameChanged(PiiConceptsComparisonPersonName newName) {
 }
 ```

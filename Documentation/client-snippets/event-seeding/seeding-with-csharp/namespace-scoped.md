@@ -6,13 +6,13 @@ import io.cratis.chronicle.seeding.IEventSeedingBuilder
 import io.cratis.chronicle.seeding.Seeder
 
 @EventType
-data class EvtSeedingProductCreated(val name: String, val price: Double)
+data class ProductCreated(val name: String, val price: Double)
 
 @EventType
-data class EvtSeedingOrganizationCreated(val name: String)
+data class OrganizationCreated(val name: String)
 
 @EventType
-data class EvtSeedingBillingSetUp(val billingEmail: String)
+data class BillingSetUp(val billingEmail: String)
 
 @Seeder
 class EvtSeedingTenantSeeding : ICanSeedEvents {
@@ -20,31 +20,31 @@ class EvtSeedingTenantSeeding : ICanSeedEvents {
         // Unscoped seed data is sent as global seed data and lands in the namespaces the
         // event store has. For a namespace created later, scope the data with forNamespace.
         builder.forEventType(
-            EvtSeedingProductCreated::class,
+            ProductCreated::class,
             "product-1",
-            listOf(EvtSeedingProductCreated("Laptop", 1299.00))
+            listOf(ProductCreated("Laptop", 1299.00))
         )
 
         // Namespace-scoped seed data - applied only to the "acme" namespace
         builder.forNamespace("acme")
             .forEventType(
-                EvtSeedingUserRegistered::class,
+                UserRegistered::class,
                 "user-1",
-                listOf(EvtSeedingUserRegistered("admin@acme.com", "Acme Admin"))
+                listOf(UserRegistered("admin@acme.com", "Acme Admin"))
             )
 
         // A second namespace with different seed data
         builder.forNamespace("contoso")
             .forEventType(
-                EvtSeedingUserRegistered::class,
+                UserRegistered::class,
                 "user-1",
-                listOf(EvtSeedingUserRegistered("admin@contoso.com", "Contoso Admin"))
+                listOf(UserRegistered("admin@contoso.com", "Contoso Admin"))
             )
             .forEventSource(
                 "org-1",
                 listOf(
-                    EvtSeedingOrganizationCreated("Contoso"),
-                    EvtSeedingBillingSetUp("contoso@billing.com")
+                    OrganizationCreated("Contoso"),
+                    BillingSetUp("contoso@billing.com")
                 )
             )
     }

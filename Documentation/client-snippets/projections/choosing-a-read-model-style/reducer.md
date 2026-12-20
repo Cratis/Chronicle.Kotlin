@@ -14,7 +14,7 @@ data class ChoosingStyleBookStatusReducerModel(
 @Reducer
 class ChoosingStyleBookStatusReducer {
     fun choosingStyleBookRegistered(
-        event: ChoosingStyleBookRegistered,
+        event: BookRegistered,
         current: ChoosingStyleBookStatusReducerModel?,
         context: EventContext
     ): ChoosingStyleBookStatusReducerModel =
@@ -27,7 +27,7 @@ class ChoosingStyleBookStatusReducer {
         )
 
     fun choosingStyleBookBorrowed(
-        event: ChoosingStyleBookBorrowed,
+        event: BookBorrowed,
         current: ChoosingStyleBookStatusReducerModel?,
         context: EventContext
     ): ChoosingStyleBookStatusReducerModel =
@@ -35,7 +35,7 @@ class ChoosingStyleBookStatusReducer {
             .copy(isBorrowed = true, borrowedBy = event.memberName)
 
     fun choosingStyleBookReturned(
-        event: ChoosingStyleBookReturned,
+        event: BookReturned,
         current: ChoosingStyleBookStatusReducerModel?,
         context: EventContext
     ): ChoosingStyleBookStatusReducerModel =
