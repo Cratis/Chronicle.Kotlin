@@ -90,6 +90,24 @@ class ChronicleAutoConfiguration {
             if (observers.isEmpty()) options else options.withAppendOutcomeObservers(observers)
         }
 
+    /** Retains the original factory signature for direct callers; Spring uses the overload with the observer provider. */
+    fun chronicleOptions(
+        properties: ChronicleProperties,
+        applicationContext: ApplicationContext,
+        artifactActivator: IArtifactActivator,
+        @Value("\${spring.application.name:Unknown}") applicationName: String,
+        readModelNamingPolicy: ObjectProvider<ReadModelNamingPolicy>,
+        observerDeliveryScopes: ObjectProvider<IObserverDeliveryScope>
+    ): ChronicleOptions = chronicleOptions(
+        properties,
+        applicationContext,
+        artifactActivator,
+        applicationName,
+        readModelNamingPolicy,
+        observerDeliveryScopes,
+        applicationContext.getBeanProvider(IAppendOutcomeObserver::class.java)
+    )
+
     /** Lets artifacts be ordinary Spring components, with ordinary constructor injection. */
     @Bean
     @ConditionalOnMissingBean
