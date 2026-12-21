@@ -930,7 +930,9 @@ open class EventSequence(
      * Hands a completed append to [appendOperations] and then, inline, to every [IAppendOutcomeObserver], so the
      * observers have seen the outcome before the append returns. Observers share one read-only snapshot, so none of them
      * can alter what the caller, the flow or another observer sees. Nonfatal observer failures, including observer
-     * timeouts, are logged without payload and skipped. Fatal JVM failures and appender cancellation propagate.
+     * timeouts, are logged without payload and skipped. An observer interrupt is logged the same way and the thread's
+     * interrupt flag is restored, because the append has already committed. Fatal JVM failures and appender
+     * cancellation propagate.
      */
     private suspend fun publishOutcome(entries: List<AppendedEventWithResult>) {
         _appendOperations.tryEmit(entries)
@@ -941,7 +943,9 @@ open class EventSequence(
                 observer.onAppended(id, snapshot)
             } catch (failure: Throwable) {
                 when (failure) {
-                    is VirtualMachineError, is ThreadDeath, is InterruptedException, is LinkageError -> throw failure
+                    is VirtualMachineError, is ThreadDeath, is LinkageError -> throw failure
+                    // The append has committed: keep the interrupt for the caller instead of failing the append.
+                    is InterruptedException -> Thread.currentThread().interrupt()
                     // Rethrows if the appender was cancelled, not if the observer's own timeout elapsed.
                     is CancellationException -> currentCoroutineContext().ensureActive()
                 }

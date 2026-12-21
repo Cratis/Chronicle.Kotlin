@@ -12,6 +12,9 @@ record StockCheckRequested(String isbn) {}
 @EventType
 record StockDecreased(String isbn, int quantity) {}
 
+@EventType
+record StockLevelChecked(String isbn, int available) {}
+
 @Reactor
 class WarehouseReactor {
     // Return the event directly - it is appended to the event log using the EventSourceId from
@@ -20,9 +23,9 @@ class WarehouseReactor {
         return new StockDecreased(event.isbn(), 1);
     }
 
-    StockDecreased stockCheckRequested(StockCheckRequested event, EventContext context) {
+    StockLevelChecked stockCheckRequested(StockCheckRequested event, EventContext context) {
         int available = fetchCurrentStock(event.isbn());
-        return new StockDecreased(event.isbn(), available);
+        return new StockLevelChecked(event.isbn(), available);
     }
 
     private int fetchCurrentStock(String isbn) {
