@@ -12,7 +12,7 @@ repositories {
 
 dependencies {
     implementation project(':Source')
-    runtimeOnly 'io.grpc:grpc-netty-shaded:1.84.2'
+    runtimeOnly 'io.grpc:grpc-netty-shaded:1.86.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-jdk8:1.11.0'
 }

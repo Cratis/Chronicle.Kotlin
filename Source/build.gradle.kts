@@ -7,18 +7,18 @@ plugins {
 group = "io.cratis"
 version = providers.gradleProperty("version").getOrElse("0.0.0-SNAPSHOT")
 
-val coroutinesVersion = "1.10.2"
-val fundamentalsVersion = "0.8.0"
-val jacksonVersion = "3.2.4" // Comparison-only test dependencies for #154.
-val chronicleContractsVersion = "19.245.0"
-val dnsJavaVersion = "3.6.5"
-val classGraphVersion = "4.8.198"
-val openTelemetryVersion = "1.67.0"
+val coroutinesVersion = "1.11.0"
+val fundamentalsVersion = "0.9.0"
+val jacksonVersion = "3.3.1" // Comparison-only test dependencies for #154.
+val chronicleContractsVersion = "19.261.2"
+val dnsJavaVersion = "3.7.1"
+val classGraphVersion = "4.8.201"
+val openTelemetryVersion = "1.69.1"
 
 dependencies {
     api("io.cratis:chronicle-contracts:$chronicleContractsVersion")
-    api("io.grpc:grpc-netty-shaded:1.84.2")
-    api("com.google.code.gson:gson:2.14.0")
+    api("io.grpc:grpc-netty-shaded:1.86.0")
+    api("com.google.code.gson:gson:2.15.0")
     api("io.cratis:fundamentals:$fundamentalsVersion")
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutinesVersion")
     api("dnsjava:dnsjava:$dnsJavaVersion")
@@ -35,14 +35,14 @@ dependencies {
     implementation("io.github.classgraph:classgraph:$classGraphVersion")
 
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
-    testImplementation("io.cratis:fundamentals-jackson:0.5.0")
+    testImplementation("io.cratis:fundamentals-jackson:0.9.0")
     testImplementation("tools.jackson.module:jackson-module-kotlin:$jacksonVersion")
     // The OpenTelemetry SDK is a test-only dependency: the client ships the API alone so that
     // instrumenting stays the application's choice. The in-memory exporter is what lets a spec
     // assert on the spans the client actually produced.
     testImplementation("io.opentelemetry:opentelemetry-sdk:$openTelemetryVersion")
     testImplementation("io.opentelemetry:opentelemetry-sdk-testing:$openTelemetryVersion")
-    testImplementation("io.mockk:mockk:1.14.11")
+    testImplementation("io.mockk:mockk:1.14.13")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:$coroutinesVersion")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
