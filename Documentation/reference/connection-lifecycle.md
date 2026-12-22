@@ -244,6 +244,14 @@ is not stored: it is computed from the events on each read, so it includes
 the event you just appended. See the shared
 [read models](/chronicle/read-models/) documentation for designing around it.
 
+When the kernel replies `UNAVAILABLE`, the client retries a read by key
+without a session, an all-instances read, or a paged materialized read.
+It makes at most five attempts, honors the server's `retry-after` delay,
+and waits at most 10 seconds in total between attempts. An existing call
+deadline still applies across all attempts. If another wait would exceed the
+budget or reach the deadline, the client returns the last `UNAVAILABLE`
+error. This does not retry appends, session operations or observations.
+
 ## Disposing
 
 Keep the client for the application's lifetime, rather than creating and

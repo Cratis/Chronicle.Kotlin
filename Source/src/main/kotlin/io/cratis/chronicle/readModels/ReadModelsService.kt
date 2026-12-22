@@ -192,7 +192,7 @@ class ReadModelsService(
             .setSessionId("")
             .build()
 
-        val response = stub.getInstanceByKey(request)
+        val response = stub.getInstanceByKeyWithRetry(request)
         return if (response.readModel.isNullOrBlank() || response.readModel == "null") {
             null
         } else {
@@ -226,7 +226,9 @@ class ReadModelsService(
             .setEventSequenceId(eventSequenceId)
         if (eventCount != null) builder.setEventCount(eventCount)
 
-        return stub.getAllInstances(builder.build()).instancesList.map { chronicleGson.fromJson(it, readModelClass.java) }
+        val request = builder.build()
+        return retryUnavailableRead(stub) { stub.getAllInstances(request) }.instancesList
+            .map { chronicleGson.fromJson(it, readModelClass.java) }
     }
 
     private fun sequenceFor(registration: ReducerRegistration): IEventSequence =
