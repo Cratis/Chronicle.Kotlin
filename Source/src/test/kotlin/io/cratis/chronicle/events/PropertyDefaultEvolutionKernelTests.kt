@@ -16,15 +16,15 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 
-private const val DEFAULT_EVOLUTION_EVENT_ID = "PropertyDefaultEvolutionProductUpdated"
+private const val DEFAULT_EVOLUTION_EVENT_ID = "CatalogProductUpdated"
 
 /** Requires `CHRONICLE_INTEGRATION_CONNECTION_STRING`; skipped locally when it is absent. */
 class PropertyDefaultEvolutionKernelTests {
     @EventType(id = DEFAULT_EVOLUTION_EVENT_ID, generation = 1)
-    data class OriginalProductUpdated(val name: String)
+    data class CatalogProductOriginallyUpdated(val name: String)
 
     @EventType(id = DEFAULT_EVOLUTION_EVENT_ID, generation = 1)
-    data class EvolvedProductUpdated(
+    data class CatalogProductUpdated(
         val name: String,
         @PropertyDefault("12.5") val price: Double,
         @PropertyDefault("\"NOK\"") val currency: String
@@ -50,22 +50,22 @@ class PropertyDefaultEvolutionKernelTests {
             assertTrue(ensured.exceptionMessagesList.isEmpty(), ensured.exceptionMessagesList.toString())
             val store = EventStore(storeName, "default", connection.services, connection.lifecycle)
 
-            store.eventTypes.register(OriginalProductUpdated::class)
-            val appended = store.eventLog.append("notebook", OriginalProductUpdated("Notebook"))
+            store.eventTypes.register(CatalogProductOriginallyUpdated::class)
+            val appended = store.eventLog.append("notebook", CatalogProductOriginallyUpdated("Notebook"))
             assertTrue(appended.isSuccess, appended.toString())
-            store.eventTypes.register(EvolvedProductUpdated::class)
+            store.eventTypes.register(CatalogProductUpdated::class)
         }
 
         ChronicleConnection(settings).use { connection ->
             connection.connect()
             val store = EventStore(storeName, "default", connection.services, connection.lifecycle)
-            store.eventTypes.register(EvolvedProductUpdated::class)
+            store.eventTypes.register(CatalogProductUpdated::class)
 
             val stored = store.eventLog.getFromSequenceNumber(EventSequenceNumber.first).single()
             assertEquals(1, stored.context.eventType.generation.value)
             assertEquals(
-                EvolvedProductUpdated("Notebook", 12.5, "NOK"),
-                chronicleGson.fromJson(stored.content, EvolvedProductUpdated::class.java)
+                CatalogProductUpdated("Notebook", 12.5, "NOK"),
+                chronicleGson.fromJson(stored.content, CatalogProductUpdated::class.java)
             )
         }
     }

@@ -43,10 +43,17 @@ event that lacks the property. It does not use the default on the first
 registration of a generation. To change a recorded default, use a new generation.
 
 The annotation takes JSON text. Write `"12.5"` for a number and `"\"NOK\""`
-for a string. To allow a missing value, use a nullable property instead of a
-`null` default. Do not put personal data or secrets in the annotation; the
-kernel does not accept defaults for in-place additions marked `@Pii` or
-`@Encrypted`.
+for a string. The client sends the text as written, but the kernel may round a
+`BigDecimal` default with more digits than a `Double` can represent. Maps and
+other types that the schema describes as strings but the client does not write
+as strings are excluded. Use a nullable property or a new generation for these
+types. To allow a missing value, use a nullable property instead of a `null`
+default.
+
+In Kotlin, annotate a property or its primary constructor parameter. In Java,
+annotate the field or record component, not a constructor parameter. Do not put
+personal data or secrets in the annotation; the kernel does not accept defaults
+for in-place additions marked `@Pii` or `@Encrypted`.
 
 <!-- validate: declarations -->
 ```kotlin

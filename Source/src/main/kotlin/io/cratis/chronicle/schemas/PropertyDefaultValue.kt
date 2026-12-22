@@ -17,15 +17,20 @@ import java.util.Base64
 
 /** Checks JSON against the client's wire schema without deserializing any application type. */
 internal object PropertyDefaultValue {
+    const val FOREIGN_TYPE = "foreign-type"
+
     private val wholeLiteral = Regex("-?[0-9]+")
     private val guid = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", RegexOption.IGNORE_CASE)
     private val noConstraints = JsonObject()
 
-    fun fits(value: JsonElement, schema: JsonObject): Boolean {
+    fun fits(value: JsonElement, schema: JsonObject, rejectForeign: (JsonObject) -> Nothing): Boolean {
         val format = schema.format()
         return when (schema.kind()) {
-            "array" -> value.isJsonArray && value.asJsonArray.all { fits(it, schema.getAsJsonObject("items") ?: noConstraints) }
-            "object" -> value.isJsonObject && fitsObject(value.asJsonObject, schema.getAsJsonObject("properties"))
+            FOREIGN_TYPE -> rejectForeign(schema)
+            "array" -> value.isJsonArray && value.asJsonArray.all {
+                fits(it, schema.getAsJsonObject("items") ?: noConstraints, rejectForeign)
+            }
+            "object" -> value.isJsonObject && fitsObject(value.asJsonObject, schema.getAsJsonObject("properties"), rejectForeign)
             "string" -> value.isJsonPrimitive && value.asJsonPrimitive.isString && fitsString(value, format)
             "integer" -> fitsInteger(value, schema, format)
             "number" -> fitsNumber(value, format)
@@ -34,18 +39,19 @@ internal object PropertyDefaultValue {
         }
     }
 
-    private fun fitsObject(value: JsonObject, properties: JsonObject?): Boolean = value.entrySet().all { (name, entry) ->
-        val property = properties?.getAsJsonObject(name)
-        when {
-            property == null -> fitsUnconstrained(entry)
-            entry.isJsonNull -> property.get("format")?.asString?.endsWith('?') == true
-            else -> fits(entry, property)
+    private fun fitsObject(value: JsonObject, properties: JsonObject?, rejectForeign: (JsonObject) -> Nothing): Boolean =
+        value.entrySet().all { (name, entry) ->
+            val property = properties?.getAsJsonObject(name)
+            when {
+                property == null -> fitsUnconstrained(entry)
+                entry.isJsonNull -> property.get("format")?.asString?.endsWith('?') == true
+                else -> fits(entry, property, rejectForeign)
+            }
         }
-    }
 
     private fun fitsUnconstrained(value: JsonElement): Boolean = when {
         value.isJsonArray -> value.asJsonArray.all(::fitsUnconstrained)
-        value.isJsonObject -> fitsObject(value.asJsonObject, null)
+        value.isJsonObject -> value.asJsonObject.entrySet().all { (_, member) -> fitsUnconstrained(member) }
         value.isJsonPrimitive && value.asJsonPrimitive.isNumber -> fitsNumber(value, null)
         else -> true
     }
@@ -94,6 +100,7 @@ internal object PropertyDefaultValue {
     }
 
     fun example(schema: JsonObject): String = when (schema.kind()) {
+        FOREIGN_TYPE -> "use a nullable property or a new generation instead"
         "string" -> stringExample(schema.format())
         "integer" -> when {
             schema.has("enum") -> "use a JSON integer ordinal declared by the enum, not its name"

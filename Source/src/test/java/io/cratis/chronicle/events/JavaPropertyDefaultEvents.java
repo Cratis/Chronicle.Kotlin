@@ -3,6 +3,8 @@
 
 package io.cratis.chronicle.events;
 
+import java.util.Map;
+
 public final class JavaPropertyDefaultEvents {
     private JavaPropertyDefaultEvents() {}
 
@@ -14,4 +16,13 @@ public final class JavaPropertyDefaultEvents {
         @PropertyDefault("\"NOK\"")
         public String currency;
     }
+
+    @EventType
+    public record CatalogTagsAdded(Map<String, CatalogTag> tags) {}
+
+    public static final class CatalogTag {
+        public OptionalCatalogDependency optionalDependency;
+    }
 }
+
+final class OptionalCatalogDependency {}

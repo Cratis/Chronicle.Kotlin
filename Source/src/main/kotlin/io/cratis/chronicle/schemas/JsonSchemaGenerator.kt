@@ -23,6 +23,12 @@ import io.cratis.fundamentals.geospatial.LineString as FundamentalsLineString
 import io.cratis.fundamentals.geospatial.Point as FundamentalsPoint
 import io.cratis.fundamentals.geospatial.Polygon as FundamentalsPolygon
 import java.math.BigDecimal
+import java.net.InetAddress
+import java.net.URI
+import java.net.URL
+import java.util.Currency
+import java.util.Date
+import java.util.Locale
 import kotlin.reflect.KAnnotatedElement
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty1
@@ -38,6 +44,13 @@ import kotlin.reflect.jvm.javaField
 private val gson = Gson()
 private val integerTypes = setOf(Int::class, Long::class, Short::class, Byte::class)
 private val numberTypes = setOf(Double::class, Float::class, BigDecimal::class)
+
+// Gson's text adapters for types not already represented by Chronicle's schema formats.
+private val unformattedTextTypes = setOf(
+    String::class, Char::class, StringBuilder::class, StringBuffer::class, URI::class, URL::class,
+    Currency::class, Date::class, Locale::class
+)
+private val sqlTextTypes = setOf("java.sql.Date", "java.sql.Time", "java.sql.Timestamp")
 
 /** Formatted types whose schema is a leaf `"object"` rather than a `"string"`/`"integer"`/`"number"` scalar. */
 private val objectFormatTypes = setOf(
@@ -114,7 +127,9 @@ object JsonSchemaGenerator {
             return mutableMapOf("type" to "object")
         }
         try {
-            val properties = cls.memberProperties.associate { prop ->
+            val members = cls.memberProperties
+            generation.defaults?.rejectUnboundConstructorDefaults(cls, members)
+            val properties = members.associate { prop ->
                 val token = prop.name.replace("~", "~0").replace("/", "~1")
                 prop.name to generation.at("/properties/$token") {
                     propertySchema(prop, cls, generation).also { generation.defaults?.collect(cls, prop, it) }
@@ -217,7 +232,7 @@ object JsonSchemaGenerator {
             format != null -> mutableMapOf("type" to "string")
             isForeignType(kClass) -> {
                 generation.defaults?.rejectUnaddressable(type)
-                return mutableMapOf("type" to "string")
+                return foreignSchema(kClass, generation)
             }
             else -> return generateNode(kClass, generation)
         }
@@ -273,6 +288,12 @@ object JsonSchemaGenerator {
         encrypted?.let { addSecurityMetadata(itemSchema, securityMetadata(it)) }
         return mutableMapOf("type" to "array", "items" to itemSchema)
     }
+
+    private fun foreignSchema(type: KClass<*>, generation: Generation): MutableMap<String, Any> =
+        if (generation.defaults != null && !writesText(type)) ForeignStringSchema() else mutableMapOf("type" to "string")
+
+    private fun writesText(type: KClass<*>): Boolean =
+        type in unformattedTextTypes || type.java.name in sqlTextTypes || InetAddress::class.java.isAssignableFrom(type.java)
 
     /**
      * Determines whether [kClass] is a foundational Kotlin/Java type (dates, UUIDs, collections'

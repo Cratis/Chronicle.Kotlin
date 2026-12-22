@@ -9,6 +9,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.Strictness
 import io.cratis.chronicle.events.PropertyDefault
+import java.lang.reflect.Constructor
 import kotlin.reflect.KClass
 import kotlin.reflect.KProperty1
 import kotlin.reflect.KType
@@ -19,6 +20,11 @@ import kotlin.reflect.full.primaryConstructor
 import kotlin.reflect.jvm.javaField
 
 private val strictJson = GsonBuilder().setStrictness(Strictness.STRICT).create()
+
+/** A schema string fallback that does not describe the actual wire type. */
+internal class ForeignStringSchema : LinkedHashMap<String, Any>() {
+    init { put("type", "string") }
+}
 
 /** Collects declarations for one event generation without adding defaults to its structural schema. */
 internal class EventPropertyDefaults(private val eventType: String) {
@@ -39,15 +45,26 @@ internal class EventPropertyDefaults(private val eventType: String) {
 
     fun collect(owner: KClass<*>, property: KProperty1<*, *>, schema: Map<String, Any>) {
         val annotation = property.defaultAnnotation(owner) ?: return
-        val type = strictJson.toJsonTree(schema).asJsonObject
+        val type = validationSchema(schema)
         val value = parseDefault(property.name, annotation.value, type)
         if (value.isJsonNull) {
             invalid(property.name, "JSON null is not a default; use a nullable property type instead.")
         }
-        if (!PropertyDefaultValue.fits(value, type)) {
+        val fits = PropertyDefaultValue.fits(value, type) { foreignType ->
+            invalid(property.name, "the property type does not support defaults; ${PropertyDefaultValue.example(foreignType)}.")
+        }
+        if (!fits) {
             invalid(property.name, "the default does not fit the property type; ${PropertyDefaultValue.example(type)}.")
         }
         defaults[path] = annotation.value
+    }
+
+    // Keep the schema sent to the kernel unchanged; distinguish fallbacks only during validation.
+    private fun validationSchema(schema: Map<*, *>): JsonObject = JsonObject().apply {
+        schema.forEach { (key, value) ->
+            add(key as String, if (value is Map<*, *>) validationSchema(value) else strictJson.toJsonTree(value))
+        }
+        if (schema is ForeignStringSchema) addProperty("type", PropertyDefaultValue.FOREIGN_TYPE)
     }
 
     private fun parseDefault(property: String, json: String, type: JsonObject): JsonElement = try {
@@ -59,6 +76,49 @@ internal class EventPropertyDefaults(private val eventType: String) {
     private fun invalidJson(property: String, type: JsonObject): Nothing =
         invalid(property, "the default is not valid JSON; ${PropertyDefaultValue.example(type)}.")
 
+    fun rejectUnboundConstructorDefaults(owner: KClass<*>, properties: Collection<KProperty1<*, *>>) = ifLoadable {
+        if (owner.java.isAnnotationPresent(Metadata::class.java)) {
+            rejectUnboundKotlinDefaults(owner, properties)
+        } else {
+            rejectUnboundJavaDefaults(owner.java)
+        }
+    }
+
+    private fun rejectUnboundKotlinDefaults(owner: KClass<*>, properties: Collection<KProperty1<*, *>>) {
+        val primary = owner.primaryConstructor
+        for (constructor in owner.constructors) {
+            val parameter = constructor.parameters.firstOrNull { parameter ->
+                parameter.findAnnotation<PropertyDefault>() != null &&
+                    (constructor != primary || properties.none { it.name == parameter.name })
+            } ?: continue
+            invalid(
+                parameter.name ?: "#${parameter.index + 1}",
+                "this constructor parameter is not addressable in the event schema; " +
+                    "annotate a primary constructor property or the property directly."
+            )
+        }
+    }
+
+    private fun rejectUnboundJavaDefaults(owner: Class<*>) {
+        for (constructor in owner.declaredConstructors) {
+            for ((index, parameter) in constructor.parameters.withIndex()) {
+                val annotation = parameter.getAnnotation(PropertyDefault::class.java) ?: continue
+                if (constructor.defaultComesFromRecordComponent(index, annotation)) continue
+                invalid(
+                    if (parameter.isNamePresent) parameter.name else "#${index + 1}",
+                    "this constructor parameter is not addressable in the event schema; annotate the field instead."
+                )
+            }
+        }
+    }
+
+    private fun Constructor<*>.defaultComesFromRecordComponent(index: Int, annotation: PropertyDefault): Boolean {
+        val components = declaringClass.recordComponents ?: return false
+        if (!parameterTypes.contentEquals(components.map { it.type }.toTypedArray())) return false
+        // An annotated record component also carries the annotation on its backing field.
+        return declaringClass.getDeclaredField(components[index].name).getAnnotation(PropertyDefault::class.java) == annotation
+    }
+
     /** Rejects declarations below a branch the schema does not describe, such as a map value. */
     fun rejectUnaddressable(type: KType) {
         inspectUnaddressable(type, mutableSetOf())
@@ -69,18 +129,32 @@ internal class EventPropertyDefaults(private val eventType: String) {
     }
 
     private fun inspectUnaddressable(type: KType, visited: MutableSet<KClass<*>>) {
-        type.arguments.mapNotNull { it.type }.forEach { inspectUnaddressable(it, visited) }
-        val cls = type.classifier as? KClass<*> ?: return
-        if (cls.java.name.startsWith("java.") || cls.java.name.startsWith("kotlin.")) return
-        if (visited.add(cls)) inspectMembers(cls, visited)
+        ifLoadable {
+            type.arguments.mapNotNull { it.type }.forEach { inspectUnaddressable(it, visited) }
+            val cls = type.classifier as? KClass<*> ?: return@ifLoadable
+            if (cls.java.name.startsWith("java.") || cls.java.name.startsWith("kotlin.")) return@ifLoadable
+            if (visited.add(cls)) inspectMembers(cls, visited)
+        }
     }
 
-    private fun inspectMembers(owner: KClass<*>, visited: MutableSet<KClass<*>>) {
-        for (property in owner.memberProperties) {
+    private fun inspectMembers(owner: KClass<*>, visited: MutableSet<KClass<*>>) = ifLoadable {
+        val members = owner.memberProperties
+        rejectUnboundConstructorDefaults(owner, members)
+        for (property in members) {
             if (property.defaultAnnotation(owner) != null) {
                 invalid("${owner.simpleName}.${property.name}", "this property is not addressable in the event schema; declare defaults only on properties represented in the schema.")
             }
             inspectUnaddressable(property.returnType, visited)
+        }
+    }
+
+    private inline fun ifLoadable(inspect: () -> Unit) {
+        // Extra reflection for defaults must not make a previously inspectable schema fail
+        // registration. Invalid declarations we can inspect still fail.
+        try {
+            inspect()
+        } catch (_: NoClassDefFoundError) {
+        } catch (_: TypeNotPresentException) {
         }
     }
 
