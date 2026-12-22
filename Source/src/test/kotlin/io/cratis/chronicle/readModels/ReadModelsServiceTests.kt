@@ -10,6 +10,7 @@ import Cratis.Chronicle.Contracts.ReadModelExplorer.Readmodelexplorer
 import Cratis.Chronicle.Contracts.ReadModels.MaterializedReadModelsGrpcKt
 import Cratis.Chronicle.Contracts.ReadModels.ReadModelsGrpcKt
 import Cratis.Chronicle.Contracts.ReadModels.Readmodels
+import com.google.gson.JsonParser
 import com.google.protobuf.Empty
 import io.cratis.chronicle.Subject
 import io.cratis.chronicle.connection.ConnectionLifecycle
@@ -48,6 +49,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 
 private data class EmployeeState(val name: String, val title: String)
+private data class EmployeeContact(val note: String?, val managerId: UUID?)
 
 @Passive
 private data class PassiveEmployee(val name: String = "")
@@ -136,6 +138,19 @@ class ReadModelsServiceTests {
         readModelExplorerStub,
         mockk<ComplianceGrpcKt.ComplianceCoroutineStub>()
     )
+
+    @Test
+    fun `nullable read model properties keep their original registration schema`() = runBlocking {
+        val stub = mockk<ReadModelsGrpcKt.ReadModelsCoroutineStub>()
+        val registrations = mutableListOf<Readmodels.RegisterManyRequest>()
+        coEvery { stub.registerMany(capture(registrations), any()) } returns Empty.getDefaultInstance()
+
+        service(stub).register(EmployeeContact::class)
+
+        val schema = registrations.single().readModelsList.single().schema
+        val expected = """{"note":{"type":"string"},"managerId":{"type":"string","format":"guid"}}"""
+        assertEquals(JsonParser.parseString(expected), JsonParser.parseString(schema).asJsonObject["properties"])
+    }
 
     @Test
     fun `passive read models register without a sink and active ones retain the configured sink`() = runBlocking {

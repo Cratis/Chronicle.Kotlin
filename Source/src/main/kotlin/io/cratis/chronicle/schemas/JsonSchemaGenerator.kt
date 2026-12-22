@@ -63,8 +63,18 @@ object JsonSchemaGenerator {
      * @param cls The class to generate a schema for.
      * @return The generated JSON schema, as a JSON string.
      */
-    fun generate(cls: KClass<*>): String {
-        val schema = generateNode(cls, mutableSetOf())
+    fun generate(cls: KClass<*>): String = generate(cls, markNullableProperties = false)
+
+    /** Generates a registration schema with Chronicle's Kotlin event-property nullability markers. */
+    internal fun generateEventType(cls: KClass<*>): String =
+        generate(cls, markNullableProperties = cls.java.isAnnotationPresent(Metadata::class.java))
+
+    private class Generation(val markNullableProperties: Boolean) {
+        val visiting = mutableSetOf<KClass<*>>()
+    }
+
+    private fun generate(cls: KClass<*>, markNullableProperties: Boolean): String {
+        val schema = generateNode(cls, Generation(markNullableProperties))
         compensationOf(cls)?.let { schema[COMPENSATION_FOR_KEY] = it }
         return gson.toJson(schema)
     }
@@ -91,14 +101,14 @@ object JsonSchemaGenerator {
     }
 
     /** Builds the `{ "type": "object", "properties": {...} }` schema node for [cls]. */
-    private fun generateNode(cls: KClass<*>, visiting: MutableSet<KClass<*>>): MutableMap<String, Any> {
+    private fun generateNode(cls: KClass<*>, generation: Generation): MutableMap<String, Any> {
         // A read model or event can reference its own type recursively (e.g. a tree-shaped
         // structure). Without this guard, generating its schema would recurse forever.
-        if (!visiting.add(cls)) {
+        if (!generation.visiting.add(cls)) {
             return mutableMapOf("type" to "object")
         }
         try {
-            val properties = cls.memberProperties.associate { prop -> prop.name to propertySchema(prop, cls, visiting) }
+            val properties = cls.memberProperties.associate { prop -> prop.name to propertySchema(prop, cls, generation) }
             val schema = mutableMapOf<String, Any>("type" to "object", "properties" to properties)
             val pii = piiOf(cls)
             val encrypted = encryptedOf(cls)
@@ -107,13 +117,22 @@ object JsonSchemaGenerator {
             encrypted?.let { addSecurityMetadata(schema, securityMetadata(it)) }
             return schema
         } finally {
-            visiting.remove(cls)
+            generation.visiting.remove(cls)
         }
     }
 
+    /** Adds the event nullability marker at member declarations, not at list items. */
+    private fun schemaForMember(type: KType, generation: Generation): MutableMap<String, Any> {
+        val schema = schemaForType(type, generation)
+        if (generation.markNullableProperties && type.isMarkedNullable) {
+            schema["format"] = "${schema["format"] ?: ""}?"
+        }
+        return schema
+    }
+
     /** Builds the schema for a single member property, including its compliance metadata when [Pii]-marked. */
-    private fun propertySchema(prop: KProperty1<*, *>, cls: KClass<*>, visiting: MutableSet<KClass<*>>): MutableMap<String, Any> {
-        val schema = schemaForType(prop.returnType, visiting)
+    private fun propertySchema(prop: KProperty1<*, *>, cls: KClass<*>, generation: Generation): MutableMap<String, Any> {
+        val schema = schemaForMember(prop.returnType, generation)
         val typeClass = prop.returnType.classifier as? KClass<*>
         // A property carries compliance metadata when any of these mark it PII, checked in order of
         // how specific the marker is to this exact property: directly on the property; on its
@@ -143,7 +162,7 @@ object JsonSchemaGenerator {
     }
 
     /** Maps a Kotlin [KType] to its JSON schema representation. */
-    private fun schemaForType(type: KType, visiting: MutableSet<KClass<*>>): MutableMap<String, Any> {
+    private fun schemaForType(type: KType, generation: Generation): MutableMap<String, Any> {
         val kClass = type.classifier as? KClass<*> ?: return mutableMapOf("type" to "string")
 
         // An explicit @JsonSchemaType declaration states what a type's own Gson TypeAdapter actually
@@ -153,14 +172,14 @@ object JsonSchemaGenerator {
         // explicit declaration always wins over an inferred representation.
         kClass.findAnnotation<JsonSchemaType>()?.let { override ->
             if (override.type == kClass) throw SelfReferencingJsonSchemaType(kClass)
-            return schemaForType(override.type.createType(), visiting)
+            return schemaForType(override.type.createType(), generation)
         }
 
         // A concept serializes as the value it wraps, so the schema has to describe that value
         // rather than the wrapper. Describing the wrapper would have the kernel expect an object
         // where a plain string arrives, and would change the schema of every event that adopted
         // a concept for a property it already had.
-        if (kClass.isSubclassOf(ConceptAs::class)) return conceptSchema(kClass, visiting)
+        if (kClass.isSubclassOf(ConceptAs::class)) return conceptSchema(kClass, generation)
 
         val format = TypeFormats.formatFor(kClass)
 
@@ -174,7 +193,7 @@ object JsonSchemaGenerator {
             kClass in numberTypes -> mutableMapOf("type" to "number")
             kClass == Boolean::class -> mutableMapOf("type" to "boolean")
             kClass.java.isEnum -> return enumSchema(kClass)
-            kClass == Array::class || kClass.isSubclassOf(Collection::class) -> return arraySchema(type, visiting)
+            kClass == Array::class || kClass.isSubclassOf(Collection::class) -> return arraySchema(type, generation)
             // A formatted type is a leaf, and its properties are deliberately left out. A geospatial
             // value serializes through its own GeoJSON adapter, so describing its Kotlin properties
             // would make the kernel flatten it into sub-properties and lose the coordinates. The
@@ -182,7 +201,7 @@ object JsonSchemaGenerator {
             kClass in objectFormatTypes -> mutableMapOf("type" to "object")
             format != null -> mutableMapOf("type" to "string")
             isForeignType(kClass) -> return mutableMapOf("type" to "string")
-            else -> return generateNode(kClass, visiting)
+            else -> return generateNode(kClass, generation)
         }
         format?.let { schema["format"] = it }
         return schema
@@ -194,11 +213,11 @@ object JsonSchemaGenerator {
      * The `ConceptAs<T>` supertype declares the scalar type that goes on the wire, regardless of
      * the implementation's property names. An unresolved value type falls back to a string.
      */
-    private fun conceptSchema(kClass: KClass<*>, visiting: MutableSet<KClass<*>>): MutableMap<String, Any> {
+    private fun conceptSchema(kClass: KClass<*>, generation: Generation): MutableMap<String, Any> {
         val underlying = kClass.allSupertypes.firstOrNull { it.classifier == ConceptAs::class }
             ?.arguments?.firstOrNull()?.type
             ?: return mutableMapOf("type" to "string")
-        return schemaForType(underlying, visiting)
+        return schemaForType(underlying, generation)
     }
 
     /**
@@ -221,10 +240,10 @@ object JsonSchemaGenerator {
     }
 
     /** Builds an `"array"` schema whose `items` describe the collection's element type. */
-    private fun arraySchema(type: KType, visiting: MutableSet<KClass<*>>): MutableMap<String, Any> {
+    private fun arraySchema(type: KType, generation: Generation): MutableMap<String, Any> {
         val elementType = type.arguments.firstOrNull()?.type
         val itemSchema: MutableMap<String, Any> =
-            if (elementType != null) schemaForType(elementType, visiting) else mutableMapOf("type" to "object")
+            if (elementType != null) schemaForType(elementType, generation) else mutableMapOf("type" to "object")
         val elementClass = elementType?.classifier as? KClass<*>
         val pii = piiOf(elementClass)
         val encrypted = encryptedOf(elementClass)

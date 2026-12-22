@@ -92,7 +92,7 @@ class EventTypesService(
         val generation = latest?.first?.generation ?: migrations.maxOf { it.targetGeneration() }
         val tombstone = latest?.first?.tombstone ?: false
         val latestClass = latest?.second ?: migrations.maxByOrNull { it.targetGeneration() }?.targetClass
-        val schema = latestClass?.let { JsonSchemaGenerator.generate(it) } ?: "{}"
+        val schema = latestClass?.let(JsonSchemaGenerator::generateEventType) ?: "{}"
 
         val builder = Eventtypes.EventTypeRegistration.newBuilder()
             .setSchema(schema)
@@ -141,7 +141,7 @@ class EventTypesService(
             addGenerations(
                 Eventtypes.EventTypeGenerationDefinition.newBuilder()
                     .setGeneration(generation)
-                    .setSchema(cls?.let { JsonSchemaGenerator.generate(it) } ?: "{}")
+                    .setSchema(cls?.let(JsonSchemaGenerator::generateEventType) ?: "{}")
                     .build()
             )
         }
