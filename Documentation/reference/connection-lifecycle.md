@@ -244,13 +244,18 @@ is not stored: it is computed from the events on each read, so it includes
 the event you just appended. See the shared
 [read models](/chronicle/read-models/) documentation for designing around it.
 
-When the kernel replies `UNAVAILABLE`, the client retries a read by key
-without a session, an all-instances read, or a paged materialized read.
-It makes at most five attempts, honors the server's `retry-after` delay,
-and waits at most 10 seconds in total between attempts. An existing call
-deadline still applies across all attempts. If another wait would exceed the
-budget or reach the deadline, the client returns the last `UNAVAILABLE`
-error. This does not retry appends, session operations or observations.
+The client retries a read by key without a session, an all-instances read,
+or a paged materialized read when it fails with `UNAVAILABLE`. An unreachable
+kernel also produces `UNAVAILABLE`, so the read can now spend up to about
+10 seconds waiting between attempts before it fails. The client makes at
+most five attempts, honors the server's `retry-after` delay, and returns the
+last `UNAVAILABLE` when it cannot retry again. An existing call deadline
+still applies across all attempts.
+
+Keyed reads with a session are not retried. Keyed reads for passive reducers
+read the event log and fold the events locally instead of calling the read
+model RPC, so this retry does not apply to them. Appends, session operations,
+and observations are not retried by this policy.
 
 ## Disposing
 

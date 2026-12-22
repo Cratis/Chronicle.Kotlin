@@ -7,13 +7,19 @@ import Cratis.Chronicle.Contracts.ReadModels.MaterializedReadModelsGrpcKt
 import Cratis.Chronicle.Contracts.ReadModels.ReadModelsGrpcKt
 import Cratis.Chronicle.Contracts.ReadModels.Readmodels
 import Cratis.Chronicle.Contracts.Sequences.EventSequencesGrpcKt
+import io.cratis.chronicle.connection.SwappableChannel
 import io.cratis.chronicle.eventSequences.EventSequence
 import io.cratis.chronicle.eventSequences.EventSequenceId
 import io.cratis.chronicle.events.EventType
 import io.grpc.CallOptions
+import io.grpc.Channel
+import io.grpc.Context
 import io.grpc.Deadline
+import io.grpc.ManagedChannel
 import io.grpc.Metadata
 import io.grpc.Status
+import io.grpc.StatusException
+import io.grpc.kotlin.GrpcContextElement
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -48,7 +54,11 @@ private fun trailers(seconds: String) = Metadata().apply { put(retryAfter, secon
 class ReadRetryTests {
     enum class Read { KEY, ALL, PAGE }
 
-    private class Reads(deadline: Deadline? = null, private val onRead: suspend (Int) -> Unit) {
+    private class Reads(
+        deadline: Deadline? = null,
+        channel: Channel = mockk(),
+        private val onRead: suspend (Int) -> Unit
+    ) {
         private val stub = mockk<ReadModelsGrpcKt.ReadModelsCoroutineStub>()
         private val materialized = mockk<MaterializedReadModelsGrpcKt.MaterializedReadModelsCoroutineStub>()
         private val service = ReadModelsService("store", "default", stub, materialized, mockk(), mockk())
@@ -60,6 +70,8 @@ class ReadRetryTests {
             val options = CallOptions.DEFAULT.withDeadline(deadline)
             every { stub.callOptions } returns options
             every { materialized.callOptions } returns options
+            every { stub.channel } returns channel
+            every { materialized.channel } returns channel
             coEvery { stub.getInstanceByKey(any(), any()) } coAnswers {
                 onRead(++attempts)
                 Readmodels.GetInstanceByKeyResponse.newBuilder().setReadModel(json).build()
@@ -92,12 +104,28 @@ class ReadRetryTests {
     }
 
     @Test
-    fun `persistent unavailability returns the fifth failure`(): Unit = runTest {
-        val failures = List(5) { Status.UNAVAILABLE.withDescription("Attempt ${it + 1}").asRuntimeException(trailers("0")) }
-        val rpc = Reads { throw failures[it - 1] }
+    fun `a server delay equal to the wait budget is honored in full`(): Unit = runTest {
+        val rpc = Reads { if (it == 1) throw Status.UNAVAILABLE.asException(trailers("10")) }
+
+        assertEquals(listOf(RetryBook("Book")), rpc.get())
+        assertEquals(2, rpc.attempts)
+        assertEquals(10_000L, currentTime)
+    }
+
+    @Test
+    fun `without a trailer backoff grows by 50 percent and stops at the fifth failure`(): Unit = runTest {
+        val failures = List(5) { Status.UNAVAILABLE.withDescription("Attempt ${it + 1}").asRuntimeException() }
+        val times = mutableListOf<Long>()
+        val rpc = Reads {
+            times += currentTime
+            throw failures[it - 1]
+        }
 
         assertSame(failures.last(), runCatching { rpc.get() }.exceptionOrNull())
         assertEquals(5, rpc.attempts)
+        val waits = times.zipWithNext { before, after -> after - before }
+        val ranges = listOf(800L..1_200L, 1_200L..1_800L, 1_800L..2_700L, 2_700L..4_050L)
+        waits.zip(ranges).forEach { (wait, range) -> assertTrue(wait in range, "$wait not in $range") }
     }
 
     @Test
@@ -112,6 +140,41 @@ class ReadRetryTests {
         advanceUntilIdle()
         assertEquals(1, rpc.attempts)
         assertEquals(0L, currentTime)
+    }
+
+    @Test
+    fun `cancelling the gRPC context in backoff ends the read without another attempt`(): Unit = runTest {
+        Context.ROOT.withCancellation().use { context ->
+            val rpc = Reads { throw Status.UNAVAILABLE.asException(trailers("4")) }
+            val reading = async(GrpcContextElement(context)) { runCatching { rpc.get() }.exceptionOrNull() }
+            runCurrent()
+            assertEquals(1, rpc.attempts)
+
+            context.cancel(null)
+            runCurrent()
+            assertTrue(reading.isCompleted)
+            val failure = assertInstanceOf(StatusException::class.java, reading.await())
+            assertEquals(Status.Code.CANCELLED, failure.status.code)
+            advanceUntilIdle()
+            assertEquals(1, rpc.attempts)
+            assertEquals(0L, currentTime)
+        }
+    }
+
+    @Test
+    fun `channel shutdown during backoff prevents the next read attempt`(): Unit = runTest {
+        val channel = mockk<ManagedChannel>()
+        every { channel.isShutdown } returns false
+        val failure = Status.UNAVAILABLE.asException(trailers("4"))
+        val rpc = Reads(channel = SwappableChannel(channel)) { throw failure }
+        val reading = async { runCatching { rpc.get() }.exceptionOrNull() }
+        runCurrent()
+        assertEquals(1, rpc.attempts)
+
+        every { channel.isShutdown } returns true
+        advanceUntilIdle()
+        assertSame(failure, reading.await())
+        assertEquals(1, rpc.attempts)
     }
 
     @Test

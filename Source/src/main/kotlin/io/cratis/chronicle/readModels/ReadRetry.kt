@@ -5,9 +5,12 @@ package io.cratis.chronicle.readModels
 
 import Cratis.Chronicle.Contracts.ReadModels.ReadModelsGrpcKt.ReadModelsCoroutineStub
 import Cratis.Chronicle.Contracts.ReadModels.Readmodels
+import io.cratis.chronicle.connection.SwappableChannel
+import io.grpc.Channel
 import io.grpc.Context
 import io.grpc.Contexts
 import io.grpc.Deadline
+import io.grpc.ManagedChannel
 import io.grpc.Metadata
 import io.grpc.Status
 import io.grpc.StatusException
@@ -57,19 +60,24 @@ private suspend fun <T> retryRead(stub: AbstractStub<*>, context: Context, read:
         } catch (failure: Exception) {
             if (attempt++ == MAX_ATTEMPTS) throw failure
             val wait = retryWait(failure.unavailableRetryAfter(), backoff, waitBudget) ?: throw failure
-            context.awaitRetry(wait, stub.callOptions.deadline, failure)
+            context.awaitRetry(wait, stub, failure)
             waitBudget -= wait
             backoff = minOf(backoff * 3 / 2, WAIT_BUDGET_MILLIS)
         }
     }
 }
 
+private fun Channel.throwIfShutDown(failure: Exception) {
+    val managed = if (this is SwappableChannel) current else this as? ManagedChannel
+    if (managed?.isShutdown == true) throw failure
+}
+
 private fun retryWait(retryAfter: Duration?, backoff: Long, budget: Long): Long? {
-    if (retryAfter != null && retryAfter > budget.milliseconds) return null
     val base = retryAfter?.inWholeMilliseconds ?: backoff
+    if (base > budget) return null
     val jitter = base / 5
     val wait = base + Random.nextLong(if (retryAfter == null) -jitter else 0, jitter + 1)
-    return wait.takeIf { it <= budget }
+    return minOf(wait, budget)
 }
 
 private fun Exception.unavailableRetryAfter(): Duration? {
@@ -89,14 +97,18 @@ private fun parseRetryAfter(value: String): Duration? {
 
 private fun Deadline?.remaining(): Duration = this?.timeRemaining(NANOSECONDS)?.nanoseconds ?: Duration.INFINITE
 
-private suspend fun Context.awaitRetry(wait: Long, stubDeadline: Deadline?, failure: Exception) {
+private suspend fun Context.awaitRetry(wait: Long, stub: AbstractStub<*>, failure: Exception) {
+    val channel = stub.channel
+    val stubDeadline = stub.callOptions.deadline
     // The same stub and gRPC context carry their absolute deadlines to every attempt.
     fun remainingTime(): Duration = minOf(stubDeadline.remaining(), deadline.remaining())
+    channel.throwIfShutDown(failure)
     if (wait.milliseconds >= remainingTime()) throw failure
 
     waitForRetry(wait)
     if (remainingTime() <= Duration.ZERO) throw failure
     Contexts.statusFromCancelled(this)?.let { throw it.asException() }
+    channel.throwIfShutDown(failure)
 }
 
 private suspend fun Context.waitForRetry(wait: Long) {
