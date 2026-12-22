@@ -5,10 +5,10 @@ import io.cratis.chronicle.readModels.ReadModel
 import kotlinx.coroutines.delay
 
 @EventType
-data class ReducersAsyncSignaturesOpened(val orderId: String)
+data class OrderOpened(val orderId: String)
 
 @EventType
-data class ReducersAsyncSignaturesItemAdded(val sku: String, val amount: Double)
+data class ItemAdded(val sku: String, val amount: Double)
 
 @ReadModel
 data class ReducersAsyncSignaturesOrder(
@@ -30,14 +30,14 @@ class ReducersAsyncSignaturesOrderReducer(
     private val rates: ReducersAsyncSignaturesRates = ReducersAsyncSignaturesRates()
 ) {
     // A handler that needs nothing awaited stays an ordinary function.
-    fun opened(event: ReducersAsyncSignaturesOpened) =
+    fun opened(event: OrderOpened) =
         ReducersAsyncSignaturesOrder(orderId = event.orderId)
 
     // Mark a handler `suspend` and it is awaited rather than blocking the
     // thread the observation runs on. Every shape - (event), (event, current),
     // (event, current, context) - may suspend.
     suspend fun itemAdded(
-        event: ReducersAsyncSignaturesItemAdded,
+        event: ItemAdded,
         current: ReducersAsyncSignaturesOrder?
     ) = current?.copy(
         total = current.total + event.amount,

@@ -5,7 +5,7 @@ import io.cratis.chronicle.java.BlockingEventStore;
 import java.util.UUID;
 
 @EventType
-record EcBookCreated(String title, String author) {}
+record BookCreated(String title, String author) {}
 
 record EcBookInventory(String id, String title, String author) {
     EcBookInventory() {
@@ -24,7 +24,7 @@ class EcBookService {
     String createBook(String title, String author) {
         var bookId = UUID.randomUUID().toString();
 
-        store.getEventLog().append(bookId, new EcBookCreated(title, author));
+        store.getEventLog().append(bookId, new BookCreated(title, author));
 
         return bookId;
     }

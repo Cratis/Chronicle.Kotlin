@@ -4,10 +4,10 @@ import io.cratis.chronicle.events.EventType;
 import java.time.LocalDate;
 
 @EventType
-record EmployeeHiredForNestedContractEvents(String name, String department) {}
+record EmployeeHired(String name, String department) {}
 
 @EventType
-record ContractStartedForNestedContractEvents(
+record ContractStarted(
     String contractId,
     LocalDate startDate,
     LocalDate endDate,
@@ -15,8 +15,8 @@ record ContractStartedForNestedContractEvents(
 ) {}
 
 @EventType
-record ContractExtendedForNestedContractEvents(LocalDate newEndDate) {}
+record ContractExtended(LocalDate newEndDate) {}
 
 @EventType
-record ContractEndedForNestedContractEvents() {}
+record ContractEnded() {}
 ```

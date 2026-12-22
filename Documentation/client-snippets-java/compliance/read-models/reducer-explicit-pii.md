@@ -8,7 +8,7 @@ import io.cratis.chronicle.readModels.ReadModel;
 import java.time.Instant;
 
 @EventType
-record ComplianceReadModelsPatientAdmitted(ComplianceReadModelsPersonName name, Instant admittedAt) {
+record PatientAdmitted(ComplianceReadModelsPersonName name, Instant admittedAt) {
 }
 
 @ReadModel
@@ -21,7 +21,7 @@ record ComplianceReadModelsPatientSummary(String patientId, @Pii String name, In
 @Reducer
 class ComplianceReadModelsPatientSummaryReducer {
     ComplianceReadModelsPatientSummary admitted(
-        ComplianceReadModelsPatientAdmitted event,
+        PatientAdmitted event,
         ComplianceReadModelsPatientSummary current,
         EventContext context) {
         return new ComplianceReadModelsPatientSummary(

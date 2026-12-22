@@ -2,14 +2,14 @@
 import io.cratis.chronicle.events.EventType
 
 @EventType
-data class GroupCreatedForChildEvents(val name: String, val description: String)
+data class GroupCreated(val name: String, val description: String)
 
 @EventType
-data class UserAddedToGroupForChildEvents(val userId: String, val role: String)
+data class UserAddedToGroup(val userId: String, val role: String)
 
 @EventType
-data class UserRoleChangedForChildEvents(val userId: String, val role: String)
+data class UserRoleChanged(val userId: String, val role: String)
 
 @EventType
-data class UserRemovedFromGroupForChildEvents(val userId: String)
+data class UserRemovedFromGroup(val userId: String)
 ```

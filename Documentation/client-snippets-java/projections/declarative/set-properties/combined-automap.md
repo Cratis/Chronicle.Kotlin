@@ -8,12 +8,12 @@ class DecSetPropsCombinedAccountProjection implements IProjectionFor<DecSetProps
     public void define(IProjectionBuilderFor<DecSetPropsAccount> builder) {
         builder
             // AutoMap is on by default for matching event properties.
-            .from(DecSetPropsAccountOpened.class, fb -> {
+            .from(AccountOpened.class, fb -> {
                 // Map the property AutoMap cannot find: it is nested on the event.
                 fb.<String>set("customerName").toProperty("owner.name");
                 fb.<Boolean>set("isActive").toValue(true);
             })
-            .from(DecSetPropsMoneyDeposited.class); // Uses AutoMap for all properties
+            .from(MoneyDeposited.class); // Uses AutoMap for all properties
     }
 }
 ```

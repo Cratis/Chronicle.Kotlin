@@ -4,7 +4,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record DecNotRewindableApiRequestCompleted(String endpoint, int statusCode, long durationMilliseconds) {}
+record ApiRequestCompleted(String endpoint, int statusCode, long durationMilliseconds) {}
 
 class DecNotRewindablePerformanceMetric {
     public String timestamp = "";
@@ -16,7 +16,7 @@ class DecNotRewindablePerformanceMetricProjection implements IProjectionFor<DecN
         builder
             .notRewindable()
             .autoMap()
-            .from(DecNotRewindableApiRequestCompleted.class, fb -> {
+            .from(ApiRequestCompleted.class, fb -> {
                 fb.set("timestamp").toEventContextProperty("occurred");
             });
     }

@@ -4,7 +4,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record AccountOpenedDeclarativeAll(String ownerName) {}
+record AccountOpened(String ownerName) {}
 
 class AccountSummaryDeclarativeAll {
     public String accountId = "";
@@ -15,7 +15,7 @@ class AccountSummaryDeclarativeAllProjection implements IProjectionFor<AccountSu
     @Override
     public void define(IProjectionBuilderFor<AccountSummaryDeclarativeAll> builder) {
         builder
-            .from(AccountOpenedDeclarativeAll.class)
+            .from(AccountOpened.class)
             .fromAll(feb -> {
                 feb.set("accountId").toEventSourceId();
             });

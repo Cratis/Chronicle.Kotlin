@@ -13,11 +13,11 @@ class SubscriptionsExplicitStartupRegistration {
 
         // Safe to call on every application startup - subscribe is idempotent by subscription id
         EventStoreSubscriptionsServiceJavaBridge.subscribe(eventStore.getEventStoreSubscriptions(), "orders-from-fulfillment", "fulfillment-service", builder -> {
-            EventStoreSubscriptionBuilderJavaBridge.withEventType(builder, SubscriptionsExplicitShipmentDispatched.class);
+            EventStoreSubscriptionBuilderJavaBridge.withEventType(builder, ShipmentDispatched.class);
         });
 
         EventStoreSubscriptionsServiceJavaBridge.subscribe(eventStore.getEventStoreSubscriptions(), "inventory-from-warehouse", "warehouse-service", builder -> {
-            EventStoreSubscriptionBuilderJavaBridge.withEventType(builder, SubscriptionsExplicitStockAdjusted.class);
+            EventStoreSubscriptionBuilderJavaBridge.withEventType(builder, StockAdjusted.class);
         });
     }
 }

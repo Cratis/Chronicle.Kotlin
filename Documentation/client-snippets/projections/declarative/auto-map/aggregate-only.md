@@ -4,18 +4,18 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class DeclAggArrangementSet(val location: String)
+data class WorkArrangementSet(val location: String)
 
 @EventType
-data class DeclAggCandidateSubmitted(val name: String, val location: String)
+data class CandidateSubmitted(val name: String, val location: String)
 
 data class DeclAggAssignmentSummary(val location: String = "", val candidateCount: Int = 0)
 
 class DeclAggAssignmentProjection : IProjectionFor<DeclAggAssignmentSummary> {
     override fun define(builder: IProjectionBuilderFor<DeclAggAssignmentSummary>) {
         builder
-            .from(DeclAggArrangementSet::class)
-            .from(DeclAggCandidateSubmitted::class) {
+            .from(WorkArrangementSet::class)
+            .from(CandidateSubmitted::class) {
                 it.count(DeclAggAssignmentSummary::candidateCount)
             }
     }

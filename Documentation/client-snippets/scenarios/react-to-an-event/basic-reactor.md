@@ -4,7 +4,7 @@ import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.observation.Reactor
 
 @EventType
-data class ScenariosReactBookReturned(val isbn: String)
+data class BookReturned(val isbn: String)
 
 interface ScenariosReactNotificationService {
     fun notifyNextInLine(bookId: String)
@@ -13,7 +13,7 @@ interface ScenariosReactNotificationService {
 
 @Reactor
 class ScenariosReactWaitlistNotifier(private val notifications: ScenariosReactNotificationService) {
-    fun bookReturned(event: ScenariosReactBookReturned, context: EventContext) {
+    fun bookReturned(event: BookReturned, context: EventContext) {
         // context.eventSourceId is the source the event happened to (the book)
         notifications.notifyNextInLine(context.eventSourceId)
     }

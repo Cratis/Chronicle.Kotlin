@@ -12,46 +12,46 @@ import java.time.Instant;
 
 // Events
 @EventType
-record MbCountersUserLoggedInFull(Instant timestamp) {}
+record UserLoggedIn(Instant timestamp) {}
 
 @EventType
-record MbCountersUserLoggedOutFull(Instant timestamp) {}
+record UserLoggedOut(Instant timestamp) {}
 
 @EventType
-record MbCountersPurchaseMade(double amount) {}
+record PurchaseMade(double amount) {}
 
 @EventType
-record MbCountersRefundIssued(double amount) {}
+record RefundIssued(double amount) {}
 
 // Read Model
 @ReadModel
-@FromEvent(eventType = MbCountersUserLoggedInFull.class)
-@FromEvent(eventType = MbCountersUserLoggedOutFull.class)
-@FromEvent(eventType = MbCountersPurchaseMade.class)
-@FromEvent(eventType = MbCountersRefundIssued.class)
+@FromEvent(eventType = UserLoggedIn.class)
+@FromEvent(eventType = UserLoggedOut.class)
+@FromEvent(eventType = PurchaseMade.class)
+@FromEvent(eventType = RefundIssued.class)
 class MbCountersUserActivity {
     // Track login/logout counts
-    @Count(eventType = MbCountersUserLoggedInFull.class)
+    @Count(eventType = UserLoggedIn.class)
     public int totalLogins = 0;
 
-    @Count(eventType = MbCountersUserLoggedOutFull.class)
+    @Count(eventType = UserLoggedOut.class)
     public int totalLogouts = 0;
 
     // Track active sessions
-    @Increment(eventType = MbCountersUserLoggedInFull.class)
-    @Decrement(eventType = MbCountersUserLoggedOutFull.class)
+    @Increment(eventType = UserLoggedIn.class)
+    @Decrement(eventType = UserLoggedOut.class)
     public int activeSessions = 0;
 
     // Track transaction counts
-    @Count(eventType = MbCountersPurchaseMade.class)
+    @Count(eventType = PurchaseMade.class)
     public int purchaseCount = 0;
 
-    @Count(eventType = MbCountersRefundIssued.class)
+    @Count(eventType = RefundIssued.class)
     public int refundCount = 0;
 
     // Track transaction values
-    @AddFrom(eventType = MbCountersPurchaseMade.class, eventPropertyName = "amount")
-    @SubtractFrom(eventType = MbCountersRefundIssued.class, eventPropertyName = "amount")
+    @AddFrom(eventType = PurchaseMade.class, eventPropertyName = "amount")
+    @SubtractFrom(eventType = RefundIssued.class, eventPropertyName = "amount")
     public double netSpent = 0.0;
 }
 ```

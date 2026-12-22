@@ -4,7 +4,7 @@ import io.cratis.chronicle.java.BlockingChronicleClient;
 import io.cratis.chronicle.namespaces.IEventStoreNamespaceResolver;
 
 @EventType
-record NamespacesItemAddedToCart(String productId, int quantity) {}
+record ItemAddedToCart(String productId, int quantity) {}
 
 // Java has no built-in web application builder - the same shape applies no matter which web
 // framework sits in front of it: resolve the namespace for the current request, ask the client
@@ -22,7 +22,7 @@ class Cart {
     public void addItem(String cartId, String productId, int quantity) {
         client.getEventStore("production-store", namespaceResolver.resolve())
             .getEventLog()
-            .append(cartId, new NamespacesItemAddedToCart(productId, quantity));
+            .append(cartId, new ItemAddedToCart(productId, quantity));
     }
 }
 ```

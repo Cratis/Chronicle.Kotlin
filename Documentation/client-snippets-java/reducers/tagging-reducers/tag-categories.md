@@ -23,11 +23,11 @@ record TaggingReducersCategoryExamples(UUID id) {
 @Tag({"Aggregates", "Summaries", "Metrics"})
 @Reducer
 class TaggingReducersCategoryExamplesReducer {
-    public TaggingReducersCategoryExamples on(TaggingReducersCategoryOrderPlaced event) {
+    public TaggingReducersCategoryExamples on(OrderPlaced event) {
         return new TaggingReducersCategoryExamples(event.id());
     }
 }
 
 @EventType
-record TaggingReducersCategoryOrderPlaced(UUID id) {}
+record OrderPlaced(UUID id) {}
 ```

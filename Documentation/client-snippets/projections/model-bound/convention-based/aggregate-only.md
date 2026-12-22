@@ -6,20 +6,20 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class AggOnlyArrangementSet(val location: String)
+data class WorkArrangementSet(val location: String)
 
 @EventType
-data class AggOnlyCandidateSubmitted(val name: String, val location: String)
+data class CandidateSubmitted(val name: String, val location: String)
 
 @ReadModel
-@FromEvent(AggOnlyArrangementSet::class)
+@FromEvent(WorkArrangementSet::class)
 data class AggOnlyAssignmentSummary(
-    // AggOnlyCandidateSubmitted is subscribed only to be counted, so its identically named
-    // location is not auto-mapped over the value sourced from AggOnlyArrangementSet.
-    @SetFrom("location", AggOnlyArrangementSet::class)
+    // CandidateSubmitted is subscribed only to be counted, so its identically named
+    // location is not auto-mapped over the value sourced from WorkArrangementSet.
+    @SetFrom("location", WorkArrangementSet::class)
     val location: String = "",
 
-    @Count(AggOnlyCandidateSubmitted::class)
+    @Count(CandidateSubmitted::class)
     val candidateCount: Int = 0
 )
 ```

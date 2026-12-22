@@ -11,9 +11,9 @@ import io.cratis.chronicle.observation.Tag
 @Tag("Automation")
 @Reactor
 class TaggingByPurposeExample {
-    fun on(event: TaggingByPurposeCustomerRegistered) { }
+    fun on(event: CustomerRegistered) { }
 }
 
 @EventType
-data class TaggingByPurposeCustomerRegistered(val id: String = "")
+data class CustomerRegistered(val id: String = "")
 ```

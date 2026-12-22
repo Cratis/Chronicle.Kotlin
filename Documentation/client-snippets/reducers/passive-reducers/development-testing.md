@@ -11,10 +11,10 @@ data class PassiveReducersExperimentalMetrics(val sampleCount: Int = 0)
 // produced on demand until you are ready to make it active.
 @Reducer(isActive = false)
 class PassiveReducersExperimentalMetricsReducer {
-    fun on(event: PassiveReducersMetricRecorded) =
+    fun on(event: MetricRecorded) =
         PassiveReducersExperimentalMetrics(event.sampleCount)
 }
 
 @EventType
-data class PassiveReducersMetricRecorded(val sampleCount: Int = 0)
+data class MetricRecorded(val sampleCount: Int = 0)
 ```

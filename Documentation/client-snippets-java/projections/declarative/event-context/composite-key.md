@@ -1,7 +1,25 @@
-```text
-Java does not support this workflow yet.
-`ICompositeKeyBuilderFor.property(targetPropertyName, eventPropertyName)` only pairs a read model
-property with a plain event property name — there is no way to source a composite key part from an
-event context property (e.g. `Occurred`, `SequenceNumber`), and there is no typed composite-key
-result shape like C#'s `UsingCompositeKey<TKey>`.
+```java
+import io.cratis.chronicle.events.EventType;
+import io.cratis.chronicle.projections.IProjectionBuilderFor;
+import io.cratis.chronicle.projections.IProjectionFor;
+
+import java.time.Instant;
+
+@EventType
+record UserActionRecorded(String userId, String actionType) {}
+
+record DecEventContextEventLogKey(Instant date, long sequenceNumber) {}
+
+record DecEventContextEventLogEntry(DecEventContextEventLogKey id, String actionType, String userId) {}
+
+class DecEventContextEventLogProjection implements IProjectionFor<DecEventContextEventLogEntry> {
+    @Override
+    public void define(IProjectionBuilderFor<DecEventContextEventLogEntry> builder) {
+        builder.from(UserActionRecorded.class, action -> {
+            action.usingCompositeKey(key -> {
+                key.toEventContextProperty("date", "Occurred").toEventContextProperty("sequenceNumber", "SequenceNumber");
+            });
+        });
+    }
+}
 ```

@@ -5,13 +5,13 @@ import io.cratis.fundamentals.geospatial.Point;
 import io.cratis.fundamentals.geospatial.Polygon;
 
 @EventType
-record GeospatialAssetLocationUpdated(Point location) {}
+record AssetLocationUpdated(Point location) {}
 
 @EventType
-record GeospatialRouteCreated(LineString path) {}
+record RouteCreated(LineString path) {}
 
 @EventType
-record GeospatialZoneEstablished(Polygon boundaries) {}
+record ZoneEstablished(Polygon boundaries) {}
 
 record GeospatialAssetReadModel(String id, Point location) {}
 record GeospatialRouteReadModel(String id, LineString path) {}

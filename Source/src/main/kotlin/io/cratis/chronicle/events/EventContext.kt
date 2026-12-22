@@ -40,6 +40,8 @@ import java.util.UUID
  * @property rehearsal The rehearsal the event was appended in, or `null` for production. A reactor uses it to work
  *   with the rehearsal's configuration rather than production's.
  * @property branch The branch the event was appended in, or `null` when it was not appended in a branch.
+ * @property appendedGeneration The generation at append time, or `null` if not reported by the kernel
+ *   (including events appended before it recorded the generation). [eventType] describes the delivered generation.
  */
 data class EventContext(
     val sequenceNumber: Long,
@@ -61,10 +63,68 @@ data class EventContext(
     val eventSource: String = "",
     val compensationFor: Long? = null,
     val rehearsal: RehearsalName? = null,
-    val branch: BranchReference? = null
+    val branch: BranchReference? = null,
+    @get:JvmName("getAppendedGeneration")
+    val appendedGeneration: EventTypeGeneration? = null
 ) {
     /** Whether this event is a compensation for another event. */
     val isCompensation: Boolean get() = compensationFor != null
+
+    /** Preserves the constructor and its default arguments from before [appendedGeneration] existed. */
+    constructor(
+        sequenceNumber: Long,
+        eventSourceId: String,
+        eventType: EventTypeDescriptor,
+        occurred: Instant,
+        correlationId: UUID,
+        causedBy: Identity,
+        eventSourceType: String = "",
+        eventStreamType: String = "",
+        eventStreamId: String = "",
+        eventStore: String = "",
+        namespace: String = "",
+        causation: List<Causation> = emptyList(),
+        tags: List<String> = emptyList(),
+        hash: String = "",
+        observationState: EventObservationState = EventObservationState.none,
+        subject: String = "",
+        eventSource: String = "",
+        compensationFor: Long? = null,
+        rehearsal: RehearsalName? = null,
+        branch: BranchReference? = null
+    ) : this(
+        sequenceNumber, eventSourceId, eventType, occurred, correlationId, causedBy, eventSourceType,
+        eventStreamType, eventStreamId, eventStore, namespace, causation, tags, hash, observationState,
+        subject, eventSource, compensationFor, rehearsal, branch, null
+    )
+
+    /** Preserves the previous `copy` shape and its default arguments, carrying [appendedGeneration] over. */
+    fun copy(
+        sequenceNumber: Long = this.sequenceNumber,
+        eventSourceId: String = this.eventSourceId,
+        eventType: EventTypeDescriptor = this.eventType,
+        occurred: Instant = this.occurred,
+        correlationId: UUID = this.correlationId,
+        causedBy: Identity = this.causedBy,
+        eventSourceType: String = this.eventSourceType,
+        eventStreamType: String = this.eventStreamType,
+        eventStreamId: String = this.eventStreamId,
+        eventStore: String = this.eventStore,
+        namespace: String = this.namespace,
+        causation: List<Causation> = this.causation,
+        tags: List<String> = this.tags,
+        hash: String = this.hash,
+        observationState: EventObservationState = this.observationState,
+        subject: String = this.subject,
+        eventSource: String = this.eventSource,
+        compensationFor: Long? = this.compensationFor,
+        rehearsal: RehearsalName? = this.rehearsal,
+        branch: BranchReference? = this.branch
+    ): EventContext = copy(
+        sequenceNumber, eventSourceId, eventType, occurred, correlationId, causedBy, eventSourceType,
+        eventStreamType, eventStreamId, eventStore, namespace, causation, tags, hash, observationState,
+        subject, eventSource, compensationFor, rehearsal, branch, appendedGeneration
+    )
 
     /**
      * Preserves the `copy` shape, and its default arguments, from before [rehearsal] and [branch] existed;

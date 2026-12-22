@@ -6,14 +6,14 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 @EventType
-class InitialStateItemAdded
+class ItemAdded
 
 @ReadModel
 data class CountingReadModel(val count: Int)
 
 @Reducer
 class CountingReducer {
-    fun itemAdded(event: InitialStateItemAdded, current: CountingReadModel) =
+    fun itemAdded(event: ItemAdded, current: CountingReadModel) =
         current.copy(count = current.count + 1)
 }
 
@@ -29,7 +29,7 @@ class InitialStateTests {
         val reducer = CountingReducer()
         val initial = CountingReadModel(10)
 
-        val result = reducer.itemAdded(InitialStateItemAdded(), initial)
+        val result = reducer.itemAdded(ItemAdded(), initial)
 
         assertEquals(11, result.count)
     }

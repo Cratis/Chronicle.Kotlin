@@ -11,7 +11,7 @@ import java.time.Duration
 import java.util.UUID
 
 @EventType
-data class RehearsalsSamplePriceChanged(val price: BigDecimal)
+data class PriceChanged(val price: BigDecimal)
 
 class RehearsalsSamplePriceSimulation(private val eventStore: IEventStore) {
     suspend fun simulate(simulationId: UUID, productId: String, price: BigDecimal): IBranch {
@@ -19,7 +19,7 @@ class RehearsalsSamplePriceSimulation(private val eventStore: IEventStore) {
         val branch = eventStore.eventLog.branch(BranchName("Simulation"), BranchId(simulationId), lease, tags = listOf("pricing"))
 
         val simulation = branch.getEventStore()
-        simulation.eventLog.append(productId, RehearsalsSamplePriceChanged(price))
+        simulation.eventLog.append(productId, PriceChanged(price))
         return branch
     }
 }

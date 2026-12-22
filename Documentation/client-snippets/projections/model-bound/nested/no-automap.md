@@ -6,19 +6,19 @@ import io.cratis.chronicle.projections.NoAutoMap
 import io.cratis.chronicle.projections.SetFrom
 
 @EventType
-data class CommandSetForNestedNoAutoMap(val commandName: String, val schema: String)
+data class CommandSet(val commandName: String, val schema: String)
 
 @EventType
-data class CommandClearedForNestedNoAutoMap(val placeholder: Boolean = true)
+data class CommandCleared(val placeholder: Boolean = true)
 
-@FromEvent(CommandSetForNestedNoAutoMap::class)
-@ClearWith(CommandClearedForNestedNoAutoMap::class)
+@FromEvent(CommandSet::class)
+@ClearWith(CommandCleared::class)
 @NoAutoMap
 data class CommandItemNestedNoAutoMap(
-    @SetFrom("commandName", CommandSetForNestedNoAutoMap::class)
+    @SetFrom("commandName", CommandSet::class)
     val name: String = "",
 
-    @SetFrom("schema", CommandSetForNestedNoAutoMap::class)
+    @SetFrom("schema", CommandSet::class)
     val schema: String = ""
 )
 ```

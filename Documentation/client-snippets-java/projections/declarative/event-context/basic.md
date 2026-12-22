@@ -6,11 +6,11 @@ class DecEventContextUserActivityProjection implements IProjectionFor<DecEventCo
     @Override
     public void define(IProjectionBuilderFor<DecEventContextUserActivity> builder) {
         builder
-            .from(DecEventContextUserLoggedIn.class, fb -> {
+            .from(UserLoggedIn.class, fb -> {
                 fb.set("userId").toEventSourceId();
                 fb.set("lastLogin").toEventContextProperty("occurred");
             })
-            .from(DecEventContextUserPerformedAction.class, fb -> {
+            .from(UserPerformedAction.class, fb -> {
                 fb.set("userId").toEventSourceId();
                 fb.set("lastActivity").toEventContextProperty("occurred");
             });

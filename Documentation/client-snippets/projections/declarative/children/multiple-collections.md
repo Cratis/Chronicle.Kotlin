@@ -4,7 +4,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class GroupCreatedWithMultipleCollections(val name: String)
+data class GroupCreated(val name: String)
 
 @EventType
 data class MemberAddedToGroup(val userId: String, val role: String)
@@ -31,7 +31,7 @@ data class GroupTaskInMultipleCollections(
 class GroupWithMultipleCollectionsProjection : IProjectionFor<GroupWithMultipleCollections> {
     override fun define(builder: IProjectionBuilderFor<GroupWithMultipleCollections>) {
         builder
-            .from(GroupCreatedWithMultipleCollections::class)
+            .from(GroupCreated::class)
             .children(GroupWithMultipleCollections::members, GroupMemberInMultipleCollections::class) { children ->
                 children
                     .identifiedBy("userId")

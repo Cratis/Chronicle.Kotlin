@@ -11,13 +11,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 @EventType
-record BatchUserRegistered(String name) {}
+record UserRegistered(String name) {}
 
 @EventType
-record BatchUserRenamed(String newName) {}
+record UserRenamed(String newName) {}
 
 @EventType
-record BatchUserEmailChanged(String email) {}
+record UserEmailChanged(String email) {}
 
 record BatchUserDocument(String id, String name) {}
 
@@ -45,15 +45,15 @@ class BatchUsers {
         this.confirmations = confirmations;
     }
 
-    @Observes(BatchUserRegistered.class)
-    @Observes(BatchUserRenamed.class)
+    @Observes(UserRegistered.class)
+    @Observes(UserRenamed.class)
     public void index(EventBatch batch, BatchContext context) {
         List<BatchUserDocument> documents = new ArrayList<>();
         for (EventAndContext e : batch) {
             String id = e.getContext().getEventSourceId();
-            if (e.getEvent() instanceof BatchUserRegistered registered) {
+            if (e.getEvent() instanceof UserRegistered registered) {
                 documents.add(new BatchUserDocument(id, registered.name()));
-            } else if (e.getEvent() instanceof BatchUserRenamed renamed) {
+            } else if (e.getEvent() instanceof UserRenamed renamed) {
                 documents.add(new BatchUserDocument(id, renamed.newName()));
             }
         }
@@ -63,7 +63,7 @@ class BatchUsers {
         response.throttled().forEach(throttled -> batch.defer(throttled.eventSourceId(), throttled.retryAfter()));
     }
 
-    public void emailChanged(BatchUserEmailChanged event, EventContext context) {
+    public void emailChanged(UserEmailChanged event, EventContext context) {
         confirmations.send(context.getEventSourceId(), event.email());
     }
 }

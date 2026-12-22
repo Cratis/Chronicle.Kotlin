@@ -5,19 +5,19 @@ import io.cratis.chronicle.projections.FromEvent
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-class MbConstantKeyUserRegistered
+class UserRegistered
 
 @EventType
-class MbConstantKeyOrderPlacedGlobal
+class OrderPlaced
 
 @ReadModel
-@FromEvent(MbConstantKeyUserRegistered::class)
-@FromEvent(MbConstantKeyOrderPlacedGlobal::class)
+@FromEvent(UserRegistered::class)
+@FromEvent(OrderPlaced::class)
 data class MbConstantKeyUserDashboard(
     val name: String = "",
 
     // A per-instance property alongside a constant-keyed one on the same read model
-    @Count(MbConstantKeyOrderPlacedGlobal::class, constantKey = "global-stats")
+    @Count(OrderPlaced::class, constantKey = "global-stats")
     val platformTotalOrders: Int = 0
 )
 ```

@@ -7,7 +7,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 // come out as camelCase; that is simply how Kotlin properties are named.
 class CamelCasingUserProjection : IProjectionFor<CamelCasingUserReadModel> {
     override fun define(builder: IProjectionBuilderFor<CamelCasingUserReadModel>) {
-        builder.from(CamelCasingUserRegistered::class) {
+        builder.from(UserRegistered::class) {
             it.set(CamelCasingUserReadModel::firstName).toProperty("firstName")
             it.set(CamelCasingUserReadModel::lastName).toProperty("lastName")
             it.set(CamelCasingUserReadModel::emailAddress).toProperty("emailAddress")

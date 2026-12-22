@@ -5,10 +5,10 @@ import io.cratis.chronicle.observation.Reducer;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record EventProcessingAsyncRecorded(double value) {}
+record MetricRecorded(double value) {}
 
 @EventType
-record EventProcessingAsyncRecordedWithContext(double value) {}
+record ReadingRecorded(double value) {}
 
 @ReadModel
 record EventProcessingAsyncStats(double total) {
@@ -22,13 +22,13 @@ record EventProcessingAsyncStats(double total) {
 // CompletableFuture-based client your dependency exposes.
 @Reducer
 class EventProcessingAsyncStatsReducer {
-    EventProcessingAsyncStats recorded(EventProcessingAsyncRecorded event, EventProcessingAsyncStats current) {
+    EventProcessingAsyncStats recorded(MetricRecorded event, EventProcessingAsyncStats current) {
         double total = current == null ? 0.0 : current.total();
         return new EventProcessingAsyncStats(total + event.value());
     }
 
     EventProcessingAsyncStats recordedWithContext(
-            EventProcessingAsyncRecordedWithContext event,
+            ReadingRecorded event,
             EventProcessingAsyncStats current,
             EventContext context) {
         double total = current == null ? 0.0 : current.total();

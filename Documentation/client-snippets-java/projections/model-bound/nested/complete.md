@@ -7,10 +7,10 @@ import io.cratis.chronicle.projections.SetFrom;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record SliceCreatedForNestedComplete(String name) {}
+record SliceCreated(String name) {}
 
 @EventType
-record CommandSetForNestedComplete(
+record CommandSet(
     String commandId,
     String name,
     String schema,
@@ -19,10 +19,10 @@ record CommandSetForNestedComplete(
 ) {}
 
 @EventType
-record CommandRenamedForNestedComplete(String commandId, String name) {}
+record CommandRenamed(String commandId, String name) {}
 
 @EventType
-record CommandDefinitionUpdatedForNestedComplete(
+record CommandDefinitionUpdated(
     String commandId,
     String schema,
     String rules,
@@ -30,10 +30,10 @@ record CommandDefinitionUpdatedForNestedComplete(
 ) {}
 
 @EventType
-record CommandClearedForNestedComplete() {}
+record CommandCleared() {}
 
 @ReadModel
-@FromEvent(eventType = SliceCreatedForNestedComplete.class)
+@FromEvent(eventType = SliceCreated.class)
 record SliceNestedComplete(
     String name,
 
@@ -41,28 +41,28 @@ record SliceNestedComplete(
     CommandItemNestedComplete command
 ) {}
 
-@FromEvent(eventType = CommandSetForNestedComplete.class)
-@FromEvent(eventType = CommandRenamedForNestedComplete.class)
-@FromEvent(eventType = CommandDefinitionUpdatedForNestedComplete.class)
-@ClearWith(eventType = CommandClearedForNestedComplete.class)
+@FromEvent(eventType = CommandSet.class)
+@FromEvent(eventType = CommandRenamed.class)
+@FromEvent(eventType = CommandDefinitionUpdated.class)
+@ClearWith(eventType = CommandCleared.class)
 record CommandItemNestedComplete(
-    @SetFrom(propertyPath = "commandId", eventType = CommandSetForNestedComplete.class)
+    @SetFrom(propertyPath = "commandId", eventType = CommandSet.class)
     String id,
 
-    @SetFrom(propertyPath = "name", eventType = CommandSetForNestedComplete.class)
-    @SetFrom(propertyPath = "name", eventType = CommandRenamedForNestedComplete.class)
+    @SetFrom(propertyPath = "name", eventType = CommandSet.class)
+    @SetFrom(propertyPath = "name", eventType = CommandRenamed.class)
     String name,
 
-    @SetFrom(propertyPath = "schema", eventType = CommandSetForNestedComplete.class)
-    @SetFrom(propertyPath = "schema", eventType = CommandDefinitionUpdatedForNestedComplete.class)
+    @SetFrom(propertyPath = "schema", eventType = CommandSet.class)
+    @SetFrom(propertyPath = "schema", eventType = CommandDefinitionUpdated.class)
     String schema,
 
-    @SetFrom(propertyPath = "rules", eventType = CommandSetForNestedComplete.class)
-    @SetFrom(propertyPath = "rules", eventType = CommandDefinitionUpdatedForNestedComplete.class)
+    @SetFrom(propertyPath = "rules", eventType = CommandSet.class)
+    @SetFrom(propertyPath = "rules", eventType = CommandDefinitionUpdated.class)
     String rules,
 
-    @SetFrom(propertyPath = "stateSchema", eventType = CommandSetForNestedComplete.class)
-    @SetFrom(propertyPath = "stateSchema", eventType = CommandDefinitionUpdatedForNestedComplete.class)
+    @SetFrom(propertyPath = "stateSchema", eventType = CommandSet.class)
+    @SetFrom(propertyPath = "stateSchema", eventType = CommandDefinitionUpdated.class)
     String stateSchema
 ) {}
 ```

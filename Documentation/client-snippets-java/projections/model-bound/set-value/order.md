@@ -6,20 +6,20 @@ import io.cratis.chronicle.projections.SetValue;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record MbSetValueOrderPlaced(String customerName) {}
+record OrderPlaced(String customerName) {}
 
 @EventType
-record MbSetValueOrderCanceled() {}
+record OrderCanceled() {}
 
 @ReadModel
-@FromEvent(eventType = MbSetValueOrderPlaced.class)
-@FromEvent(eventType = MbSetValueOrderCanceled.class)
+@FromEvent(eventType = OrderPlaced.class)
+@FromEvent(eventType = OrderCanceled.class)
 class MbSetValueOrder {
-    @SetFrom(propertyPath = "customerName", eventType = MbSetValueOrderPlaced.class)
+    @SetFrom(propertyPath = "customerName", eventType = OrderPlaced.class)
     public String customerName = "";
 
-    @SetValue(eventType = MbSetValueOrderPlaced.class, value = "active")
-    @SetValue(eventType = MbSetValueOrderCanceled.class, value = "canceled")
+    @SetValue(eventType = OrderPlaced.class, value = "active")
+    @SetValue(eventType = OrderCanceled.class, value = "canceled")
     public String status = "";
 }
 ```

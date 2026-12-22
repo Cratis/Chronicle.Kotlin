@@ -6,7 +6,7 @@ import io.cratis.chronicle.observation.Reducer
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class PassiveReducersMoneyDeposited(val amount: Double = 0.0)
+data class MoneyDeposited(val amount: Double = 0.0)
 
 @ReadModel
 data class PassiveReducersAccountBalance(val balance: Double = 0.0)
@@ -14,7 +14,7 @@ data class PassiveReducersAccountBalance(val balance: Double = 0.0)
 // Passive: nothing is stored; each read folds the account's events in the client.
 @Reducer(isActive = false)
 class PassiveReducersAccountBalanceReducer {
-    fun deposited(event: PassiveReducersMoneyDeposited, state: PassiveReducersAccountBalance?) =
+    fun deposited(event: MoneyDeposited, state: PassiveReducersAccountBalance?) =
         PassiveReducersAccountBalance((state?.balance ?: 0.0) + event.amount)
 }
 

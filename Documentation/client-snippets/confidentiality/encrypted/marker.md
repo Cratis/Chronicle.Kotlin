@@ -10,7 +10,7 @@ import io.cratis.chronicle.events.EventType
 // Apply it to a class (a concept type), a property, a field, or a constructor parameter.
 // Both arguments are optional; description records why the value needs encryption.
 @EventType
-data class EncryptedMarkerPartnerIntegrationConfigured(
+data class PartnerIntegrationConfigured(
     @Encrypted(EncryptionScope.Subject, "Partner API credential - an operational secret with no data subject")
     val apiKey: String
 )

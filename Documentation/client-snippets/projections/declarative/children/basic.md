@@ -4,13 +4,13 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class GroupCreatedForChildren(val name: String, val description: String)
+data class GroupCreated(val name: String, val description: String)
 
 @EventType
-data class UserAddedToGroupForChildren(val userId: String, val role: String)
+data class UserAddedToGroup(val userId: String, val role: String)
 
 @EventType
-data class UserRoleChangedForChildren(val userId: String, val role: String)
+data class UserRoleChanged(val userId: String, val role: String)
 
 data class GroupForChildren(
     val name: String = "",
@@ -26,12 +26,12 @@ data class GroupMemberForChildren(
 class GroupProjectionForChildren : IProjectionFor<GroupForChildren> {
     override fun define(builder: IProjectionBuilderFor<GroupForChildren>) {
         builder
-            .from(GroupCreatedForChildren::class)
+            .from(GroupCreated::class)
             .children(GroupForChildren::members, GroupMemberForChildren::class) { children ->
                 children
                     .identifiedBy("userId")
-                    .from(UserAddedToGroupForChildren::class) { it.usingKey("userId") }
-                    .from(UserRoleChangedForChildren::class) { it.usingKey("userId") }
+                    .from(UserAddedToGroup::class) { it.usingKey("userId") }
+                    .from(UserRoleChanged::class) { it.usingKey("userId") }
             }
     }
 }

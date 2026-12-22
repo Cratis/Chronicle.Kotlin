@@ -4,10 +4,10 @@ import io.cratis.chronicle.projections.FromEvent;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record ConventionUserRegistered(String name, String email, String registeredAt) {}
+record UserRegistered(String name, String email, String registeredAt) {}
 
 @ReadModel
-@FromEvent(eventType = ConventionUserRegistered.class)
+@FromEvent(eventType = UserRegistered.class)
 class ConventionUser {
     public String name = "";
     public String email = "";

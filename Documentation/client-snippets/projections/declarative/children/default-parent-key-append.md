@@ -3,6 +3,6 @@ import io.cratis.chronicle.IEventStore
 
 class GroupMembershipWithDefaultParentKey(private val eventStore: IEventStore) {
     suspend fun addUserToGroup(groupId: String, userId: String, role: String) =
-        eventStore.eventLog.append(groupId, UserAddedWithDefaultParentKey(userId, role))
+        eventStore.eventLog.append(groupId, UserAdded(userId, role))
 }
 ```

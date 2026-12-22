@@ -8,13 +8,13 @@ import io.cratis.chronicle.observation.Reactor
 import java.time.Duration
 
 @EventType
-data class BatchUserRegistered(val name: String)
+data class UserRegistered(val name: String)
 
 @EventType
-data class BatchUserRenamed(val newName: String)
+data class UserRenamed(val newName: String)
 
 @EventType
-data class BatchUserEmailChanged(val email: String)
+data class UserEmailChanged(val email: String)
 
 data class BatchUserDocument(val id: String, val name: String)
 
@@ -34,13 +34,13 @@ interface BatchEmailConfirmations {
 
 @Reactor
 class BatchUsers(private val index: BatchSearchIndex, private val confirmations: BatchEmailConfirmations) {
-    @Observes(BatchUserRegistered::class)
-    @Observes(BatchUserRenamed::class)
+    @Observes(UserRegistered::class)
+    @Observes(UserRenamed::class)
     suspend fun index(batch: EventBatch, context: BatchContext) {
         val documents = batch.map { e ->
             when (val event = e.event) {
-                is BatchUserRegistered -> BatchUserDocument(e.context.eventSourceId, event.name)
-                is BatchUserRenamed -> BatchUserDocument(e.context.eventSourceId, event.newName)
+                is UserRegistered -> BatchUserDocument(e.context.eventSourceId, event.name)
+                is UserRenamed -> BatchUserDocument(e.context.eventSourceId, event.newName)
                 else -> error("Unknown user event: $event")
             }
         }
@@ -50,7 +50,7 @@ class BatchUsers(private val index: BatchSearchIndex, private val confirmations:
         response.throttled.forEach { batch.defer(it.eventSourceId, it.retryAfter) }
     }
 
-    suspend fun emailChanged(event: BatchUserEmailChanged, context: EventContext) =
+    suspend fun emailChanged(event: UserEmailChanged, context: EventContext) =
         confirmations.send(context.eventSourceId, event.email)
 }
 ```

@@ -4,13 +4,13 @@ import io.cratis.chronicle.eventSequences.AppendOptions
 import io.cratis.chronicle.eventSequences.IEventLog
 
 @EventType
-data class ReactorsFilteringOrderPlaced(val totalAmount: Double)
+data class OrderPlaced(val totalAmount: Double)
 
 class ReactorsFilteringMetadataExampleService(private val eventLog: IEventLog) {
     suspend fun placeOrder(eventSourceId: String, totalAmount: Double) =
         eventLog.append(
             eventSourceId,
-            ReactorsFilteringOrderPlaced(totalAmount),
+            OrderPlaced(totalAmount),
             AppendOptions(
                 tags = listOf("priority"),
                 eventSourceType = "order",

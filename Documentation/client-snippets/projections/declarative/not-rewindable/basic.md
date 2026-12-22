@@ -7,7 +7,7 @@ class DecNotRewindableAuditLogProjection : IProjectionFor<DecNotRewindableAuditL
         builder
             .notRewindable()
             .fromEvery { it.set(DecNotRewindableAuditLogEntry::processedAt).toEventContextProperty("occurred") }
-            .from(DecNotRewindableUserAction::class)
+            .from(UserActionRecorded::class)
     }
 }
 ```

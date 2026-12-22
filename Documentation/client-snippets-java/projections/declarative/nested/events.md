@@ -2,11 +2,11 @@
 import io.cratis.chronicle.events.EventType;
 
 @EventType
-record SliceCreatedForNestedEvents(String name) {}
+record SliceCreated(String name) {}
 
 @EventType
-record CommandSetForNestedEvents(String name, String schema) {}
+record CommandSet(String name, String schema) {}
 
 @EventType
-record CommandClearedForNestedEvents() {}
+record CommandCleared() {}
 ```

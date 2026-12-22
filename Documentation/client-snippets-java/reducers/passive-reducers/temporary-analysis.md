@@ -7,7 +7,7 @@ import io.cratis.chronicle.readModels.ReadModel;
 import java.time.Instant;
 
 @EventType
-record PassiveReducersTransactionCompleted(double amount) {}
+record TransactionCompleted(double amount) {}
 
 @ReadModel
 record PassiveReducersAdHocReport(double totalRevenue, int transactionCount, Instant generatedAt) {
@@ -18,7 +18,7 @@ record PassiveReducersAdHocReport(double totalRevenue, int transactionCount, Ins
 
 @Reducer(isActive = false)
 class PassiveReducersAdHocReportReducer {
-    PassiveReducersAdHocReport completed(PassiveReducersTransactionCompleted event, PassiveReducersAdHocReport current, EventContext context) {
+    PassiveReducersAdHocReport completed(TransactionCompleted event, PassiveReducersAdHocReport current, EventContext context) {
         double revenue = current == null ? 0.0 : current.totalRevenue();
         int count = current == null ? 0 : current.transactionCount();
 

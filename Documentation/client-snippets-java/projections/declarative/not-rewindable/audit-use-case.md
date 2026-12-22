@@ -4,10 +4,10 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record DecNotRewindableUserLoginAttempt(String userId, boolean succeeded) {}
+record UserLoginAttemptRecorded(String userId, boolean succeeded) {}
 
 @EventType
-record DecNotRewindablePermissionChange(String userId, String permission) {}
+record PermissionChanged(String userId, String permission) {}
 
 class DecNotRewindableSecurityAuditEntry {
     public String auditedAt = "";
@@ -23,8 +23,8 @@ class DecNotRewindableSecurityAuditProjection implements IProjectionFor<DecNotRe
                 feb.set("auditedAt").toEventContextProperty("occurred");
                 feb.set("sequenceNumber").toEventContextProperty("sequenceNumber");
             })
-            .from(DecNotRewindableUserLoginAttempt.class)
-            .from(DecNotRewindablePermissionChange.class);
+            .from(UserLoginAttemptRecorded.class)
+            .from(PermissionChanged.class);
     }
 }
 ```

@@ -5,9 +5,9 @@ import io.cratis.chronicle.events.EventType;
 
 // Model-bound equivalent: appending the cancellation releases the reference for reuse.
 @EventType
-record ConstraintsUniqueOrderPlaced(@Unique(id = "ConstraintsUniqueOrderReference") String reference) {}
+record OrderPlaced(@Unique(id = "ConstraintsUniqueOrderReference") String reference) {}
 
 @EventType
 @RemoveConstraint("ConstraintsUniqueOrderReference")
-record ConstraintsUniqueOrderCancelled() {}
+record OrderCancelled() {}
 ```

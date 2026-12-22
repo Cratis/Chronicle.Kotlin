@@ -2,5 +2,5 @@
 import io.cratis.chronicle.events.EventType;
 
 @EventType
-record EventsIndexTypeEmployeeRegistered(String firstName, String lastName) {}
+record EmployeeRegistered(String firstName, String lastName) {}
 ```

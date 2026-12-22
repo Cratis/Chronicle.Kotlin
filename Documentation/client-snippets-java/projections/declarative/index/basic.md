@@ -4,7 +4,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record DecIndexUserRegistered(String name, String email, String registeredAt) {}
+record UserRegistered(String name, String email, String registeredAt) {}
 
 class DecIndexUserProfile {
     public String name = "";
@@ -15,7 +15,7 @@ class DecIndexUserProfile {
 class DecIndexUserProfileProjection implements IProjectionFor<DecIndexUserProfile> {
     @Override
     public void define(IProjectionBuilderFor<DecIndexUserProfile> builder) {
-        builder.from(DecIndexUserRegistered.class);
+        builder.from(UserRegistered.class);
     }
 }
 ```

@@ -7,22 +7,22 @@ import io.cratis.chronicle.projections.SubtractFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class BalanceAccountOpened(val initialBalance: Double)
+data class AccountOpened(val initialBalance: Double)
 
 @EventType
-data class BalanceDepositMade(val amount: Double)
+data class DepositMade(val amount: Double)
 
 @EventType
-data class BalanceWithdrawalMade(val amount: Double)
+data class WithdrawalMade(val amount: Double)
 
 @ReadModel
-@FromEvent(BalanceAccountOpened::class)
-@FromEvent(BalanceDepositMade::class)
-@FromEvent(BalanceWithdrawalMade::class)
+@FromEvent(AccountOpened::class)
+@FromEvent(DepositMade::class)
+@FromEvent(WithdrawalMade::class)
 data class BalanceAccount(
-    @SetFrom("initialBalance", BalanceAccountOpened::class)
-    @AddFrom(BalanceDepositMade::class, "amount")
-    @SubtractFrom(BalanceWithdrawalMade::class, "amount")
+    @SetFrom("initialBalance", AccountOpened::class)
+    @AddFrom(DepositMade::class, "amount")
+    @SubtractFrom(WithdrawalMade::class, "amount")
     val balance: Double = 0.0
 )
 ```

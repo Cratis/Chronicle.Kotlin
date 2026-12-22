@@ -10,7 +10,7 @@ import io.cratis.chronicle.java.JavaEventImport;
 import java.util.List;
 
 @EventType
-record ImportingLegacyInvoiceIssued(String number) {}
+record InvoiceIssued(String number) {}
 
 record ImportingLegacyInvoice(String invoiceId, String number) {}
 
@@ -22,7 +22,7 @@ class EventsImportingReattach {
             // The kernel already holds the first eventsAcknowledged events; continue with the rest.
             var remaining = source.stream()
                 .skip(importSession.getEventsAcknowledged())
-                .map(invoice -> new EventForEventSourceId(invoice.invoiceId(), new ImportingLegacyInvoiceIssued(invoice.number())))
+                .map(invoice -> new EventForEventSourceId(invoice.invoiceId(), new InvoiceIssued(invoice.number())))
                 .toList();
             importSession.add(remaining).join();
             return importSession.complete().join();

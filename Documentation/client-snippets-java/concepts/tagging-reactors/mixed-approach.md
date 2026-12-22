@@ -5,7 +5,7 @@ import io.cratis.chronicle.observation.Reactor;
 import io.cratis.chronicle.observation.Tag;
 
 @EventType
-record TaggingReactorsOrderShipped(String phoneNumber, String trackingNumber) {}
+record OrderShipped(String phoneNumber, String trackingNumber) {}
 
 interface TaggingReactorsSmsService {
     void sendShippingNotification(String phoneNumber, String trackingNumber);
@@ -21,7 +21,7 @@ class TaggingReactorsSmsNotificationReactor {
         this.smsService = smsService;
     }
 
-    void shipped(TaggingReactorsOrderShipped event, EventContext context) {
+    void shipped(OrderShipped event, EventContext context) {
         smsService.sendShippingNotification(event.phoneNumber(), event.trackingNumber());
     }
 }

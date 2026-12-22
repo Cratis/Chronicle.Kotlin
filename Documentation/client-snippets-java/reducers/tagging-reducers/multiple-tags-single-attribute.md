@@ -15,11 +15,11 @@ record TaggingReducersSalesReport(double totalSales) {
 @Reducer
 @Tag({"Analytics", "Reporting", "Dashboard"})
 class TaggingReducersSalesReportReducer {
-    public TaggingReducersSalesReport on(TaggingReducersSaleRecorded event) {
+    public TaggingReducersSalesReport on(SaleRecorded event) {
         return new TaggingReducersSalesReport(event.totalSales());
     }
 }
 
 @EventType
-record TaggingReducersSaleRecorded(double totalSales) {}
+record SaleRecorded(double totalSales) {}
 ```

@@ -1,3 +1,32 @@
-```text
-Kotlin does not support this workflow yet.
+```kotlin
+import io.cratis.chronicle.events.EventType
+import io.cratis.chronicle.projections.IProjectionBuilderFor
+import io.cratis.chronicle.projections.IProjectionFor
+import io.cratis.chronicle.projections.Projection
+import io.cratis.chronicle.readModels.Passive
+import java.time.Instant
+
+@EventType
+data class OrderReceived(val orderId: String)
+
+@EventType
+data class OrderProcessingStarted(val orderId: String)
+
+@EventType
+data class OrderCompleted(val orderId: String)
+
+@Passive
+data class DecNotRewindableOrderStatus(val status: String, val lastUpdatedAt: Instant)
+
+@Projection(eventSequence = "order-processing")
+class DecNotRewindableRealTimeOrderStatusProjection : IProjectionFor<DecNotRewindableOrderStatus> {
+    override fun define(builder: IProjectionBuilderFor<DecNotRewindableOrderStatus>) {
+        builder
+            .notRewindable()
+            .fromEvery { it.set(DecNotRewindableOrderStatus::lastUpdatedAt).toEventContextProperty("occurred") }
+            .from(OrderReceived::class) { it.set(DecNotRewindableOrderStatus::status).toValue("RECEIVED") }
+            .from(OrderProcessingStarted::class) { it.set(DecNotRewindableOrderStatus::status).toValue("PROCESSING") }
+            .from(OrderCompleted::class) { it.set(DecNotRewindableOrderStatus::status).toValue("COMPLETED") }
+    }
+}
 ```

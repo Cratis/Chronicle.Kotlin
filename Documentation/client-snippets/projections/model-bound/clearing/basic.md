@@ -6,16 +6,16 @@ import io.cratis.chronicle.projections.SetValue
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbClearingProjectNoted(val note: String)
+data class ProjectNoted(val note: String)
 
 @EventType
-data class MbClearingProjectNoteCleared(val placeholder: Boolean = true)
+data class ProjectNoteCleared(val placeholder: Boolean = true)
 
 @ReadModel
-@FromEvent(MbClearingProjectNoted::class)
+@FromEvent(ProjectNoted::class)
 data class MbClearingProjectNotes(
-    @SetFrom("note", MbClearingProjectNoted::class)
-    @SetValue(MbClearingProjectNoteCleared::class, clear = true)
+    @SetFrom("note", ProjectNoted::class)
+    @SetValue(ProjectNoteCleared::class, clear = true)
     val note: String? = null
 )
 ```

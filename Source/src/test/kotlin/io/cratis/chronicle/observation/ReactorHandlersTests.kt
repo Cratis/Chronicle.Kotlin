@@ -8,6 +8,7 @@ import io.cratis.chronicle.events.EventObservationState
 import io.cratis.chronicle.events.EventType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -41,6 +42,17 @@ class ReactorHandlersTests {
 
     class ReplayHandlerReactor {
         fun bookReturned(@Suppress("UNUSED_PARAMETER") event: BookReturned) = Unit
+
+        @Replay
+        fun bookReturnedDuringReplay(@Suppress("UNUSED_PARAMETER") event: BookReturned) = Unit
+    }
+
+    @EventType(id = "BookReturned", generation = 2)
+    data class BookReturnedV2(val title: String)
+
+    @GenerationDelivery(EventGenerationDelivery.Pinned)
+    class ConflictingPinsReactor {
+        fun bookReturned(@Suppress("UNUSED_PARAMETER") event: BookReturnedV2) = Unit
 
         @Replay
         fun bookReturnedDuringReplay(@Suppress("UNUSED_PARAMETER") event: BookReturned) = Unit
@@ -118,6 +130,18 @@ class ReactorHandlersTests {
         val resolution = handlers.resolve("BookReturned", live)
         val invoke = assertInstanceOf(ReactorHandlerResolution.Invoke::class.java, resolution)
         assertEquals("bookReturned", invoke.handler.function.name)
+    }
+
+    @Test
+    fun `registration rejects conflicting live and replay pins for the same event type`() {
+        val failure = assertThrows(IllegalArgumentException::class.java) {
+            ReactorRegistration.from(ConflictingPinsReactor::class)
+        }
+        val message = failure.message.orEmpty()
+        assertTrue(message.contains("ConflictingPinsReactor"))
+        assertTrue(message.contains("BookReturned"))
+        assertTrue(message.contains("2"))
+        assertTrue(message.contains("1"))
     }
 
     @Test

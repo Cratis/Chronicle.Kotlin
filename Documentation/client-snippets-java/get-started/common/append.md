@@ -15,7 +15,7 @@ class GetStartedBookService {
 
         eventStore.getEventLog().append(
             bookId,
-            new GetStartedBookAdded("The Pragmatic Programmer", "978-0135957059"));
+            new BookAdded("The Pragmatic Programmer", "978-0135957059"));
 
         return bookId;
     }

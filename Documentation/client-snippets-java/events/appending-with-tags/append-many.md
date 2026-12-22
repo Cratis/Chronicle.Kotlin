@@ -8,10 +8,10 @@ import io.cratis.chronicle.java.BlockingEventStore;
 import java.util.List;
 
 @EventType
-record TaggedMoneyWithdrawn(double amount) {}
+record MoneyWithdrawn(double amount) {}
 
 @EventType
-record TaggedMoneyDeposited(double amount) {}
+record MoneyDeposited(double amount) {}
 
 class TaggedTransferService {
     private final BlockingEventStore eventStore;
@@ -22,8 +22,8 @@ class TaggedTransferService {
 
     List<AppendResult> transfer(String fromAccount, String toAccount, double amount) {
         var events = List.of(
-            new EventForEventSourceId(fromAccount, new TaggedMoneyWithdrawn(amount), null, null, null, List.of("transfer", "audit")),
-            new EventForEventSourceId(toAccount, new TaggedMoneyDeposited(amount), null, null, null, List.of("transfer", "audit")));
+            new EventForEventSourceId(fromAccount, new MoneyWithdrawn(amount), null, null, null, List.of("transfer", "audit")),
+            new EventForEventSourceId(toAccount, new MoneyDeposited(amount), null, null, null, List.of("transfer", "audit")));
 
         return eventStore.getEventLog().appendMany(events);
     }

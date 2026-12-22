@@ -4,7 +4,7 @@ import io.cratis.chronicle.events.EventType;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record UserAddedWithEventParentKey(String groupId, String userId, String role) {}
+record UserAdded(String groupId, String userId, String role) {}
 
 class GroupMembershipWithEventParentKey {
     private final EventStore eventStore;
@@ -14,7 +14,7 @@ class GroupMembershipWithEventParentKey {
     }
 
     void addUserToGroup(String userId, String groupId, String role) {
-        EventLogJavaBridge.append(eventStore.getEventLog(), userId, new UserAddedWithEventParentKey(groupId, userId, role), null);
+        EventLogJavaBridge.append(eventStore.getEventLog(), userId, new UserAdded(groupId, userId, role), null);
     }
 }
 ```

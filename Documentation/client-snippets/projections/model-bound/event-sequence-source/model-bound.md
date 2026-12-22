@@ -6,13 +6,13 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbEventSeqOrderPlaced(val amount: Double)
+data class OrderPlaced(val amount: Double)
 
 @ReadModel
 @EventSequence("custom-sequence")
-@FromEvent(MbEventSeqOrderPlaced::class)
+@FromEvent(OrderPlaced::class)
 data class MbEventSeqOrderSummary(
-    @SetFrom("amount", MbEventSeqOrderPlaced::class)
+    @SetFrom("amount", OrderPlaced::class)
     val totalAmount: Double = 0.0
 )
 ```

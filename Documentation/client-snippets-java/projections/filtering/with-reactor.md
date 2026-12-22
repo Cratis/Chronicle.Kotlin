@@ -7,24 +7,24 @@ import io.cratis.chronicle.projections.FromEvent;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record FilteringWithReactorOrderPlaced(String customerId, double totalAmount) {}
+record OrderPlaced(String customerId, double totalAmount) {}
 
 // --- Append call ---
 // Carries the "premium" tag for orders that qualify
 // EventLogJavaBridge.append(eventStore.getEventLog(), orderId,
-//     new FilteringWithReactorOrderPlaced(customerId, total),
+//     new OrderPlaced(customerId, total),
 //     new AppendOptionsBuilder().tag("premium").build());
 
 // --- Projection: receives every OrderPlaced ---
 @ReadModel
-@FromEvent(eventType = FilteringWithReactorOrderPlaced.class)
+@FromEvent(eventType = OrderPlaced.class)
 record FilteringWithReactorOrderSummary(String customerId, double totalAmount) {}
 
 // --- Reactor: receives only premium-tagged OrderPlaced ---
 @Reactor
 @FilterEventsByTag("premium")
 class FilteringWithReactorPremiumOrderNotifier {
-    void placed(FilteringWithReactorOrderPlaced event, EventContext context) {
+    void placed(OrderPlaced event, EventContext context) {
     }
 }
 ```

@@ -6,10 +6,10 @@ import io.cratis.chronicle.events.EventType;
 import io.cratis.chronicle.java.UniqueConstraintBuilderJavaBridge;
 
 @EventType
-record ConstraintsUniqueUserRegistered(String email) {}
+record UserRegistered(String email) {}
 
 @EventType
-record ConstraintsUniqueUserEmailChanged(String newEmail) {}
+record UserEmailChanged(String newEmail) {}
 
 // The constraint is named through @Constraint(id = ...); the fluent unique builder has no
 // withName() or removedWith() on the JVM.
@@ -18,8 +18,8 @@ class ConstraintsUniqueEmailAcrossEvents implements IConstraint {
     @Override
     public void define(IConstraintBuilder builder) {
         builder.unique(unique -> {
-            UniqueConstraintBuilderJavaBridge.on(unique, ConstraintsUniqueUserRegistered.class, "email");
-            UniqueConstraintBuilderJavaBridge.on(unique, ConstraintsUniqueUserEmailChanged.class, "newEmail");
+            UniqueConstraintBuilderJavaBridge.on(unique, UserRegistered.class, "email");
+            UniqueConstraintBuilderJavaBridge.on(unique, UserEmailChanged.class, "newEmail");
         });
     }
 }

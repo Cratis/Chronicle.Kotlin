@@ -5,7 +5,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class AutoMapDisabledAccountRegistered(val accountName: String, val contactEmail: String)
+data class AccountRegistered(val accountName: String, val contactEmail: String)
 
 data class AutoMapDisabledAccount(
     val name: String = "",
@@ -16,7 +16,7 @@ data class AutoMapDisabledAccount(
 class AutoMapDisabledAccountProjection : IProjectionFor<AutoMapDisabledAccount> {
     override fun define(builder: IProjectionBuilderFor<AutoMapDisabledAccount>) {
         builder.noAutoMap()
-            .from(AutoMapDisabledAccountRegistered::class) {
+            .from(AccountRegistered::class) {
                 it.set(AutoMapDisabledAccount::name).toProperty("accountName")
                 it.set(AutoMapDisabledAccount::email).toProperty("contactEmail")
                 it.set(AutoMapDisabledAccount::createdAt).toEventContextProperty("occurred")

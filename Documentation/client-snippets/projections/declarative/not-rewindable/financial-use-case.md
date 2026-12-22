@@ -4,7 +4,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class DecNotRewindablePaymentProcessed(val paymentId: String, val amount: Double)
+data class PaymentProcessed(val paymentId: String, val amount: Double)
 
 data class DecNotRewindableLedgerEntry(
     val recordedAt: String = ""
@@ -15,7 +15,7 @@ class DecNotRewindableTransactionLedgerProjection : IProjectionFor<DecNotRewinda
         builder
             .notRewindable()
             .fromEvery { it.set(DecNotRewindableLedgerEntry::recordedAt).toEventContextProperty("occurred") }
-            .from(DecNotRewindablePaymentProcessed::class)
+            .from(PaymentProcessed::class)
     }
 }
 ```

@@ -4,7 +4,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class AccountOpenedDeclarativeAll(val ownerName: String)
+data class AccountOpened(val ownerName: String)
 
 data class AccountSummaryDeclarativeAll(
     val accountId: String = "",
@@ -14,7 +14,7 @@ data class AccountSummaryDeclarativeAll(
 class AccountSummaryDeclarativeAllProjection : IProjectionFor<AccountSummaryDeclarativeAll> {
     override fun define(builder: IProjectionBuilderFor<AccountSummaryDeclarativeAll>) {
         builder
-            .from(AccountOpenedDeclarativeAll::class)
+            .from(AccountOpened::class)
             .fromAll { it.set(AccountSummaryDeclarativeAll::accountId).toEventSourceId() }
     }
 }

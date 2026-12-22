@@ -17,7 +17,7 @@ class GetStartedWorker {
 
     void run() {
         String bookId = UUID.randomUUID().toString();
-        eventStore.getEventLog().append(bookId, new GetStartedBookAdded("The Pragmatic Programmer", "978-0135957059"));
+        eventStore.getEventLog().append(bookId, new BookAdded("The Pragmatic Programmer", "978-0135957059"));
     }
 }
 ```

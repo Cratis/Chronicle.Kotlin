@@ -11,14 +11,14 @@ enum class OrderStateFromEvery {
 }
 
 @EventType
-data class OrderConfirmedForEvery(val status: OrderStateFromEvery)
+data class OrderConfirmed(val status: OrderStateFromEvery)
 
 @EventType
-data class OrderShippedForEvery(val status: OrderStateFromEvery)
+data class OrderShipped(val status: OrderStateFromEvery)
 
 @ReadModel
-@FromEvent(OrderConfirmedForEvery::class)
-@FromEvent(OrderShippedForEvery::class)
+@FromEvent(OrderConfirmed::class)
+@FromEvent(OrderShipped::class)
 data class OrderStatusFromEvery(
     @FromEvery(property = "status")
     val currentStatus: OrderStateFromEvery = OrderStateFromEvery.New

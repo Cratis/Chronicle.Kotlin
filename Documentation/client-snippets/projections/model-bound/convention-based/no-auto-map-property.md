@@ -6,22 +6,22 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class NoAutoMapWorkArrangementSet(val location: String, val workMode: Int)
+data class WorkArrangementSet(val location: String, val workMode: Int)
 
 @EventType
-data class NoAutoMapCandidateSubmitted(val name: String, val location: String)
+data class CandidateSubmitted(val name: String, val location: String)
 
 @ReadModel
-@FromEvent(NoAutoMapWorkArrangementSet::class)
+@FromEvent(WorkArrangementSet::class)
 data class NoAutoMapAssignmentSummary(
-    // location is sourced only from NoAutoMapWorkArrangementSet. NoAutoMapCandidateSubmitted is
+    // location is sourced only from WorkArrangementSet. CandidateSubmitted is
     // value-mapped (for candidateName) and also carries a location; @NoAutoMap stops that location
     // from being auto-mapped over the explicit value, while every other property keeps mapping.
-    @SetFrom("location", NoAutoMapWorkArrangementSet::class)
+    @SetFrom("location", WorkArrangementSet::class)
     @NoAutoMap
     val location: String = "",
 
-    @SetFrom("name", NoAutoMapCandidateSubmitted::class)
+    @SetFrom("name", CandidateSubmitted::class)
     val candidateName: String = ""
 )
 ```

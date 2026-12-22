@@ -6,10 +6,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @EventType
-data class TestingScenarioGivenAuthorRegistered(val name: String)
+data class AuthorRegistered(val name: String)
 
 @EventType
-data class TestingScenarioGivenBookAdded(val title: String)
+data class BookAdded(val title: String)
 
 class GivenSeedsPreconditionsTests {
 
@@ -18,9 +18,9 @@ class GivenSeedsPreconditionsTests {
         val scenario = EventScenario()
         val authorId = "author-1"
 
-        scenario.given(authorId, TestingScenarioGivenAuthorRegistered("John Doe"), TestingScenarioGivenBookAdded("Clean Code"))
+        scenario.given(authorId, AuthorRegistered("John Doe"), BookAdded("Clean Code"))
 
-        val result = scenario.eventLog.append(authorId, TestingScenarioGivenBookAdded("The Pragmatic Programmer"))
+        val result = scenario.eventLog.append(authorId, BookAdded("The Pragmatic Programmer"))
         assertTrue(result.isSuccess)
     }
 }

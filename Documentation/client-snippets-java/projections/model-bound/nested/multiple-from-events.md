@@ -4,20 +4,20 @@ import io.cratis.chronicle.projections.ClearWith;
 import io.cratis.chronicle.projections.FromEvent;
 
 @EventType
-record CommandSetForNestedMultipleFrom(String name, String schema) {}
+record CommandSet(String name, String schema) {}
 
 @EventType
-record CommandRenamedForNestedMultipleFrom(String name) {}
+record CommandRenamed(String name) {}
 
 @EventType
-record CommandSchemaUpdatedForNestedMultipleFrom(String schema) {}
+record CommandSchemaUpdated(String schema) {}
 
 @EventType
-record CommandClearedForNestedMultipleFrom() {}
+record CommandCleared() {}
 
-@FromEvent(eventType = CommandSetForNestedMultipleFrom.class)
-@FromEvent(eventType = CommandRenamedForNestedMultipleFrom.class)
-@FromEvent(eventType = CommandSchemaUpdatedForNestedMultipleFrom.class)
-@ClearWith(eventType = CommandClearedForNestedMultipleFrom.class)
+@FromEvent(eventType = CommandSet.class)
+@FromEvent(eventType = CommandRenamed.class)
+@FromEvent(eventType = CommandSchemaUpdated.class)
+@ClearWith(eventType = CommandCleared.class)
 record CommandItemNestedMultipleFrom(String name, String schema) {}
 ```

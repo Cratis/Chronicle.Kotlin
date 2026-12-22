@@ -4,7 +4,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record IndexAutoMapAccountOpened(String name, double balance) {}
+record AccountOpened(String name, double balance) {}
 
 class IndexAutoMapAccountInfo {
     public String name = "";
@@ -15,7 +15,7 @@ class IndexAutoMapAccountProjection implements IProjectionFor<IndexAutoMapAccoun
     @Override
     public void define(IProjectionBuilderFor<IndexAutoMapAccountInfo> builder) {
         // No configure block — matching properties are mapped automatically.
-        builder.from(IndexAutoMapAccountOpened.class);
+        builder.from(AccountOpened.class);
     }
 }
 ```

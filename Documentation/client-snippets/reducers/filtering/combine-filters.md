@@ -10,7 +10,7 @@ import io.cratis.chronicle.observation.Reducer
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class ReducersFilteringCombineOrderPlaced(val totalAmount: Double)
+data class OrderPlaced(val totalAmount: Double)
 
 @ReadModel
 data class ReducersFilteringPremiumFulfillmentTotals(val count: Int = 0, val total: Double = 0.0)
@@ -19,7 +19,7 @@ class ReducersFilteringCombineOrderService(private val eventLog: IEventLog) {
     suspend fun placePremiumOrder(eventSourceId: String, totalAmount: Double) =
         eventLog.append(
             eventSourceId,
-            ReducersFilteringCombineOrderPlaced(totalAmount),
+            OrderPlaced(totalAmount),
             AppendOptions(tags = listOf("premium"), eventSourceType = "order", eventStreamType = "fulfillment")
         )
 }
@@ -29,7 +29,7 @@ class ReducersFilteringCombineOrderService(private val eventLog: IEventLog) {
 @EventSourceType("order")
 @EventStreamType("fulfillment")
 class ReducersFilteringPremiumFulfillmentTotalsReducer {
-    fun placed(event: ReducersFilteringCombineOrderPlaced, current: ReducersFilteringPremiumFulfillmentTotals?, context: EventContext) =
+    fun placed(event: OrderPlaced, current: ReducersFilteringPremiumFulfillmentTotals?, context: EventContext) =
         ReducersFilteringPremiumFulfillmentTotals((current?.count ?: 0) + 1, (current?.total ?: 0.0) + event.totalAmount)
 }
 ```

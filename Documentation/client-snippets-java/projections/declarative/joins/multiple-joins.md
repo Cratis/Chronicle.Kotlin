@@ -4,16 +4,16 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record DecJoinsMultipleEmployeeAssigned(String groupId, String departmentId, String locationId) {}
+record EmployeeAssigned(String groupId, String departmentId, String locationId) {}
 
 @EventType
-record DecJoinsMultipleGroupCreated(String name) {}
+record GroupCreated(String name) {}
 
 @EventType
-record DecJoinsMultipleDepartmentCreated(String name) {}
+record DepartmentCreated(String name) {}
 
 @EventType
-record DecJoinsMultipleLocationUpdated(String address) {}
+record LocationUpdated(String address) {}
 
 class DecJoinsMultipleEmployeeSummary {
     public String groupId = null;
@@ -28,14 +28,14 @@ class DecJoinsMultipleEmployeeSummaryProjection implements IProjectionFor<DecJoi
     @Override
     public void define(IProjectionBuilderFor<DecJoinsMultipleEmployeeSummary> builder) {
         builder
-            .from(DecJoinsMultipleEmployeeAssigned.class)
-            .join(DecJoinsMultipleGroupCreated.class, jb -> {
+            .from(EmployeeAssigned.class)
+            .join(GroupCreated.class, jb -> {
                 jb.on("groupId");
             })
-            .join(DecJoinsMultipleDepartmentCreated.class, jb -> {
+            .join(DepartmentCreated.class, jb -> {
                 jb.on("departmentId");
             })
-            .join(DecJoinsMultipleLocationUpdated.class, jb -> {
+            .join(LocationUpdated.class, jb -> {
                 jb.on("locationId");
             });
     }

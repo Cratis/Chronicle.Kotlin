@@ -5,12 +5,12 @@ import io.cratis.chronicle.projections.IProjectionFor;
 class CompositeOrderProjection implements IProjectionFor<CompositeOrder> {
     @Override
     public void define(IProjectionBuilderFor<CompositeOrder> builder) {
-        builder.from(CompositeOrderCreated.class, it -> {
+        builder.from(OrderCreated.class, it -> {
             it.usingCompositeKey(key -> {
                 key.property("customerId", "customerId").property("orderNumber", "orderNumber");
             });
         });
-        builder.from(CompositeOrderShipped.class, it -> {
+        builder.from(OrderShipped.class, it -> {
             it.usingCompositeKey(key -> {
                 key.property("customerId", "customerId").property("orderNumber", "orderNumber");
             });

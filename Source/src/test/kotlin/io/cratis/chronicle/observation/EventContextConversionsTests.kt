@@ -17,6 +17,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import java.time.Instant
 import java.util.UUID
 
@@ -66,6 +68,33 @@ class EventContextConversionsTests {
         val context = reactorContext().toEventContext()
         assertEquals("BookReturned", context.eventType.id.value)
         assertEquals(2, context.eventType.generation.value)
+    }
+
+    @ParameterizedTest
+    @CsvSource("0,", "3, 3")
+    fun `observers report the appended generation separately from the delivered generation`(wire: Int, expected: Int?) {
+        val reactor = reactorContext().toBuilder().setAppendedGeneration(wire).build().toEventContext()
+        val reducer = ObservationReducers.EventContext.newBuilder()
+            .setEventType(ObservationReducers.EventType.newBuilder().setId("BookReturned").setGeneration(2))
+            .setAppendedGeneration(wire)
+            .build()
+            .toEventContext()
+
+        assertEquals(expected, reactor.appendedGeneration?.value)
+        assertEquals(2, reactor.eventType.generation.value)
+        assertEquals(expected, reducer.appendedGeneration?.value)
+        assertEquals(2, reducer.eventType.generation.value)
+        val fromJava: Int? = JavaPinnedObservers.appendedGeneration(reactor)
+        assertEquals(expected, fromJava)
+    }
+
+    @Test
+    fun `a copy through the previous context shape retains the appended generation`() {
+        val context = reactorContext().toBuilder().setAppendedGeneration(3).build().toEventContext()
+
+        val copy = context.copy(rehearsal = null, branch = null)
+
+        assertEquals(3, copy.appendedGeneration?.value)
     }
 
     @Test

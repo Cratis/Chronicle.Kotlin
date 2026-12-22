@@ -11,9 +11,9 @@ data class TaggingReducersSalesReport(val totalSales: Double = 0.0)
 @Reducer
 @Tag("Analytics", "Reporting", "Dashboard")
 class TaggingReducersSalesReportReducer {
-    fun on(event: TaggingReducersSaleRecorded) = TaggingReducersSalesReport(event.totalSales)
+    fun on(event: SaleRecorded) = TaggingReducersSalesReport(event.totalSales)
 }
 
 @EventType
-data class TaggingReducersSaleRecorded(val totalSales: Double = 0.0)
+data class SaleRecorded(val totalSales: Double = 0.0)
 ```

@@ -2,11 +2,11 @@
 import io.cratis.chronicle.events.EventType;
 
 @EventType
-record GetStartedBookAdded(String title, String isbn) {}
+record BookAdded(String title, String isbn) {}
 
 @EventType
-record GetStartedBookBorrowed(String memberName) {}
+record BookBorrowed(String memberName) {}
 
 @EventType
-record GetStartedBookReturned() {}
+record BookReturned() {}
 ```

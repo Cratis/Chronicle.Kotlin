@@ -7,24 +7,24 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbRemovalMultipleAccountOpened(val name: String)
+data class AccountOpened(val name: String)
 
 @EventType
-class MbRemovalMultipleAccountClosed
+class AccountClosed
 
 @EventType
-data class MbRemovalMultipleAccountMerged(val sourceAccountId: String)
+data class AccountMerged(val sourceAccountId: String)
 
 @EventType
-class MbRemovalMultipleOrganizationClosed
+class OrganizationClosed
 
 @ReadModel
-@FromEvent(MbRemovalMultipleAccountOpened::class)
-@RemovedWith(MbRemovalMultipleAccountClosed::class)
-@RemovedWith(MbRemovalMultipleAccountMerged::class, key = "sourceAccountId")
-@RemovedWithJoin(MbRemovalMultipleOrganizationClosed::class)
+@FromEvent(AccountOpened::class)
+@RemovedWith(AccountClosed::class)
+@RemovedWith(AccountMerged::class, key = "sourceAccountId")
+@RemovedWithJoin(OrganizationClosed::class)
 data class MbRemovalMultipleAccount(
-    @SetFrom("name", MbRemovalMultipleAccountOpened::class)
+    @SetFrom("name", AccountOpened::class)
     val name: String = ""
 )
 ```

@@ -4,10 +4,10 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record DecFunctionsItemAdded(String name) {}
+record ItemAdded(String name) {}
 
 @EventType
-record DecFunctionsItemRemoved(String name) {}
+record ItemRemoved(String name) {}
 
 class DecFunctionsInventory {
     public int quantity = 0;
@@ -18,10 +18,10 @@ class DecFunctionsInventoryProjection implements IProjectionFor<DecFunctionsInve
     public void define(IProjectionBuilderFor<DecFunctionsInventory> builder) {
         builder
             .autoMap()
-            .from(DecFunctionsItemAdded.class, fb -> {
+            .from(ItemAdded.class, fb -> {
                 fb.increment("quantity");
             })
-            .from(DecFunctionsItemRemoved.class, fb -> {
+            .from(ItemRemoved.class, fb -> {
                 fb.decrement("quantity");
             });
     }

@@ -3,7 +3,7 @@ import io.cratis.chronicle.confidentiality.Encrypted;
 import io.cratis.chronicle.events.EventType;
 
 @EventType
-record EncryptedAttrPartnerIntegrationConfigured(
+record PartnerIntegrationConfigured(
         @Encrypted String apiKey,
         String partnerName) {
 }

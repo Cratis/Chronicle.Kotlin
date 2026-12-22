@@ -5,23 +5,23 @@ import io.cratis.chronicle.projections.FromEvent
 import io.cratis.chronicle.projections.SetFrom
 
 @EventType
-data class CommandSetForNestedExplicit(val commandName: String, val jsonSchema: String)
+data class CommandSet(val commandName: String, val jsonSchema: String)
 
 @EventType
-data class CommandSchemaUpdatedForNestedExplicit(val updatedSchema: String)
+data class CommandSchemaUpdated(val updatedSchema: String)
 
 @EventType
-data class CommandClearedForNestedExplicit(val placeholder: Boolean = true)
+data class CommandCleared(val placeholder: Boolean = true)
 
-@FromEvent(CommandSetForNestedExplicit::class)
-@FromEvent(CommandSchemaUpdatedForNestedExplicit::class)
-@ClearWith(CommandClearedForNestedExplicit::class)
+@FromEvent(CommandSet::class)
+@FromEvent(CommandSchemaUpdated::class)
+@ClearWith(CommandCleared::class)
 data class CommandItemNestedExplicit(
-    @SetFrom("commandName", CommandSetForNestedExplicit::class)
+    @SetFrom("commandName", CommandSet::class)
     val name: String = "",
 
-    @SetFrom("jsonSchema", CommandSetForNestedExplicit::class)
-    @SetFrom("updatedSchema", CommandSchemaUpdatedForNestedExplicit::class)
+    @SetFrom("jsonSchema", CommandSet::class)
+    @SetFrom("updatedSchema", CommandSchemaUpdated::class)
     val schema: String = ""
 )
 ```

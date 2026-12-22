@@ -19,9 +19,9 @@ class EvtSeedingDevelopmentSeeding implements ICanSeedEvents {
 
         EventSeedingBuilderJavaBridge.forEventType(
             builder,
-            EvtSeedingUserRegistered.class,
+            UserRegistered.class,
             "dev-user-1",
-            List.of(new EvtSeedingUserRegistered("dev@example.com", "Dev User")));
+            List.of(new UserRegistered("dev@example.com", "Dev User")));
     }
 }
 ```

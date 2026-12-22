@@ -3,7 +3,7 @@ import io.cratis.chronicle.projections.FromEvent;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @ReadModel
-@FromEvent(eventType = TestEvent.class)
+@FromEvent(eventType = MessageRecorded.class)
 record TestProjection(String message) {
     TestProjection() {
         this("");

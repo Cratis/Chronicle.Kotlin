@@ -6,7 +6,7 @@ import io.cratis.chronicle.observation.Reducer;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record PassiveReducersMoneyDeposited(double amount) {}
+record MoneyDeposited(double amount) {}
 
 @ReadModel
 record PassiveReducersAccountBalance(double balance) {
@@ -19,7 +19,7 @@ record PassiveReducersAccountBalance(double balance) {
 @Reducer(isActive = false)
 class PassiveReducersAccountBalanceReducer {
     public PassiveReducersAccountBalance deposited(
-            PassiveReducersMoneyDeposited event, PassiveReducersAccountBalance state) {
+            MoneyDeposited event, PassiveReducersAccountBalance state) {
         double current = state != null ? state.balance() : 0.0;
         return new PassiveReducersAccountBalance(current + event.amount());
     }

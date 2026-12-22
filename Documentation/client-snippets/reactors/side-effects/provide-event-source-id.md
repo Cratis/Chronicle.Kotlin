@@ -1,3 +1,12 @@
-```text
-Kotlin does not support this workflow yet.
+```kotlin
+import io.cratis.chronicle.eventSequences.EventForEventSourceId
+import io.cratis.chronicle.observation.OnceOnly
+import io.cratis.chronicle.observation.Reactor
+
+@Reactor
+class WarehouseEventSourceReactor(private val warehouseId: String) {
+    @OnceOnly
+    fun bookReserved(event: BookReserved) =
+        EventForEventSourceId(warehouseId, StockDecreased(event.isbn, 1))
+}
 ```

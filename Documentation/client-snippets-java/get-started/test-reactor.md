@@ -3,7 +3,7 @@ import io.cratis.chronicle.observation.Reactor;
 
 @Reactor
 class TestReactor {
-    void react(TestEvent event) {
+    void react(MessageRecorded event) {
         System.out.println("Received event with message: " + event.message());
     }
 }

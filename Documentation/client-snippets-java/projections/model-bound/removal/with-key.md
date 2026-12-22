@@ -6,16 +6,16 @@ import io.cratis.chronicle.projections.SetFrom;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record MbRemovalWithKeyAccountOpened(String name) {}
+record AccountOpened(String name) {}
 
 @EventType
-record MbRemovalWithKeyAccountClosed(String accountId) {}
+record AccountClosed(String accountId) {}
 
 @ReadModel
-@FromEvent(eventType = MbRemovalWithKeyAccountOpened.class)
-@RemovedWith(eventType = MbRemovalWithKeyAccountClosed.class, key = "accountId")
+@FromEvent(eventType = AccountOpened.class)
+@RemovedWith(eventType = AccountClosed.class, key = "accountId")
 class MbRemovalWithKeyAccount {
-    @SetFrom(propertyPath = "name", eventType = MbRemovalWithKeyAccountOpened.class)
+    @SetFrom(propertyPath = "name", eventType = AccountOpened.class)
     public String name = "";
 }
 ```

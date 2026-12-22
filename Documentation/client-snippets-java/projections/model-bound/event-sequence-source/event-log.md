@@ -5,13 +5,13 @@ import io.cratis.chronicle.projections.SetFrom;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record MbEventSeqLocalEvent(String data) {}
+record ValueRecorded(String data) {}
 
 // No @EventSequence needed — an observer with no event sequence specified observes the event log.
 @ReadModel
-@FromEvent(eventType = MbEventSeqLocalEvent.class)
+@FromEvent(eventType = ValueRecorded.class)
 record MbEventSeqLocalSnapshot(
-    @SetFrom(propertyPath = "data", eventType = MbEventSeqLocalEvent.class)
+    @SetFrom(propertyPath = "data", eventType = ValueRecorded.class)
     String data
 ) {}
 ```

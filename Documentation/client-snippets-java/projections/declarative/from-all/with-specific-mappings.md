@@ -5,10 +5,10 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record OrderCreatedDeclarativeAll(String orderNumber) {}
+record OrderCreated(String orderNumber) {}
 
 @EventType
-record OrderShippedDeclarativeAll(String trackingNumber) {}
+record OrderShipped(String trackingNumber) {}
 
 class OrderDeclarativeAll {
     public String orderNumber = "";
@@ -23,10 +23,10 @@ class OrderDeclarativeAllProjection implements IProjectionFor<OrderDeclarativeAl
             .fromAll(feb -> {
                 feb.set("lastModified").toEventContextProperty("occurred");
             })
-            .from(OrderCreatedDeclarativeAll.class, fb -> {
+            .from(OrderCreated.class, fb -> {
                 fb.<String>set("status").toValue("Placed");
             })
-            .from(OrderShippedDeclarativeAll.class, fb -> {
+            .from(OrderShipped.class, fb -> {
                 fb.<String>set("status").toValue("Shipped");
             });
     }

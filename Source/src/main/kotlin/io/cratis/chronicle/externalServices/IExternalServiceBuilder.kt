@@ -49,6 +49,24 @@ interface IExternalServiceBuilder {
     fun withOAuth(authority: String, clientId: String, clientSecret: String): IExternalServiceBuilder
 
     /**
+     * Configures OAuth client-credentials authentication for an HTTP endpoint and requests a scope with the token.
+     *
+     * The kernel sends the scope in its client-credentials token request. An empty scope requests no
+     * scope, the same as the three-argument overload.
+     *
+     * @param authority The OAuth authority.
+     * @param clientId The OAuth client id.
+     * @param clientSecret The OAuth client secret.
+     * @param scope The space-separated scope to request, for example `api.read api.write`.
+     */
+    fun withOAuth(authority: String, clientId: String, clientSecret: String, scope: String): IExternalServiceBuilder =
+        if (scope.isEmpty()) {
+            withOAuth(authority, clientId, clientSecret)
+        } else {
+            throw UnsupportedOperationException("This external service builder does not support an OAuth scope")
+        }
+
+    /**
      * Adds a header to send with every HTTP request.
      *
      * @param key The header key.

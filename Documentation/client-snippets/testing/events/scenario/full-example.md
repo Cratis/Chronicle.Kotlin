@@ -7,10 +7,10 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @EventType
-data class TestingScenarioFullExampleAuthorRegistered(val name: String)
+data class AuthorRegistered(val name: String)
 
 @EventType
-data class TestingScenarioFullExampleBookAdded(val title: String)
+data class BookAdded(val title: String)
 
 class WhenAddingABookToAnAuthorTests {
 
@@ -19,12 +19,12 @@ class WhenAddingABookToAnAuthorTests {
         val scenario = EventScenario()
         val authorId = "author-1"
 
-        scenario.given(authorId, TestingScenarioFullExampleAuthorRegistered("Jane Smith"))
+        scenario.given(authorId, AuthorRegistered("Jane Smith"))
 
-        val result = scenario.eventLog.append(authorId, TestingScenarioFullExampleBookAdded("Clean Code"))
+        val result = scenario.eventLog.append(authorId, BookAdded("Clean Code"))
 
         assertTrue(result.isSuccess)
-        scenario.shouldHaveAppended<TestingScenarioFullExampleBookAdded>(authorId) { it.title == "Clean Code" }
+        scenario.shouldHaveAppended<BookAdded>(authorId) { it.title == "Clean Code" }
     }
 }
 ```

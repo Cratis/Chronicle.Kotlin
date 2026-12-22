@@ -19,7 +19,8 @@ JAVA_SNIPPET_ROOT = REPO_ROOT / "Documentation" / "client-snippets-java"
 # types (EventScenario, ReadModelScenario, ...), which client-snippets/testing/** needs and which
 # :Source:compileTestKotlin structurally can never see (Source has no dependency on Testing - that
 # direction would be circular).
-GENERATED_SOURCE = REPO_ROOT / "Testing" / "src" / "test" / "kotlin" / "DocumentationClientSnippetCompilation.kt"
+CLIENT_SNIPPET_GROUPS = REPO_ROOT / "Documentation" / "client-snippet-groups.txt"
+GENERATED_KOTLIN_SOURCE_ROOT = REPO_ROOT / "Testing" / "src" / "test" / "kotlin" / "documentationClientSnippets"
 GENERATED_JAVA_SOURCE_ROOT = REPO_ROOT / "Testing" / "src" / "test" / "java" / "io" / "cratis" / "chronicle" / "documentation"
 FENCE_RE = re.compile(r"```([^\s`]+)[^\n]*\n(.*?)\n```", re.DOTALL)
 UNSUPPORTED_SNIPPET_MARKER = "does not support this workflow yet"
@@ -272,46 +273,80 @@ def remove_site_concepts_sources() -> None:
     shutil.rmtree(GENERATED_SITE_CONCEPTS_JAVA_ROOT, ignore_errors=True)
 
 
-def generate_source() -> str:
+def client_snippet_packages(root: Path, language: str) -> dict[str, str]:
+    keys = {snippet_key(path, root) for path in snippet_files(root)}
+    grouped: dict[str, str] = {}
+    for line in CLIENT_SNIPPET_GROUPS.read_text(encoding="utf-8").splitlines():
+        if not line or line.startswith("#"):
+            continue
+        scope, *members = line.split()
+        if scope not in {"both", "kotlin", "java"} or len(members) < 2:
+            raise ValueError(f"Invalid client snippet group: {line}")
+        if scope not in {"both", language}:
+            continue
+        for member in members:
+            if member not in keys or member in grouped or site_concepts_page(member) is not None:
+                raise ValueError(f"Invalid or repeated {language} client snippet group member: {member}")
+            grouped[member] = members[0]
+
+    # Encode separators rather than conflating paths such as a-b/c and a/b-c.
+    def package_suffix(key: str) -> str:
+        return "snippet_" + re.sub(r"[^A-Za-z0-9]", lambda match: f"_{ord(match[0]):x}_", key)
+
+    return {key: package_suffix(grouped.get(key, key)) for key in keys}
+
+
+def write_kotlin_sources() -> list[Path]:
     files = snippet_files(SNIPPET_ROOT)
     if not files:
         raise ValueError(f"No client snippets found in {SNIPPET_ROOT}")
 
-    imports = {
-        "import io.cratis.chronicle.ChronicleClient",
-        "import io.cratis.chronicle.ChronicleOptions",
-        "import io.cratis.chronicle.IEventStore",
-    }
-    declarations: list[str] = []
-    functions: list[str] = []
-    declarations.append('data class AccountInfo(val name: String = "", val balance: Double = 0.0)')
-
+    packages = client_snippet_packages(SNIPPET_ROOT, "kotlin")
+    sources: dict[str, list[tuple[str, str]]] = {}
     for path in files:
-        relative_path = snippet_key(path, SNIPPET_ROOT)
-        if site_concepts_page(relative_path) is not None:
+        key = snippet_key(path, SNIPPET_ROOT)
+        if site_concepts_page(key) is not None:
             continue
         snippet = extract_snippet(path, "kotlin")
-        if snippet is None:
-            continue
+        if snippet is not None:
+            sources.setdefault(packages[key], []).append((key, snippet))
 
-        snippet_imports, body = split_imports(snippet)
-        imports.update(snippet_imports)
+    GENERATED_KOTLIN_SOURCE_ROOT.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    for package, snippets in sources.items():
+        imports = {
+            "import io.cratis.chronicle.ChronicleClient",
+            "import io.cratis.chronicle.ChronicleOptions",
+            "import io.cratis.chronicle.IEventStore",
+        }
+        declarations: list[str] = []
+        functions: list[str] = []
+        for key, snippet in snippets:
+            snippet_imports, body = split_imports(snippet)
+            imports.update(snippet_imports)
+            if key == "read-models/getting-single-instance/basic":
+                declarations.append('data class AccountInfo(val name: String = "", val balance: Double = 0.0)')
+            if key in BODY_SNIPPETS:
+                functions.append(snippet_function(key, body))
+            else:
+                declarations.append(body)
 
-        if relative_path in BODY_SNIPPETS:
-            functions.append(snippet_function(relative_path, body))
-        else:
-            declarations.append(body)
-
-    return "\n".join([
-        '@file:Suppress("RedundantSuspendModifier", "UNUSED_VARIABLE", "UNUSED_PARAMETER")',
-        "",
-        *sorted(imports),
-        "",
-        *declarations,
-        "",
-        *functions,
-        "",
-    ])
+        source = "\n".join([
+            '@file:Suppress("RedundantSuspendModifier", "UNUSED_VARIABLE", "UNUSED_PARAMETER")',
+            "",
+            f"package io.cratis.chronicle.documentation.kotlinclient.{package}",
+            "",
+            *sorted(imports),
+            "",
+            *declarations,
+            "",
+            *functions,
+            "",
+        ])
+        path = GENERATED_KOTLIN_SOURCE_ROOT / f"{package}.kt"
+        path.write_text(source, encoding="utf-8")
+        written.append(path)
+    return written
 
 
 def java_snippet_file_name(path: Path) -> str:
@@ -329,33 +364,30 @@ def write_java_sources() -> list[Path]:
     if not files:
         return []
 
-    generated_names: dict[str, Path] = {}
+    packages = client_snippet_packages(JAVA_SNIPPET_ROOT, "java")
+    generated_names: dict[Path, Path] = {}
     sources: list[tuple[Path, str]] = []
 
     for path in files:
-        if site_concepts_page(snippet_key(path, JAVA_SNIPPET_ROOT)) is not None:
+        key = snippet_key(path, JAVA_SNIPPET_ROOT)
+        if site_concepts_page(key) is not None:
             continue
         code = extract_snippet(path, "java")
         if code is None:
             continue
 
-        name = java_snippet_file_name(path)
-        if name in generated_names:
+        package = packages[key]
+        target = GENERATED_JAVA_SOURCE_ROOT / package / java_snippet_file_name(path)
+        if target in generated_names:
             raise ValueError(
-                f"Java snippets {generated_names[name].relative_to(REPO_ROOT)} and "
-                f"{path.relative_to(REPO_ROOT)} both generate {name}"
+                f"Java snippets {generated_names[target].relative_to(REPO_ROOT)} and "
+                f"{path.relative_to(REPO_ROOT)} both generate {target.name} in {package}"
             )
-        generated_names[name] = path
-        source = "\n".join([
-            "package io.cratis.chronicle.documentation;",
-            "",
-            code,
-            "",
-        ])
-        sources.append((GENERATED_JAVA_SOURCE_ROOT / name, source))
+        generated_names[target] = path
+        sources.append((target, f"package io.cratis.chronicle.documentation.{package};\n\n{code}\n"))
 
-    GENERATED_JAVA_SOURCE_ROOT.mkdir(parents=True, exist_ok=True)
     for generated_path, source in sources:
+        generated_path.parent.mkdir(parents=True, exist_ok=True)
         generated_path.write_text(source, encoding="utf-8")
 
     return [generated_path for generated_path, _ in sources]
@@ -448,8 +480,7 @@ def generate_page_kotlin(snippets: list[dict]) -> str:
     return "\n".join([
         '@file:Suppress("RedundantSuspendModifier", "UNUSED_VARIABLE", "UNUSED_PARAMETER", "unused")',
         "",
-        # Own package so page snippets never collide with the client-snippet
-        # declarations, which live in the root package.
+        # Page snippets are a separate compilation group from the client snippets.
         f"package {PAGE_KOTLIN_PACKAGE}",
         "",
         *sorted(imports),
@@ -528,12 +559,13 @@ def main() -> int:
     checked = sum(1 for snippet in snippets if snippet["mode"] != "skip")
     print(f"Compiling {checked} documentation page snippets ({len(snippets) - checked} skipped).")
 
+    generated_kotlin_sources: list[Path] = []
     generated_java_sources: list[Path] = []
     generated_page_java_sources: list[Path] = []
-    GENERATED_SOURCE.parent.mkdir(parents=True, exist_ok=True)
+    GENERATED_PAGE_SOURCE.parent.mkdir(parents=True, exist_ok=True)
 
     try:
-        GENERATED_SOURCE.write_text(generate_source(), encoding="utf-8")
+        generated_kotlin_sources = write_kotlin_sources()
         generated_java_sources = write_java_sources()
         write_site_concepts_sources()
         GENERATED_PAGE_SOURCE.write_text(generate_page_kotlin(snippets), encoding="utf-8")
@@ -541,13 +573,15 @@ def main() -> int:
 
         subprocess.run(gradle_command(), cwd=REPO_ROOT, check=True)
     finally:
-        GENERATED_SOURCE.unlink(missing_ok=True)
         GENERATED_PAGE_SOURCE.unlink(missing_ok=True)
-        for generated_java_source in generated_java_sources:
-            generated_java_source.unlink(missing_ok=True)
-        for generated_java_source in generated_page_java_sources:
-            generated_java_source.unlink(missing_ok=True)
+        for source in generated_kotlin_sources + generated_java_sources + generated_page_java_sources:
+            source.unlink(missing_ok=True)
         remove_site_concepts_sources()
+        for directory in {source.parent for source in generated_java_sources + generated_kotlin_sources}:
+            try:
+                directory.rmdir()
+            except OSError:
+                pass  # Leave unrelated files in generated-source directories alone.
 
         gradle_dirs = [
             GENERATED_PAGE_JAVA_ROOT,

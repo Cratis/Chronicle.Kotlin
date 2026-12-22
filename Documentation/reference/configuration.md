@@ -33,6 +33,7 @@ data class ChronicleOptions(
 | `readModelNamingPolicy` | `DefaultReadModelNamingPolicy` | Names each read model's container — see [Read model container names](#read-model-container-names) |
 | `multiplexObservation` | `true` | One stream for all observers, see below |
 | `defaultGraphSinkTypeId` | `Neo4j` | Sink for [graph projections](../guides/graph-projections.md), set with `withDefaultGraphSinkTypeId` |
+| `observerDeliveryScopes` | empty | Scopes every reactor and reducer delivery runs in, set with `withObserverDeliveryScopes`, see [Rehearsals](../guides/rehearsals.md) |
 
 `programIdentifier` is a human-readable label that shows up in diagnostics. When
 you set it, it is also who the client registers projections as: the client then
@@ -54,8 +55,8 @@ ChronicleOptions.development().withoutAutoRegistration()
 ChronicleOptions.development().withArtifactsFrom("com.acme.ordering")
 ```
 
-`readModelNamingPolicy`, `defaultGraphSinkTypeId` and `multiplexObservation`
-are not constructor parameters. Set them with `withReadModelNamingPolicy`,
+`readModelNamingPolicy`, `defaultGraphSinkTypeId`, `multiplexObservation`
+and `observerDeliveryScopes` are not constructor parameters. Set them with `withReadModelNamingPolicy`,
 described below, `withDefaultGraphSinkTypeId(sinkTypeId)` and
 `withMultiplexObservation(enabled)`. `copy` does not carry them over,
 so set them again after copying. `defaultGraphSinkTypeId` is the sink graph

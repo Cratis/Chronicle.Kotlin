@@ -5,20 +5,20 @@ import io.cratis.chronicle.projections.SetValue
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbClearingShiftPlanned(val assignee: String, val hours: Int)
+data class ShiftPlanned(val assignee: String, val hours: Int)
 
 @EventType
-data class MbClearingShiftReleased(val placeholder: Boolean = true)
+data class ShiftReleased(val placeholder: Boolean = true)
 
 @ReadModel
-@FromEvent(MbClearingShiftPlanned::class)
+@FromEvent(ShiftPlanned::class)
 data class MbClearingShift(
     // Nullable, so "nobody is assigned" is a state the property can actually hold.
-    @SetValue(MbClearingShiftReleased::class, clear = true)
+    @SetValue(ShiftReleased::class, clear = true)
     val assignee: String? = null,
 
     // Nullable numeric type, for the same reason: 0 hours is a number of hours, not the absence of one.
-    @SetValue(MbClearingShiftReleased::class, clear = true)
+    @SetValue(ShiftReleased::class, clear = true)
     val hours: Int? = null
 )
 ```

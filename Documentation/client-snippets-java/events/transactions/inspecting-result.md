@@ -12,7 +12,7 @@ import io.cratis.chronicle.java.TransactionalEventSequenceJavaBridge;
 import io.cratis.chronicle.java.UnitOfWorkJavaBridge;
 
 @EventType
-record InspectingResultOrderPlaced(String orderId, double totalAmount) {}
+record OrderPlaced(String orderId, double totalAmount) {}
 
 class EventsTransactionsInspectingResult {
     // Commits a unit of work and inspects the outcome — violations, errors, and whether it
@@ -20,7 +20,7 @@ class EventsTransactionsInspectingResult {
     void commitAndInspect(EventStore store, String orderId) {
         UnitOfWork unitOfWork = store.getUnitOfWorkManager().begin();
         TransactionalEventSequenceJavaBridge.append(
-            store.getEventLog().getTransactional(), orderId, new InspectingResultOrderPlaced(orderId, 42.0), null);
+            store.getEventLog().getTransactional(), orderId, new OrderPlaced(orderId, 42.0), null);
         UnitOfWorkJavaBridge.commit(unitOfWork);
 
         if (unitOfWork.isSuccess()) {

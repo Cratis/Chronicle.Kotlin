@@ -4,13 +4,13 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record DecConstantKeyUserRegistered(String name) {}
+record UserRegistered(String name) {}
 
 @EventType
-record DecConstantKeyUserLoggedIn() {}
+record UserLoggedIn() {}
 
 @EventType
-record DecConstantKeyUserLoggedOut() {}
+record UserLoggedOut() {}
 
 class DecConstantKeySiteStatistics {
     public int totalUsers = 0;
@@ -21,15 +21,15 @@ class DecConstantKeySiteStatisticsProjection implements IProjectionFor<DecConsta
     @Override
     public void define(IProjectionBuilderFor<DecConstantKeySiteStatistics> builder) {
         builder
-            .from(DecConstantKeyUserRegistered.class, fb -> {
+            .from(UserRegistered.class, fb -> {
                 fb.usingConstantKey("site");
                 fb.count("totalUsers");
             })
-            .from(DecConstantKeyUserLoggedIn.class, fb -> {
+            .from(UserLoggedIn.class, fb -> {
                 fb.usingConstantKey("site");
                 fb.increment("activeSessions");
             })
-            .from(DecConstantKeyUserLoggedOut.class, fb -> {
+            .from(UserLoggedOut.class, fb -> {
                 fb.usingConstantKey("site");
                 fb.decrement("activeSessions");
             });

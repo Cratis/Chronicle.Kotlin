@@ -8,23 +8,23 @@ import io.cratis.chronicle.java.EventStoreSubscriptionBuilderJavaBridge;
 import io.cratis.chronicle.java.EventStoreSubscriptionsServiceJavaBridge;
 
 @EventType
-record SubscriptionsExplicitShipmentDispatched(String shipmentId) {}
+record ShipmentDispatched(String shipmentId) {}
 
 @EventType
-record SubscriptionsExplicitStockAdjusted(String sku, int delta) {}
+record StockAdjusted(String sku, int delta) {}
 
 @EventType
-record SubscriptionsExplicitStockReserved(String sku, int quantity) {}
+record StockReserved(String sku, int quantity) {}
 
 class SubscriptionsExplicitTypicalPattern {
     static void registerSubscriptions(EventStore eventStore) {
         EventStoreSubscriptionsServiceJavaBridge.subscribe(eventStore.getEventStoreSubscriptions(), "orders-from-fulfillment", "fulfillment-service", builder -> {
-            EventStoreSubscriptionBuilderJavaBridge.withEventType(builder, SubscriptionsExplicitShipmentDispatched.class);
+            EventStoreSubscriptionBuilderJavaBridge.withEventType(builder, ShipmentDispatched.class);
         });
 
         EventStoreSubscriptionsServiceJavaBridge.subscribe(eventStore.getEventStoreSubscriptions(), "inventory-updates", "warehouse-service", builder -> {
-            EventStoreSubscriptionBuilderJavaBridge.withEventType(builder, SubscriptionsExplicitStockAdjusted.class);
-            EventStoreSubscriptionBuilderJavaBridge.withEventType(builder, SubscriptionsExplicitStockReserved.class);
+            EventStoreSubscriptionBuilderJavaBridge.withEventType(builder, StockAdjusted.class);
+            EventStoreSubscriptionBuilderJavaBridge.withEventType(builder, StockReserved.class);
         });
     }
 

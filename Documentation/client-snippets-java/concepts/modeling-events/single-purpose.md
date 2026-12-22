@@ -8,7 +8,7 @@ record ModelingEventsCustomerAddress(String street, String city) {}
 
 // One event trying to be everything — consumers must guess what changed
 @EventType
-record ModelingEventsCustomerUpdated(
+record CustomerUpdated(
     ModelingEventsCustomerName name,
     ModelingEventsCustomerAddress address,
     ModelingEventsEmail email,
@@ -16,11 +16,11 @@ record ModelingEventsCustomerUpdated(
 
 // Distinct facts — each consumer subscribes to exactly what it cares about
 @EventType
-record ModelingEventsCustomerRenamed(ModelingEventsCustomerName name) {}
+record CustomerRenamed(ModelingEventsCustomerName name) {}
 
 @EventType
-record ModelingEventsCustomerAddressChanged(ModelingEventsCustomerAddress address) {}
+record CustomerAddressChanged(ModelingEventsCustomerAddress address) {}
 
 @EventType
-record ModelingEventsCustomerDeactivated(ModelingEventsDeactivationReason reason) {}
+record CustomerDeactivated(ModelingEventsDeactivationReason reason) {}
 ```

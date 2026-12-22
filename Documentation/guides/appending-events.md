@@ -90,7 +90,7 @@ reading, redacting, and observing events:
 | `completeStream` | Closes a stream so it can't be appended to again. |
 | `redact`/`redactForEventSource` | Erases event content — see below. |
 | `compensate` | Appends an event that offsets an earlier one — see [Compensating events](compensation.md). |
-| `appendOperations` | Hot `Flow` of appends made through this instance. |
+| `appendOperations` | Hot `Flow` of appends made through this instance; see [Seeing every append outcome](#seeing-every-append-outcome-before-it-returns) for an inline alternative. |
 
 See the [EventStore API reference](../reference/event-store-api.md) for the
 full `IEventSequence` interface and `ConcurrencyScope` (optimistic
@@ -173,6 +173,54 @@ Concurrency lives on the event source rather than on an individual event,
 because that is where the kernel checks it. A source that never asks for a
 scope is appended unchecked, and a scope already set is never cleared by a
 later call that expresses no expectation.
+
+### Seeing every append outcome before it returns
+
+`appendOperations` is a notification flow: its collectors run in their own
+coroutines, and it drops the oldest entries when they fall behind. When you
+need to account for every outcome — a framework that must not report success
+after a rejected append, even when the handler ignored the result — register
+an `IAppendOutcomeObserver` instead. It runs inline, in the appender's
+coroutine, before the append returns:
+
+<!-- validate: declarations -->
+
+```kotlin
+import io.cratis.chronicle.ChronicleOptions
+import io.cratis.chronicle.eventSequences.AppendedEventWithResult
+import io.cratis.chronicle.eventSequences.EventSequenceId
+import io.cratis.chronicle.eventSequences.IAppendOutcomeObserver
+import java.util.concurrent.ConcurrentLinkedQueue
+
+class RejectedAppends : IAppendOutcomeObserver {
+    val rejected = ConcurrentLinkedQueue<AppendedEventWithResult>()
+
+    override suspend fun onAppended(
+        sequence: EventSequenceId,
+        results: List<AppendedEventWithResult>,
+    ) {
+        rejected.addAll(results.filterNot { it.result.isSuccess })
+    }
+}
+
+val options = ChronicleOptions.development().withAppendOutcomeObservers(RejectedAppends())
+```
+
+Observers see successful and rejected results from single and batch appends,
+appends with schedules, compensations and the blocking Java facade; a batch
+arrives once, with all its results, as a read-only list. They see what this
+client appended: the events of an append with schedules, not the scheduled
+events the kernel appends later, and not server-side imports. An append that
+fails before the kernel answers has no outcome to deliver. Nonfatal observer
+failures, including the observer's own timeout, are logged without event
+payloads or exception details. They do not change the result, cause a retry,
+or stop later observers. Appender cancellation and fatal JVM failures still
+propagate.
+
+With the Spring Boot starter, every `IAppendOutcomeObserver` bean is
+registered, in `@Order`, on the `ChronicleOptions` the starter provides. If
+you declare your own `ChronicleOptions` bean, register the observers on it
+with `withAppendOutcomeObservers`.
 
 ### Redacting events
 

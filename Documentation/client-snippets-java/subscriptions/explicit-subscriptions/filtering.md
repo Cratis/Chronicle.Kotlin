@@ -6,16 +6,16 @@ import io.cratis.chronicle.java.EventStoreSubscriptionBuilderJavaBridge;
 import io.cratis.chronicle.java.EventStoreSubscriptionsServiceJavaBridge;
 
 @EventType
-record SubscriptionsExplicitFilteringPayrollRunCompleted(String employeeId) {}
+record PayrollRunCompleted(String employeeId) {}
 
 @EventType
-record SubscriptionsExplicitFilteringPayrollRunFailed(String employeeId, String reason) {}
+record PayrollRunFailed(String employeeId, String reason) {}
 
 class SubscriptionsExplicitFiltering {
     void subscribeToPayrollOutcomes(EventStore store) {
         EventStoreSubscriptionsServiceJavaBridge.subscribe(store.getEventStoreSubscriptions(), "payroll-outcomes", "PayrollEventStore", builder -> {
-            EventStoreSubscriptionBuilderJavaBridge.withEventType(builder, SubscriptionsExplicitFilteringPayrollRunCompleted.class);
-            EventStoreSubscriptionBuilderJavaBridge.withEventType(builder, SubscriptionsExplicitFilteringPayrollRunFailed.class);
+            EventStoreSubscriptionBuilderJavaBridge.withEventType(builder, PayrollRunCompleted.class);
+            EventStoreSubscriptionBuilderJavaBridge.withEventType(builder, PayrollRunFailed.class);
         });
     }
 }

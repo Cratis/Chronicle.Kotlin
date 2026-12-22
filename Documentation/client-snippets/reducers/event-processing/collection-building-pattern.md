@@ -6,7 +6,7 @@ import io.cratis.chronicle.readModels.ReadModel
 import java.time.Instant
 
 @EventType
-data class EventProcessingCustomerAction(val type: String, val description: String)
+data class CustomerActionRecorded(val type: String, val description: String)
 
 data class EventProcessingActivity(val type: String, val timestamp: Instant, val description: String)
 
@@ -16,7 +16,7 @@ data class EventProcessingCustomerActivityLog(val activities: List<EventProcessi
 @Reducer
 class EventProcessingCustomerActivityLogReducer {
     fun recorded(
-        event: EventProcessingCustomerAction,
+        event: CustomerActionRecorded,
         current: EventProcessingCustomerActivityLog?,
         context: EventContext
     ): EventProcessingCustomerActivityLog {

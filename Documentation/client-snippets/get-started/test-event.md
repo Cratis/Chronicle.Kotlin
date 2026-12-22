@@ -2,5 +2,5 @@
 import io.cratis.chronicle.events.EventType
 
 @EventType
-data class TestEvent(val message: String)
+data class MessageRecorded(val message: String)
 ```

@@ -7,9 +7,9 @@ import io.cratis.chronicle.seeding.Seeder
 class EvtSeedingUserFeatureSeeding : ICanSeedEvents {
     override fun seed(builder: IEventSeedingBuilder) {
         builder.forEventType(
-            EvtSeedingUserRegistered::class,
+            UserRegistered::class,
             "test-user-1",
-            listOf(EvtSeedingUserRegistered("test1@example.com", "Test User 1"))
+            listOf(UserRegistered("test1@example.com", "Test User 1"))
         )
     }
 }
@@ -18,9 +18,9 @@ class EvtSeedingUserFeatureSeeding : ICanSeedEvents {
 class EvtSeedingOrderFeatureSeeding : ICanSeedEvents {
     override fun seed(builder: IEventSeedingBuilder) {
         builder.forEventType(
-            EvtSeedingOrderPlaced::class,
+            OrderPlaced::class,
             "test-order-1",
-            listOf(EvtSeedingOrderPlaced("test-user-1", 100.00))
+            listOf(OrderPlaced("test-user-1", 100.00))
         )
     }
 }

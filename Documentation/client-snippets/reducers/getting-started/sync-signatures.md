@@ -5,13 +5,13 @@ import io.cratis.chronicle.observation.Reducer
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class ReducersSignaturesOpened(val orderId: String)
+data class OrderOpened(val orderId: String)
 
 @EventType
-data class ReducersSignaturesItemAdded(val amount: Double)
+data class ItemAdded(val amount: Double)
 
 @EventType
-data class ReducersSignaturesClosed(val reason: String)
+data class OrderClosed(val reason: String)
 
 @ReadModel
 data class ReducersSignaturesOrder(
@@ -23,16 +23,16 @@ data class ReducersSignaturesOrder(
 @Reducer
 class ReducersSignaturesOrderReducer {
     // (event) - the state so far is not needed
-    fun opened(event: ReducersSignaturesOpened) =
+    fun opened(event: OrderOpened) =
         ReducersSignaturesOrder(orderId = event.orderId)
 
     // (event, current) - current is null until the first event for an event source
-    fun itemAdded(event: ReducersSignaturesItemAdded, current: ReducersSignaturesOrder?) =
+    fun itemAdded(event: ItemAdded, current: ReducersSignaturesOrder?) =
         current?.copy(total = current.total + event.amount)
 
     // (event, current, context) - context carries the event's metadata
     fun closed(
-        event: ReducersSignaturesClosed,
+        event: OrderClosed,
         current: ReducersSignaturesOrder?,
         context: EventContext
     ) = current?.copy(closedAt = context.occurred.toString())

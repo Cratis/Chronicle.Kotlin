@@ -40,7 +40,10 @@ import java.time.Instant
 import java.util.UUID
 import kotlin.reflect.KClass
 import kotlin.reflect.full.memberFunctions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -77,6 +80,9 @@ open class EventSequence(
     override val appendOperations: SharedFlow<List<AppendedEventWithResult>> = _appendOperations.asSharedFlow()
 
     internal var resolveConstraintMessage: (ConstraintViolation) -> ConstraintViolation = { it }
+
+    /** Invoked inline with the outcome of every append before it returns. Set by the event store. */
+    internal var appendOutcomeObservers: List<IAppendOutcomeObserver> = emptyList()
 
     /** The kernel's `Imports` service; without it this sequence cannot import. Set by the event store. */
     internal var importCalls: ImportCalls? = null
@@ -493,7 +499,7 @@ open class EventSequence(
 
             // The event source belongs to the compensated event and is resolved by the kernel, so the
             // emission carries no event source id - only the link back to the original.
-            _appendOperations.tryEmit(
+            publishOutcome(
                 listOf(
                     AppendedEventWithResult(
                         io.cratis.chronicle.events.EventContext(
@@ -920,7 +926,7 @@ open class EventSequence(
     ): ConcurrencyScope? = predicateFor(routing, eventSourceId, eventStreamType, eventStreamId, eventSourceType)
         ?.let { guardFor(it, eventSourceId) }
 
-    private fun emitAppendOperations(
+    private suspend fun emitAppendOperations(
         events: List<EventForEventSourceId>,
         results: List<AppendResult>,
         correlationId: UUID,
@@ -940,8 +946,57 @@ open class EventSequence(
             )
             AppendedEventWithResult(context, event.event, results[index])
         }
-        _appendOperations.tryEmit(entries)
+        publishOutcome(entries)
     }
+
+    /**
+     * Hands a completed append to [appendOperations] and then, inline, to every [IAppendOutcomeObserver], so the
+     * observers have seen the outcome before the append returns. Observers share one read-only snapshot, so none of them
+     * can alter what the caller, the flow or another observer sees. Nonfatal observer failures, including observer
+     * timeouts, are logged without payload and skipped. An observer interrupt is logged the same way and the thread's
+     * interrupt flag is restored, because the append has already committed. Fatal JVM failures and appender
+     * cancellation propagate.
+     */
+    private suspend fun publishOutcome(entries: List<AppendedEventWithResult>) {
+        _appendOperations.tryEmit(entries)
+        if (appendOutcomeObservers.isEmpty()) return
+        val snapshot = readOnlySnapshotOf(entries)
+        for (observer in appendOutcomeObservers) {
+            try {
+                observer.onAppended(id, snapshot)
+            } catch (failure: Throwable) {
+                when (failure) {
+                    is VirtualMachineError, is ThreadDeath, is LinkageError -> throw failure
+                    // The append has committed: keep the interrupt for the caller instead of failing the append.
+                    is InterruptedException -> Thread.currentThread().interrupt()
+                    // Rethrows if the appender was cancelled, not if the observer's own timeout elapsed.
+                    is CancellationException -> currentCoroutineContext().ensureActive()
+                }
+                logObserverFailure(observer, snapshot)
+            }
+        }
+    }
+
+    private fun logObserverFailure(observer: IAppendOutcomeObserver, entries: List<AppendedEventWithResult>) {
+        outcomeLogger.log(System.Logger.Level.WARNING) {
+            val events = entries.joinToString { "${it.context.eventType.id.value}@${it.result.sequenceNumberValue}" }
+            "Append outcome observer ${observer::class.java.name} failed for event types and sequence numbers: $events"
+        }
+    }
+
+    private fun readOnlySnapshotOf(entries: List<AppendedEventWithResult>): List<AppendedEventWithResult> =
+        java.util.Collections.unmodifiableList(
+            entries.map { entry ->
+                entry.copy(
+                    result = entry.result.copy(
+                        constraintViolations = java.util.Collections.unmodifiableList(
+                            entry.result.constraintViolations.map { it.copy(details = java.util.Collections.unmodifiableMap(LinkedHashMap(it.details))) }
+                        ),
+                        errors = java.util.Collections.unmodifiableList(ArrayList(entry.result.errors))
+                    )
+                )
+            }
+        )
 
     /** What a reader of a trace needs to find this append: which event, where it went. */
     private fun appendAttributes(eventType: EventTypeDescriptor, sourceType: String?): Attributes =
@@ -1162,5 +1217,7 @@ open class EventSequence(
  * The compliance subject defaults to the event source, matching the .NET client - the event is
  * about the thing it happened to unless the caller says otherwise.
  */
+private val outcomeLogger: System.Logger = System.getLogger(IAppendOutcomeObserver::class.java.name)
+
 private fun AppendOptions?.subjectOrDefault(eventSourceId: String): String =
     this?.subject ?: eventSourceId

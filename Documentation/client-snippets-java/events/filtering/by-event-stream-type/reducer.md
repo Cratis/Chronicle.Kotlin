@@ -10,14 +10,14 @@ import io.cratis.chronicle.java.AppendOptionsBuilder;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record FilterByStreamTypeShipmentSent(double shippingCost) {}
+record ShipmentSent(double shippingCost) {}
 
 record FilterByStreamTypeShippingTotals(double shippingCost) {}
 
 @EventStreamType("shipping")
 @Reducer
 class FilterByStreamTypeShippingTotalsReducer {
-    public FilterByStreamTypeShippingTotals shipmentSent(FilterByStreamTypeShipmentSent event, FilterByStreamTypeShippingTotals current) {
+    public FilterByStreamTypeShippingTotals shipmentSent(ShipmentSent event, FilterByStreamTypeShippingTotals current) {
         double currentCost = current != null ? current.shippingCost() : 0.0;
         return new FilterByStreamTypeShippingTotals(currentCost + event.shippingCost());
     }
@@ -26,7 +26,7 @@ class FilterByStreamTypeShippingTotalsReducer {
 class EventsFilteringByEventStreamTypeReducer {
     AppendResult send(EventStore store, String eventSourceId, double shippingCost) {
         AppendOptions options = new AppendOptionsBuilder().eventStreamType("shipping").build();
-        return EventLogJavaBridge.append(store.getEventLog(), eventSourceId, new FilterByStreamTypeShipmentSent(shippingCost), options);
+        return EventLogJavaBridge.append(store.getEventLog(), eventSourceId, new ShipmentSent(shippingCost), options);
     }
 }
 ```

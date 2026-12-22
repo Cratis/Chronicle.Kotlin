@@ -6,20 +6,20 @@ import io.cratis.chronicle.projections.SetValue
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbSetValueInvoiceIssued(val amount: Double)
+data class InvoiceIssued(val amount: Double)
 
 @EventType
-data class MbSetValueInvoicePaid(val placeholder: Boolean = true)
+data class InvoicePaid(val placeholder: Boolean = true)
 
 @ReadModel
-@FromEvent(MbSetValueInvoiceIssued::class)
-@FromEvent(MbSetValueInvoicePaid::class)
+@FromEvent(InvoiceIssued::class)
+@FromEvent(InvoicePaid::class)
 data class MbSetValueInvoice(
-    @SetFrom("amount", MbSetValueInvoiceIssued::class)
+    @SetFrom("amount", InvoiceIssued::class)
     val amount: Double = 0.0,
 
-    @SetValue(MbSetValueInvoiceIssued::class, value = "issued")
-    @SetValue(MbSetValueInvoicePaid::class, value = "paid")
+    @SetValue(InvoiceIssued::class, value = "issued")
+    @SetValue(InvoicePaid::class, value = "paid")
     val status: String = ""
 )
 ```

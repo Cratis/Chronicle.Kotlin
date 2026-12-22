@@ -4,28 +4,28 @@ import io.cratis.chronicle.events.migrations.EventTypeMigration
 import io.cratis.chronicle.events.migrations.EventTypeMigrationBuilder
 
 @EventType(id = "dotnet-client-person-registered", generation = 2)
-data class MigrationsDotnetClientSplitPersonRegistered(val firstName: String, val lastName: String)
+data class PersonRegistered(val firstName: String, val lastName: String)
 
 @EventType(id = "dotnet-client-person-registered", generation = 1)
-data class MigrationsDotnetClientSplitPersonRegisteredV1(val fullName: String)
+data class PersonRegisteredV1(val fullName: String)
 
 class MigrationsDotnetClientSplitPersonRegisteredMigration :
-    EventTypeMigration<MigrationsDotnetClientSplitPersonRegistered, MigrationsDotnetClientSplitPersonRegisteredV1>(
-        MigrationsDotnetClientSplitPersonRegistered::class,
-        MigrationsDotnetClientSplitPersonRegisteredV1::class
+    EventTypeMigration<PersonRegistered, PersonRegisteredV1>(
+        PersonRegistered::class,
+        PersonRegisteredV1::class
     ) {
-    override fun upcast(builder: EventTypeMigrationBuilder<MigrationsDotnetClientSplitPersonRegistered, MigrationsDotnetClientSplitPersonRegisteredV1>) {
+    override fun upcast(builder: EventTypeMigrationBuilder<PersonRegistered, PersonRegisteredV1>) {
         builder
-            .split(MigrationsDotnetClientSplitPersonRegistered::firstName, MigrationsDotnetClientSplitPersonRegisteredV1::fullName, " ", 0)
-            .split(MigrationsDotnetClientSplitPersonRegistered::lastName, MigrationsDotnetClientSplitPersonRegisteredV1::fullName, " ", 1)
+            .split(PersonRegistered::firstName, PersonRegisteredV1::fullName, " ", 0)
+            .split(PersonRegistered::lastName, PersonRegisteredV1::fullName, " ", 1)
     }
 
-    override fun downcast(builder: EventTypeMigrationBuilder<MigrationsDotnetClientSplitPersonRegisteredV1, MigrationsDotnetClientSplitPersonRegistered>) {
+    override fun downcast(builder: EventTypeMigrationBuilder<PersonRegisteredV1, PersonRegistered>) {
         builder.combine(
-            MigrationsDotnetClientSplitPersonRegisteredV1::fullName,
+            PersonRegisteredV1::fullName,
             " ",
-            MigrationsDotnetClientSplitPersonRegistered::firstName,
-            MigrationsDotnetClientSplitPersonRegistered::lastName
+            PersonRegistered::firstName,
+            PersonRegistered::lastName
         )
     }
 }

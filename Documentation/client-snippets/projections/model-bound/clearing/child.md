@@ -7,30 +7,30 @@ import io.cratis.chronicle.projections.SetValue
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbClearingTaskListStarted(val name: String)
+data class TaskListStarted(val name: String)
 
 @EventType
-data class MbClearingTaskAdded(val listId: String, val taskId: String, val title: String, val due: String)
+data class TaskAdded(val listId: String, val taskId: String, val title: String, val due: String)
 
 @EventType
-data class MbClearingTaskDeferred(val listId: String, val taskId: String)
+data class TaskDeferred(val listId: String, val taskId: String)
 
 data class MbClearingTask(
     val taskId: String = "",
 
-    @SetFrom("title", MbClearingTaskAdded::class)
+    @SetFrom("title", TaskAdded::class)
     val title: String = "",
 
-    @SetFrom("due", MbClearingTaskAdded::class)
-    @SetValue(MbClearingTaskDeferred::class, clear = true)
+    @SetFrom("due", TaskAdded::class)
+    @SetValue(TaskDeferred::class, clear = true)
     val due: String? = null
 )
 
 @ReadModel
-@FromEvent(MbClearingTaskListStarted::class)
+@FromEvent(TaskListStarted::class)
 data class MbClearingTaskList(
-    @ChildrenFrom(MbClearingTaskAdded::class, key = "taskId", identifiedBy = "taskId", parentKey = "listId")
-    @ChildrenFrom(MbClearingTaskDeferred::class, key = "taskId", identifiedBy = "taskId", parentKey = "listId")
+    @ChildrenFrom(TaskAdded::class, key = "taskId", identifiedBy = "taskId", parentKey = "listId")
+    @ChildrenFrom(TaskDeferred::class, key = "taskId", identifiedBy = "taskId", parentKey = "listId")
     val tasks: List<MbClearingTask> = emptyList()
 )
 ```

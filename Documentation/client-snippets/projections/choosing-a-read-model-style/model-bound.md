@@ -5,30 +5,30 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.projections.SetFromContext
 import io.cratis.chronicle.projections.SetValue
 
-@FromEvent(ChoosingStyleBookRegistered::class)
-@FromEvent(ChoosingStyleBookBorrowed::class)
-@FromEvent(ChoosingStyleBookReturned::class)
+@FromEvent(BookRegistered::class)
+@FromEvent(BookBorrowed::class)
+@FromEvent(BookReturned::class)
 data class ChoosingStyleBookStatusModelBound(
-    @SetFromContext(ChoosingStyleBookRegistered::class, "eventSourceId")
-    @SetFromContext(ChoosingStyleBookBorrowed::class, "eventSourceId")
-    @SetFromContext(ChoosingStyleBookReturned::class, "eventSourceId")
+    @SetFromContext(BookRegistered::class, "eventSourceId")
+    @SetFromContext(BookBorrowed::class, "eventSourceId")
+    @SetFromContext(BookReturned::class, "eventSourceId")
     val id: String = "",
 
-    @SetFrom("title", ChoosingStyleBookRegistered::class)
+    @SetFrom("title", BookRegistered::class)
     val title: String? = null,
 
-    @SetFrom("isbn", ChoosingStyleBookRegistered::class)
+    @SetFrom("isbn", BookRegistered::class)
     val isbn: String? = null,
 
-    @SetValue(ChoosingStyleBookRegistered::class, value = "false")
-    @SetValue(ChoosingStyleBookBorrowed::class, value = "true")
-    @SetValue(ChoosingStyleBookReturned::class, value = "false")
+    @SetValue(BookRegistered::class, value = "false")
+    @SetValue(BookBorrowed::class, value = "true")
+    @SetValue(BookReturned::class, value = "false")
     val isBorrowed: Boolean = false,
 
     @property:Pii
-    @SetFrom("memberName", ChoosingStyleBookBorrowed::class)
-    @SetValue(ChoosingStyleBookRegistered::class, clear = true)
-    @SetValue(ChoosingStyleBookReturned::class, clear = true)
+    @SetFrom("memberName", BookBorrowed::class)
+    @SetValue(BookRegistered::class, clear = true)
+    @SetValue(BookReturned::class, clear = true)
     val borrowedBy: String? = null
 )
 ```

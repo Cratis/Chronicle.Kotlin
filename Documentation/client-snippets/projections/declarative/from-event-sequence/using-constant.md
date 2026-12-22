@@ -12,7 +12,7 @@ object DecFromEventSequenceEventSequences {
 @Projection(eventSequence = DecFromEventSequenceEventSequences.OrderManagement)
 class DecFromEventSequenceOrderProjectionWithConstant : IProjectionFor<DecFromEventSequenceOrder> {
     override fun define(builder: IProjectionBuilderFor<DecFromEventSequenceOrder>) {
-        builder.from(DecFromEventSequenceOrderCreated::class)
+        builder.from(OrderCreated::class)
     }
 }
 ```

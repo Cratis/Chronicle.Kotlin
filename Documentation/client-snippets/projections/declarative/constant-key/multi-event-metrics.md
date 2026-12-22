@@ -4,13 +4,13 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class DecConstantKeyPageViewed(val pageUrl: String)
+data class PageViewed(val pageUrl: String)
 
 @EventType
-data class DecConstantKeyButtonClicked(val buttonId: String)
+data class ButtonClicked(val buttonId: String)
 
 @EventType
-data class DecConstantKeyFormSubmitted(val formId: String)
+data class FormSubmitted(val formId: String)
 
 data class DecConstantKeyEngagementMetrics(
     val pageViews: Int = 0,
@@ -21,15 +21,15 @@ data class DecConstantKeyEngagementMetrics(
 class DecConstantKeyEngagementMetricsProjection : IProjectionFor<DecConstantKeyEngagementMetrics> {
     override fun define(builder: IProjectionBuilderFor<DecConstantKeyEngagementMetrics>) {
         builder
-            .from(DecConstantKeyPageViewed::class) {
+            .from(PageViewed::class) {
                 it.usingConstantKey("metrics")
                 it.count(DecConstantKeyEngagementMetrics::pageViews)
             }
-            .from(DecConstantKeyButtonClicked::class) {
+            .from(ButtonClicked::class) {
                 it.usingConstantKey("metrics")
                 it.count(DecConstantKeyEngagementMetrics::buttonClicks)
             }
-            .from(DecConstantKeyFormSubmitted::class) {
+            .from(FormSubmitted::class) {
                 it.usingConstantKey("metrics")
                 it.count(DecConstantKeyEngagementMetrics::formSubmissions)
             }

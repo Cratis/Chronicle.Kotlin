@@ -4,7 +4,7 @@ import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.namespaces.IEventStoreNamespaceResolver
 
 @EventType
-data class NamespacesItemAddedToCart(val productId: String = "", val quantity: Int = 0)
+data class ItemAddedToCart(val productId: String = "", val quantity: Int = 0)
 
 /**
  * Kotlin has no built-in web application builder - the same shape applies no matter which web
@@ -15,7 +15,7 @@ data class NamespacesItemAddedToCart(val productId: String = "", val quantity: I
 class Cart(private val client: ChronicleClient, private val namespaceResolver: IEventStoreNamespaceResolver) {
     suspend fun addItem(cartId: String, productId: String, quantity: Int) {
         val eventStore = client.getEventStore("production-store", namespaceResolver.resolve())
-        eventStore.eventLog.append(cartId, NamespacesItemAddedToCart(productId, quantity))
+        eventStore.eventLog.append(cartId, ItemAddedToCart(productId, quantity))
     }
 }
 ```

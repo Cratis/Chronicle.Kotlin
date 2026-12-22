@@ -8,10 +8,10 @@ import io.cratis.chronicle.readModels.ReadModel
 
 // Events
 @EventType
-data class MbChildrenFullOrderCreated(val customerName: String)
+data class OrderCreated(val customerName: String)
 
 @EventType
-data class MbChildrenFullLineItemAdded(
+data class LineItemAdded(
     val itemId: String,
     val productName: String,
     val initialQuantity: Int,
@@ -19,35 +19,35 @@ data class MbChildrenFullLineItemAdded(
 )
 
 @EventType
-data class MbChildrenFullQuantityAdjusted(val itemId: String, val newQuantity: Int)
+data class QuantityAdjusted(val itemId: String, val newQuantity: Int)
 
 @EventType
-data class MbChildrenFullLineItemRemoved(val itemId: String)
+data class LineItemRemoved(val itemId: String)
 
 // Read Models
 @ReadModel
-@FromEvent(MbChildrenFullOrderCreated::class)
+@FromEvent(OrderCreated::class)
 data class MbChildrenFullOrder(
-    @SetFrom("customerName", MbChildrenFullOrderCreated::class)
+    @SetFrom("customerName", OrderCreated::class)
     val customer: String = "",
 
-    @ChildrenFrom(MbChildrenFullLineItemAdded::class, key = "itemId", identifiedBy = "itemId")
-    @ChildrenFrom(MbChildrenFullQuantityAdjusted::class, key = "itemId", identifiedBy = "itemId")
-    @RemovedWith(MbChildrenFullLineItemRemoved::class, key = "itemId")
+    @ChildrenFrom(LineItemAdded::class, key = "itemId", identifiedBy = "itemId")
+    @ChildrenFrom(QuantityAdjusted::class, key = "itemId", identifiedBy = "itemId")
+    @RemovedWith(LineItemRemoved::class, key = "itemId")
     val lines: List<MbChildrenFullOrderLine> = emptyList()
 )
 
 data class MbChildrenFullOrderLine(
     val itemId: String = "",
 
-    @SetFrom("productName", MbChildrenFullLineItemAdded::class)
+    @SetFrom("productName", LineItemAdded::class)
     val product: String = "",
 
-    @SetFrom("initialQuantity", MbChildrenFullLineItemAdded::class)
-    @SetFrom("newQuantity", MbChildrenFullQuantityAdjusted::class)
+    @SetFrom("initialQuantity", LineItemAdded::class)
+    @SetFrom("newQuantity", QuantityAdjusted::class)
     val quantity: Int = 0,
 
-    @SetFrom("unitPrice", MbChildrenFullLineItemAdded::class)
+    @SetFrom("unitPrice", LineItemAdded::class)
     val unitPrice: Double = 0.0
 )
 ```

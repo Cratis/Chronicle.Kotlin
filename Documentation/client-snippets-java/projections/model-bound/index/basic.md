@@ -5,10 +5,10 @@ import io.cratis.chronicle.projections.SetFrom;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record IndexAccountOpened(String name, double initialBalance) {}
+record AccountOpened(String name, double initialBalance) {}
 
 @ReadModel
-@FromEvent(eventType = IndexAccountOpened.class)
+@FromEvent(eventType = AccountOpened.class)
 class IndexAccountInfo {
     public String name = "";
 

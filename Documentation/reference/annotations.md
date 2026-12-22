@@ -115,6 +115,16 @@ class OrderNotifications {
 
 Supply an explicit `id` only when you need the identifier to survive class renames.
 
+### Pinned generation delivery
+
+Add `@GenerationDelivery(EventGenerationDelivery.Pinned)` (from
+`io.cratis.chronicle.observation`) to the reactor class when its handlers still
+expect an older event generation. The kernel delivers each event in the generation
+of the handler's declared event type. Leave the annotation off to use
+`Compatibility`, which keeps the existing delivery behavior. Pinning requires
+Chronicle 19.41.0 or later. See [Event context](event-store-api.md#event-context)
+for how to tell the delivered and appended generations apart.
+
 ---
 
 ## @OnceOnly
@@ -309,6 +319,15 @@ class OrderSummaryReducer {
     ): OrderSummary = (state ?: OrderSummary()).copy(status = "shipped at ${context.occurred}")
 }
 ```
+
+### Pinned generation delivery for reducers
+
+Add `@GenerationDelivery(EventGenerationDelivery.Pinned)` to an active reducer
+class when its handlers still expect an older event generation. The kernel
+uses the generation declared by the handler's event type (or by `@Observes`
+for a batch handler). Leave the annotation off to use `Compatibility` and keep
+the existing delivery behavior. Pinning requires Chronicle 19.41.0 or later
+and controls kernel delivery, not the client-side fold of a passive reducer.
 
 ---
 

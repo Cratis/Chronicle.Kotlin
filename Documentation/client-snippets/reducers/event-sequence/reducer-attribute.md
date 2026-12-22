@@ -4,7 +4,7 @@ import io.cratis.chronicle.observation.Reducer
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class ReducersEventSequencePaymentSettled(val amount: Double)
+data class PaymentSettled(val amount: Double)
 
 @ReadModel
 data class ReducersEventSequencePaymentSummary(val settled: Double = 0.0)
@@ -12,7 +12,7 @@ data class ReducersEventSequencePaymentSummary(val settled: Double = 0.0)
 @Reducer(id = "payment-summary", eventSequence = "outbox")
 class ReducersEventSequencePaymentSummaryReducer {
     fun settled(
-        event: ReducersEventSequencePaymentSettled,
+        event: PaymentSettled,
         current: ReducersEventSequencePaymentSummary?
     ): ReducersEventSequencePaymentSummary =
         ReducersEventSequencePaymentSummary((current?.settled ?: 0.0) + event.amount)

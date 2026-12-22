@@ -13,7 +13,7 @@ class AspNetCoreBookEndpoint {
     }
 
     void borrow(String bookId, String memberName) {
-        eventStore.getEventLog().append(bookId, new GetStartedBookBorrowed(memberName));
+        eventStore.getEventLog().append(bookId, new BookBorrowed(memberName));
     }
 }
 ```

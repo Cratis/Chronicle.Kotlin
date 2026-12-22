@@ -5,11 +5,11 @@ import io.cratis.chronicle.projections.IProjectionFor
 class DecEventContextUserActivityProjection : IProjectionFor<DecEventContextUserActivity> {
     override fun define(builder: IProjectionBuilderFor<DecEventContextUserActivity>) {
         builder
-            .from(DecEventContextUserLoggedIn::class) {
+            .from(UserLoggedIn::class) {
                 it.set(DecEventContextUserActivity::userId).toEventSourceId()
                 it.set(DecEventContextUserActivity::lastLogin).toEventContextProperty("occurred")
             }
-            .from(DecEventContextUserPerformedAction::class) {
+            .from(UserPerformedAction::class) {
                 it.set(DecEventContextUserActivity::userId).toEventSourceId()
                 it.set(DecEventContextUserActivity::lastActivity).toEventContextProperty("occurred")
             }

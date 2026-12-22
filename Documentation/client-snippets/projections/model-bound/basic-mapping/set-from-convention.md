@@ -5,13 +5,13 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class UserRegisteredForProfile(
+data class UserRegistered(
     val name: String,
     val email: String
 )
 
 @ReadModel
-@FromEvent(UserRegisteredForProfile::class)
+@FromEvent(UserRegistered::class)
 data class UserProfile(
     @SetFrom
     val name: String = "",

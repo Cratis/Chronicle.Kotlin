@@ -5,14 +5,14 @@ import io.cratis.chronicle.observation.Reducer
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class EventProcessingSkipItemAdded(val price: Double)
+data class ItemAdded(val price: Double)
 
 @ReadModel
 data class EventProcessingSkipOrderSummary(val total: Double = 0.0)
 
 @Reducer
 class EventProcessingSkipOrderSummaryReducer {
-    fun itemAdded(event: EventProcessingSkipItemAdded, current: EventProcessingSkipOrderSummary?, context: EventContext): EventProcessingSkipOrderSummary? {
+    fun itemAdded(event: ItemAdded, current: EventProcessingSkipOrderSummary?, context: EventContext): EventProcessingSkipOrderSummary? {
         // Can't add items if order doesn't exist
         if (current == null) return null
 

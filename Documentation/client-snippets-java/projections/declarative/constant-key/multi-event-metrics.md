@@ -4,13 +4,13 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record DecConstantKeyPageViewed(String pageUrl) {}
+record PageViewed(String pageUrl) {}
 
 @EventType
-record DecConstantKeyButtonClicked(String buttonId) {}
+record ButtonClicked(String buttonId) {}
 
 @EventType
-record DecConstantKeyFormSubmitted(String formId) {}
+record FormSubmitted(String formId) {}
 
 class DecConstantKeyEngagementMetrics {
     public int pageViews = 0;
@@ -22,15 +22,15 @@ class DecConstantKeyEngagementMetricsProjection implements IProjectionFor<DecCon
     @Override
     public void define(IProjectionBuilderFor<DecConstantKeyEngagementMetrics> builder) {
         builder
-            .from(DecConstantKeyPageViewed.class, fb -> {
+            .from(PageViewed.class, fb -> {
                 fb.usingConstantKey("metrics");
                 fb.count("pageViews");
             })
-            .from(DecConstantKeyButtonClicked.class, fb -> {
+            .from(ButtonClicked.class, fb -> {
                 fb.usingConstantKey("metrics");
                 fb.count("buttonClicks");
             })
-            .from(DecConstantKeyFormSubmitted.class, fb -> {
+            .from(FormSubmitted.class, fb -> {
                 fb.usingConstantKey("metrics");
                 fb.count("formSubmissions");
             });

@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 @EventType
-data class TestingSeqValidatorNoSeqAuthorRegistered(val name: String)
+data class AuthorRegistered(val name: String)
 
 class ValidatorNoSequenceTests {
 
@@ -15,9 +15,9 @@ class ValidatorNoSequenceTests {
     fun `the first matching event anywhere in the sequence carries the expected content`() = runBlocking {
         val scenario = EventScenario()
 
-        scenario.eventLog.append("author-1", TestingSeqValidatorNoSeqAuthorRegistered("Jane Smith"))
+        scenario.eventLog.append("author-1", AuthorRegistered("Jane Smith"))
 
-        val author = scenario.shouldHaveAppended<TestingSeqValidatorNoSeqAuthorRegistered> { it.name == "Jane Smith" }
+        val author = scenario.shouldHaveAppended<AuthorRegistered> { it.name == "Jane Smith" }
         assertEquals("Jane Smith", author.name)
     }
 }

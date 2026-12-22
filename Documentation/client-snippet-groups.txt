@@ -1,0 +1,56 @@
+# Files that form one example share a package. Unlisted snippets compile in their own package.
+# Prefix a group with kotlin or java when only that language shares the example.
+
+both coming-from-crud/events coming-from-crud/read-model coming-from-crud/write-and-read
+both compliance/client/combining compliance/client/concept-annotation compliance/client/concept-usage
+both compliance/pii-with-concepts/defining-concept compliance/pii-with-concepts/national-id compliance/pii-with-concepts/surrogate-key
+both compliance/read-models/projection-lineage compliance/read-models/querying compliance/read-models/reducer-explicit-pii
+both concepts/tagging/dynamic-event-tags concepts/tagging/tags-in-event-context
+both configuration/camel-casing/event configuration/camel-casing/projection configuration/camel-casing/read-model
+both configuration/structural-dependencies/custom-artifacts-provider-usage configuration/structural-dependencies/custom-artifacts-provider
+both event-seeding/seeding-with-csharp/corrected-seed-set event-seeding/seeding-with-csharp/development-only event-seeding/seeding-with-csharp/events event-seeding/seeding-with-csharp/namespace-scoped event-seeding/seeding-with-csharp/organize-by-feature event-seeding/seeding-with-csharp/seed-mixed-types event-seeding/seeding-with-csharp/seed-multiple-same-type event-seeding/seeding-with-csharp/seeder
+both get-started/aspnetcore/endpoint get-started/aspnetcore/register-artifact get-started/common/a-events get-started/common/append get-started/common/book-read-model get-started/common/borrowed-book-read-model get-started/common/materialized-paging get-started/common/query-read-models get-started/common/reactor get-started/worker/worker-service
+both get-started/client-flow get-started/test-event get-started/test-projection get-started/test-reactor
+both migrations/dotnet-client/generations migrations/dotnet-client/migrator
+both namespaces/aspnetcore/type-based-custom-resolver namespaces/dotnet-client/tenant-resolver-usage namespaces/dotnet-client/tenant-resolver
+both projections/choosing-a-read-model-style/events projections/choosing-a-read-model-style/fluent projections/choosing-a-read-model-style/model-bound projections/choosing-a-read-model-style/read-model projections/choosing-a-read-model-style/reducer
+both projections/declarative/children/default-parent-key-append projections/declarative/children/default-parent-key
+both projections/declarative/children/event-parent-key-append projections/declarative/children/event-parent-key
+both projections/declarative/composite-keys/audit-model projections/declarative/composite-keys/basic projections/declarative/composite-keys/context-key projections/declarative/composite-keys/events projections/declarative/composite-keys/read-model
+both projections/declarative/composite-keys/child-collection projections/declarative/composite-keys/key-type
+both projections/declarative/event-context/automap-with-context projections/declarative/event-context/basic projections/declarative/event-context/events projections/declarative/event-context/read-models
+both projections/declarative/from-event-sequence/basic projections/declarative/from-event-sequence/events projections/declarative/from-event-sequence/multiple-sequences projections/declarative/from-event-sequence/read-model projections/declarative/from-event-sequence/using-constant
+both projections/declarative/joins/basic projections/declarative/joins/events projections/declarative/joins/read-model
+both projections/declarative/not-rewindable/basic projections/declarative/not-rewindable/events projections/declarative/not-rewindable/read-model
+both projections/declarative/passive/events projections/declarative/passive/projection projections/declarative/passive/read-model projections/declarative/passive/service
+both projections/declarative/remove-with-join/events projections/declarative/remove-with-join/project-assignments-example projections/declarative/remove-with-join/user-groups-example
+both projections/declarative/set-properties/combined-automap projections/declarative/set-properties/events projections/declarative/set-properties/explicit projections/declarative/set-properties/read-model
+both projections/declarative/simple-projection/event projections/declarative/simple-projection/projection projections/declarative/simple-projection/read-model
+both projections/declarative/variants/basic projections/declarative/variants/events projections/declarative/variants/read-model
+both projections/filtering/appending-with-metadata projections/filtering/with-reactor projections/filtering/with-reducer
+both projections/graph/fluent projections/graph/model-bound
+both projections/model-bound/index/automap-fluent projections/model-bound/index/automap-model-bound
+both projections/model-bound/index/explicit-mapping-fluent projections/model-bound/index/explicit-mapping-model-bound
+both reactors/getting-started/event reactors/getting-started/reactor reactors/getting-started/register reactors/getting-started/stable-id
+both reactors/side-effects/basic reactors/side-effects/provide-event-source-id reactors/side-effects/provide-event-stream-id reactors/side-effects/provide-subject reactors/side-effects/stream-and-source-type
+both reactors/side-effects/explicit-metadata reactors/side-effects/fan-out reactors/side-effects/mixed reactors/side-effects/source-event reactors/side-effects/specific-event-source
+both read-models/materialized-pagination/accessing-api read-models/materialized-pagination/basic-usage read-models/materialized-pagination/pagination
+both reducers/getting-started/read-model reducers/getting-started/reducer-implementation reducers/getting-started/retrieving-state
+both reducers/passive-reducers/on-demand-reports reducers/passive-reducers/retrieving-state
+both scenarios/react-to-an-event/basic-reactor scenarios/react-to-an-event/reading-state
+both scenarios/react-to-an-event/explicit-append scenarios/react-to-an-event/return-event
+both subscriptions/explicit-subscriptions/startup-registration subscriptions/explicit-subscriptions/typical-pattern
+
+kotlin concepts/designing-read-models/query-ladder scenarios/real-time-query/materialized-page
+kotlin events/appending/example events/appending/schema-validation
+kotlin events/importing/from-a-stream events/importing/session get-started/console/connect read-models/materialized-pagination/observing-in-service read-models/materialized-pagination/observing
+kotlin testing/event-append-collection/multiple-events testing/event-append-collection/scope-lifetime testing/event-append-collection/single-event
+kotlin testing/event-append-collection/shipment-events-and-reactor testing/event-append-collection/shipment-given-context testing/event-append-collection/shipment-spec
+kotlin testing/event-append-collection/violation-events-and-reactor testing/event-append-collection/violation-given-context testing/event-append-collection/violation-spec
+kotlin tutorial/first-event/append tutorial/first-event/book-added tutorial/reacting/explicit-append tutorial/reacting/notification-sent-event tutorial/reacting/once-only tutorial/reacting/reading-state tutorial/reacting/side-effect tutorial/reacting/waitlist-notifier tutorial/read-model/a-events tutorial/read-model/book tutorial/read-model/borrowed-book
+
+java events/appending/example reactors/event-processing/read-model-key
+java projections/declarative/nested/employee-contract-events projections/declarative/nested/employee-contract
+java read-models/materialized-pagination/observing-in-service read-models/materialized-pagination/observing
+java testing/event-append-collection/multiple-events testing/event-append-collection/scope-lifetime testing/event-append-collection/shipment-events-and-reactor testing/event-append-collection/shipment-given-context testing/event-append-collection/shipment-spec testing/event-append-collection/single-event testing/event-append-collection/violation-events-and-reactor testing/event-append-collection/violation-given-context testing/event-append-collection/violation-spec
+java testing/events/event-sequence-assertions/appended-event-at-position testing/events/event-sequence-assertions/appended-event-by-type testing/events/event-sequence-assertions/full-example testing/events/event-sequence-assertions/tail-sequence-number testing/events/scenario/full-example testing/events/scenario/given tutorial/first-event/append tutorial/first-event/book-added tutorial/reacting/explicit-append tutorial/reacting/notification-sent-event tutorial/reacting/once-only tutorial/reacting/reading-state tutorial/reacting/side-effect tutorial/reacting/waitlist-notifier tutorial/read-model/a-events tutorial/read-model/book tutorial/read-model/borrowed-book

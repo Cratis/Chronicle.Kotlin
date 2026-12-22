@@ -9,20 +9,20 @@ import io.cratis.chronicle.projections.VariantOf
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbVariantSharedIssueCreated(val title: String)
+data class IssueCreated(val title: String)
 
 @EventType
-data class MbVariantSharedPullRequestCreated(val pullRequestUrl: String)
+data class PullRequestCreated(val pullRequestUrl: String)
 
 @EventType
-data class MbVariantSharedTitleChanged(val title: String)
+data class TitleChanged(val title: String)
 
 class MbVariantSharedWorkItem
 
 @ReadModel
 @VariantOf(MbVariantSharedWorkItem::class, key = "id")
-@EntersOn(MbVariantSharedIssueCreated::class)
-@FromEvent(MbVariantSharedIssueCreated::class)
+@EntersOn(IssueCreated::class)
+@FromEvent(IssueCreated::class)
 data class MbVariantSharedBacklogItem(
     @FromEventSourceId
     val id: String = "",
@@ -31,14 +31,14 @@ data class MbVariantSharedBacklogItem(
 
 @ReadModel
 @VariantOf(MbVariantSharedWorkItem::class, key = "id")
-@EntersOn(MbVariantSharedPullRequestCreated::class)
-@FromEvent(MbVariantSharedPullRequestCreated::class)
+@EntersOn(PullRequestCreated::class)
+@FromEvent(PullRequestCreated::class)
 data class MbVariantSharedPullRequestItem(
     @FromEventSourceId
     val id: String = "",
     val title: String = "",
 
-    @SetFrom("pullRequestUrl", MbVariantSharedPullRequestCreated::class)
+    @SetFrom("pullRequestUrl", PullRequestCreated::class)
     val pullRequestUrl: String = ""
 )
 
@@ -47,9 +47,9 @@ data class MbVariantSharedPullRequestItem(
  * title member - one that does not is a declaration error, not a silently skipped mapping.
  */
 @GlobalFor(MbVariantSharedWorkItem::class)
-@FromEvent(MbVariantSharedTitleChanged::class)
+@FromEvent(TitleChanged::class)
 data class MbVariantSharedHandlers(
-    @SetFrom("title", MbVariantSharedTitleChanged::class)
+    @SetFrom("title", TitleChanged::class)
     val title: String = ""
 )
 ```
