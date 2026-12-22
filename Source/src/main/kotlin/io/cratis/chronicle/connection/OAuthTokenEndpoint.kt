@@ -9,14 +9,17 @@ import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import com.google.gson.annotations.SerializedName
-import java.io.IOException
-import java.net.ProtocolException
+import java.net.SocketException
 import java.net.URI
 import java.net.URLEncoder
+import java.net.UnknownHostException
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.net.http.HttpTimeoutException
+import java.nio.channels.ClosedChannelException
 import java.nio.charset.StandardCharsets
+import javax.net.ssl.SSLException
 
 /**
  * Builds an [HttpClient] honoring the `disableTls`/`skipTlsValidation` connection string options —
@@ -115,12 +118,17 @@ internal class OAuthTokenEndpoint(
 
     private fun send(request: HttpRequest): HttpResponse<String> = try {
         httpClient.send(request, HttpResponse.BodyHandlers.ofString())
-    } catch (e: IOException) {
-        if (generateSequence<Throwable>(e) { it.cause }.any { it is ProtocolException }) {
-            throw IllegalStateException("Token response is not valid HTTP")
-        }
+    } catch (e: InterruptedException) {
         throw e
+    } catch (e: Exception) {
+        if (generateSequence<Throwable>(e) { it.cause }.any(::isConnectionFailure)) throw e
+        throw IllegalStateException("Token response could not be read")
     }
+
+    // These never carry response content, and their messages are what a user needs to fix the setup.
+    private fun isConnectionFailure(e: Throwable) =
+        e is SocketException || e is SSLException || e is UnknownHostException ||
+            e is HttpTimeoutException || e is ClosedChannelException
 
     private fun standardErrorCode(body: String): String? = try {
         val error = (JsonParser.parseString(body) as? JsonObject)?.get("error") as? JsonPrimitive

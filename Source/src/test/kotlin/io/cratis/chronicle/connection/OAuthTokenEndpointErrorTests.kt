@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import java.net.ConnectException
 import java.net.InetAddress
 import java.net.ServerSocket
 import kotlin.concurrent.thread
@@ -14,6 +15,7 @@ import kotlin.concurrent.thread
 class OAuthTokenEndpointErrorTests {
 
     private val noToken = "Token request returned status 200 without a valid token"
+    private val unreadable = "Token response could not be read"
 
     private val expectedErrors = listOf(
         response(401, """{"error":"invalid_client","error_description":"echoed-value"}""") to
@@ -23,8 +25,10 @@ class OAuthTokenEndpointErrorTests {
         response(200, """{"access_token":"t","expires_in":"echoed-value"}""") to noToken,
         response(200, """{"other":"echoed-value"}""") to noToken,
         response(200, "") to noToken,
-        "HTTP/1.1 echoed-value\r\n\r\n" to "Token response is not valid HTTP",
-        "HTTP/1.1 200 OK\r\nechoed value: x\r\n\r\n" to "Token response is not valid HTTP"
+        "HTTP/1.1 echoed-value\r\n\r\n" to unreadable,
+        "HTTP/1.1 200 OK\r\nechoed value: x\r\n\r\n" to unreadable,
+        "HTTP/1.1 200 OK\r\nContent-Length: echoed-value\r\n\r\n" to unreadable,
+        "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nzechoed-value\r\n" to unreadable
     )
 
     @Test
@@ -42,6 +46,14 @@ class OAuthTokenEndpointErrorTests {
                 assertNull(error.cause)
             }
         }
+    }
+
+    @Test
+    fun `keeps the diagnostics of a failed connection`() {
+        val port = ServerSocket(0, 0, InetAddress.getByName("127.0.0.1")).use { it.localPort }
+        val endpoint = OAuthTokenEndpoint("http://127.0.0.1:$port/connect/token", "client", "value", disableTls = true)
+
+        assertThrows(ConnectException::class.java) { endpoint.fetch() }
     }
 
     private fun response(status: Int, body: String) =
