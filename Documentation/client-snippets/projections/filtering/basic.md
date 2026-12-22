@@ -6,14 +6,14 @@ import java.math.BigDecimal
 import java.time.OffsetDateTime
 
 @EventType
-data class FilteringOrderPlaced(val customerId: String, val totalAmount: BigDecimal)
+data class OrderPlaced(val customerId: String, val totalAmount: BigDecimal)
 
 @EventType
-data class FilteringOrderShipped(val shippedAt: OffsetDateTime)
+data class OrderShipped(val shippedAt: OffsetDateTime)
 
 @ReadModel
-@FromEvent(FilteringOrderPlaced::class)
-@FromEvent(FilteringOrderShipped::class)
+@FromEvent(OrderPlaced::class)
+@FromEvent(OrderShipped::class)
 data class FilteringOrderSummary(
     val customerId: String = "",
     val totalAmount: BigDecimal = BigDecimal.ZERO,

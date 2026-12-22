@@ -4,22 +4,22 @@ import io.cratis.chronicle.observation.Reducer;
 import java.time.Instant;
 
 @EventType
-record ReducersGettingStartedOrderCreated(String orderId) {}
+record OrderCreated(String orderId) {}
 
 @EventType
-record ReducersGettingStartedItemAddedToOrder(double price, int quantity) {}
+record ItemAddedToOrder(double price, int quantity) {}
 
 @EventType
-record ReducersGettingStartedItemRemovedFromOrder(double price, int quantity) {}
+record ItemRemovedFromOrder(double price, int quantity) {}
 
 @Reducer
 class ReducersGettingStartedOrderSummaryReducer {
-    ReducersGettingStartedOrderSummary created(ReducersGettingStartedOrderCreated event) {
+    ReducersGettingStartedOrderSummary created(OrderCreated event) {
         return new ReducersGettingStartedOrderSummary(event.orderId(), 0.0, 0, Instant.now());
     }
 
     ReducersGettingStartedOrderSummary itemAdded(
-        ReducersGettingStartedItemAddedToOrder event,
+        ItemAddedToOrder event,
         ReducersGettingStartedOrderSummary current) {
         if (current == null) return null; // Skip if order not created yet
 
@@ -31,7 +31,7 @@ class ReducersGettingStartedOrderSummaryReducer {
     }
 
     ReducersGettingStartedOrderSummary itemRemoved(
-        ReducersGettingStartedItemRemovedFromOrder event,
+        ItemRemovedFromOrder event,
         ReducersGettingStartedOrderSummary current) {
         if (current == null) return null; // Skip if order not created yet
 

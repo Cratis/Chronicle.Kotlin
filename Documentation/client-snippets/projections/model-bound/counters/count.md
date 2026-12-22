@@ -5,19 +5,19 @@ import io.cratis.chronicle.projections.FromEvent
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-class MbCountersOrderPlaced
+class OrderPlaced
 
 @EventType
-class MbCountersOrderCancelled
+class OrderCancelled
 
 @ReadModel
-@FromEvent(MbCountersOrderPlaced::class)
-@FromEvent(MbCountersOrderCancelled::class)
+@FromEvent(OrderPlaced::class)
+@FromEvent(OrderCancelled::class)
 data class MbCountersEventMetrics(
-    @Count(MbCountersOrderPlaced::class)
+    @Count(OrderPlaced::class)
     val totalOrders: Int = 0,
 
-    @Count(MbCountersOrderCancelled::class)
+    @Count(OrderCancelled::class)
     val cancelledOrders: Int = 0
 )
 ```

@@ -6,10 +6,10 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 
 @EventType
-data class TestingSeqByTypeAuthorRegistered(val name: String)
+data class AuthorRegistered(val name: String)
 
 @EventType
-data class TestingSeqByTypeBookAdded(val title: String)
+data class BookAdded(val title: String)
 
 class AppendedEventByTypeTests {
 
@@ -18,11 +18,11 @@ class AppendedEventByTypeTests {
         val scenario = EventScenario()
         val authorId = "author-1"
 
-        scenario.eventLog.append(authorId, TestingSeqByTypeAuthorRegistered("Jane Smith"))
-        scenario.eventLog.append(authorId, TestingSeqByTypeBookAdded("Clean Code"))
+        scenario.eventLog.append(authorId, AuthorRegistered("Jane Smith"))
+        scenario.eventLog.append(authorId, BookAdded("Clean Code"))
 
-        scenario.shouldHaveAppended<TestingSeqByTypeAuthorRegistered>()
-        scenario.shouldHaveAppended<TestingSeqByTypeBookAdded>()
+        scenario.shouldHaveAppended<AuthorRegistered>()
+        scenario.shouldHaveAppended<BookAdded>()
     }
 }
 ```

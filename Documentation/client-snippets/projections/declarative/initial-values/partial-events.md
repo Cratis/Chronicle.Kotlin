@@ -5,10 +5,10 @@ import io.cratis.chronicle.projections.IProjectionFor
 import java.time.Instant
 
 @EventType
-data class InitialValuesStockReceived(val quantity: Int)
+data class StockReceived(val quantity: Int)
 
 @EventType
-data class InitialValuesStockReserved(val quantity: Int)
+data class StockReserved(val quantity: Int)
 
 data class InitialValuesInventoryItem(
     val currentStock: Int = 0,
@@ -22,11 +22,11 @@ data class InitialValuesInventoryItem(
 class InitialValuesInventoryProjection : IProjectionFor<InitialValuesInventoryItem> {
     override fun define(builder: IProjectionBuilderFor<InitialValuesInventoryItem>) {
         builder
-            .from(InitialValuesStockReceived::class) {
+            .from(StockReceived::class) {
                 it.add(InitialValuesInventoryItem::currentStock).with("quantity")
                 it.set(InitialValuesInventoryItem::lastUpdated).toEventContextProperty("occurred")
             }
-            .from(InitialValuesStockReserved::class) {
+            .from(StockReserved::class) {
                 it.add(InitialValuesInventoryItem::reservedStock).with("quantity")
                 it.set(InitialValuesInventoryItem::lastUpdated).toEventContextProperty("occurred")
             }

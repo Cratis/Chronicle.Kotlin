@@ -4,7 +4,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record UserChangedDeclarativeEveryMultiple(String name) {}
+record UserChanged(String name) {}
 
 class UserAuditDeclarativeEveryMultiple {
     public String name = "";
@@ -16,7 +16,7 @@ class UserAuditDeclarativeEveryMultipleProjection implements IProjectionFor<User
     @Override
     public void define(IProjectionBuilderFor<UserAuditDeclarativeEveryMultiple> builder) {
         builder
-            .from(UserChangedDeclarativeEveryMultiple.class)
+            .from(UserChanged.class)
             .fromEvery(feb -> {
                 feb.set("lastUpdated").toEventContextProperty("occurred");
             })

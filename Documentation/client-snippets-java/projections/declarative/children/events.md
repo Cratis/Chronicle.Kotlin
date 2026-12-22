@@ -2,14 +2,14 @@
 import io.cratis.chronicle.events.EventType;
 
 @EventType
-record GroupCreatedForChildEvents(String name, String description) {}
+record GroupCreated(String name, String description) {}
 
 @EventType
-record UserAddedToGroupForChildEvents(String userId, String role) {}
+record UserAddedToGroup(String userId, String role) {}
 
 @EventType
-record UserRoleChangedForChildEvents(String userId, String role) {}
+record UserRoleChanged(String userId, String role) {}
 
 @EventType
-record UserRemovedFromGroupForChildEvents(String userId) {}
+record UserRemovedFromGroup(String userId) {}
 ```

@@ -4,13 +4,13 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record DecVariantFullIssueCreated(String title) {}
+record IssueCreated(String title) {}
 
 @EventType
-record DecVariantFullPullRequestCreated(String pullRequestUrl) {}
+record PullRequestCreated(String pullRequestUrl) {}
 
 @EventType
-record DecVariantFullBuildCompleted(String buildStatus) {}
+record BuildCompleted(String buildStatus) {}
 
 /**
  * Anchors the logical identity shared by DecVariantFullBacklogItem and
@@ -35,13 +35,13 @@ class DecVariantFullBacklogItemProjection implements IProjectionFor<DecVariantFu
     public void define(IProjectionBuilderFor<DecVariantFullBacklogItem> builder) {
         builder
             .variantOf(DecVariantFullWorkItem.class, "id")
-            .entersOn(DecVariantFullIssueCreated.class);
+            .entersOn(IssueCreated.class);
     }
 }
 
 /**
  * The variant an entity enters once a pull request is created for it. buildStatus comes from
- * DecVariantFullBuildCompleted - an event that is NOT this variant's entering event, so the
+ * BuildCompleted - an event that is NOT this variant's entering event, so the
  * builder reclassifies it into an update-only join and it can never create the row on its own.
  */
 class DecVariantFullPullRequestItemProjection implements IProjectionFor<DecVariantFullPullRequestItem> {
@@ -49,8 +49,8 @@ class DecVariantFullPullRequestItemProjection implements IProjectionFor<DecVaria
     public void define(IProjectionBuilderFor<DecVariantFullPullRequestItem> builder) {
         builder
             .variantOf(DecVariantFullWorkItem.class, "id")
-            .entersOn(DecVariantFullPullRequestCreated.class)
-            .from(DecVariantFullBuildCompleted.class);
+            .entersOn(PullRequestCreated.class)
+            .from(BuildCompleted.class);
     }
 }
 ```

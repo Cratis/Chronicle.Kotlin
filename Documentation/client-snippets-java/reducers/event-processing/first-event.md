@@ -8,10 +8,10 @@ import java.time.Instant;
 import java.util.UUID;
 
 @EventType
-record EventProcessingOrderCreated(UUID orderId) {}
+record OrderCreated(UUID orderId) {}
 
 @EventType
-record EventProcessingItemAdded(double price) {}
+record ItemAdded(double price) {}
 
 @ReadModel
 record EventProcessingOrderSummary(UUID orderId, double total, Instant lastUpdated) {
@@ -22,11 +22,11 @@ record EventProcessingOrderSummary(UUID orderId, double total, Instant lastUpdat
 
 @Reducer
 class EventProcessingOrderSummaryReducer {
-    EventProcessingOrderSummary created(EventProcessingOrderCreated event, EventProcessingOrderSummary current, EventContext context) {
+    EventProcessingOrderSummary created(OrderCreated event, EventProcessingOrderSummary current, EventContext context) {
         return new EventProcessingOrderSummary(event.orderId(), 0.0, context.getOccurred());
     }
 
-    EventProcessingOrderSummary itemAdded(EventProcessingItemAdded event, EventProcessingOrderSummary current, EventContext context) {
+    EventProcessingOrderSummary itemAdded(ItemAdded event, EventProcessingOrderSummary current, EventContext context) {
         if (current == null) return null; // Skip if no order exists
 
         return new EventProcessingOrderSummary(current.orderId(), current.total() + event.price(), context.getOccurred());

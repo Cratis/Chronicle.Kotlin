@@ -5,15 +5,15 @@ import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.observation.Reactor
 
 @EventType
-data class AppendCollectionOrderPlaced(val orderId: String)
+data class OrderPlaced(val orderId: String)
 
 @EventType
-data class AppendCollectionShipmentScheduled(val orderId: String)
+data class ShipmentScheduled(val orderId: String)
 
 @Reactor
 class AppendCollectionShipmentReactor(private val eventLog: IEventLog) {
-    suspend fun onOrderPlaced(event: AppendCollectionOrderPlaced, context: EventContext) {
-        check(eventLog.append(context.eventSourceId, AppendCollectionShipmentScheduled(event.orderId)).isSuccess)
+    suspend fun onOrderPlaced(event: OrderPlaced, context: EventContext) {
+        check(eventLog.append(context.eventSourceId, ShipmentScheduled(event.orderId)).isSuccess)
     }
 }
 ```

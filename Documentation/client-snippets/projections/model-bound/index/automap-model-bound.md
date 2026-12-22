@@ -3,9 +3,9 @@ import io.cratis.chronicle.projections.FromEvent
 import io.cratis.chronicle.readModels.ReadModel
 
 @ReadModel
-@FromEvent(IndexAutoMapAccountOpened::class)
+@FromEvent(AccountOpened::class)
 data class IndexAutoMapMbAccountInfo(
-    val name: String = "",     // Automatically mapped from IndexAutoMapAccountOpened.name
-    val balance: Double = 0.0  // Automatically mapped from IndexAutoMapAccountOpened.balance
+    val name: String = "",     // Automatically mapped from AccountOpened.name
+    val balance: Double = 0.0  // Automatically mapped from AccountOpened.balance
 )
 ```

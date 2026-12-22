@@ -6,14 +6,14 @@ import io.cratis.chronicle.readModels.ReadModel
 import java.time.Instant
 
 @EventType
-data class MbConstantKeyOrderPlaced(val customerName: String, val placedAt: Instant)
+data class OrderPlaced(val customerName: String, val placedAt: Instant)
 
 @ReadModel
-@FromEvent(eventType = MbConstantKeyOrderPlaced::class, key = "\$value(global)")
+@FromEvent(eventType = OrderPlaced::class, key = "\$value(global)")
 data class MbConstantKeyGlobalOrderSummary(
-    @SetFrom(propertyPath = "customerName", eventType = MbConstantKeyOrderPlaced::class)
+    @SetFrom(propertyPath = "customerName", eventType = OrderPlaced::class)
     val lastCustomer: String,
-    @SetFrom(propertyPath = "placedAt", eventType = MbConstantKeyOrderPlaced::class)
+    @SetFrom(propertyPath = "placedAt", eventType = OrderPlaced::class)
     val lastOrderDate: Instant
 )
 ```

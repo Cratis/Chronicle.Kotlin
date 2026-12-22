@@ -8,13 +8,13 @@ import io.cratis.chronicle.eventSequences.EventSequenceNumber
 import io.cratis.chronicle.eventSequences.concurrency.ConcurrencyScopeBuilder
 
 @EventType
-data class ConcurrencyPaymentProcessed(val amount: Double = 0.0)
+data class PaymentProcessed(val amount: Double = 0.0)
 
 @EventType
-data class ConcurrencyPaymentFailed(val amount: Double = 0.0)
+data class PaymentFailed(val amount: Double = 0.0)
 
 @EventType
-data class ConcurrencyPaymentRefunded(val amount: Double = 0.0)
+data class PaymentRefunded(val amount: Double = 0.0)
 
 /**
  * Narrows the concurrency scope to only the payment-related event types, so other event types
@@ -24,14 +24,14 @@ suspend fun processPayment(store: IEventStore, accountId: String, amount: Double
     val concurrencyScope = ConcurrencyScopeBuilder()
         .withEventSourceId()
         .withSequenceNumber(EventSequenceNumber(20))
-        .withEventType(EventTypeDescriptor(EventTypeId("ConcurrencyPaymentProcessed")))
-        .withEventType(EventTypeDescriptor(EventTypeId("ConcurrencyPaymentFailed")))
-        .withEventType(EventTypeDescriptor(EventTypeId("ConcurrencyPaymentRefunded")))
+        .withEventType(EventTypeDescriptor(EventTypeId("PaymentProcessed")))
+        .withEventType(EventTypeDescriptor(EventTypeId("PaymentFailed")))
+        .withEventType(EventTypeDescriptor(EventTypeId("PaymentRefunded")))
         .build()
 
     store.eventLog.append(
         accountId,
-        ConcurrencyPaymentProcessed(amount),
+        PaymentProcessed(amount),
         AppendOptions(concurrencyScope = concurrencyScope)
     )
 }

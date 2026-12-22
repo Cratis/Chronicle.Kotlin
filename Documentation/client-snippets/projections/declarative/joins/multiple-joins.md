@@ -4,16 +4,16 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class DecJoinsMultipleEmployeeAssigned(val groupId: String, val departmentId: String, val locationId: String)
+data class EmployeeAssigned(val groupId: String, val departmentId: String, val locationId: String)
 
 @EventType
-data class DecJoinsMultipleGroupCreated(val name: String)
+data class GroupCreated(val name: String)
 
 @EventType
-data class DecJoinsMultipleDepartmentCreated(val name: String)
+data class DepartmentCreated(val name: String)
 
 @EventType
-data class DecJoinsMultipleLocationUpdated(val address: String)
+data class LocationUpdated(val address: String)
 
 data class DecJoinsMultipleEmployeeSummary(
     val groupId: String? = null,
@@ -27,10 +27,10 @@ data class DecJoinsMultipleEmployeeSummary(
 class DecJoinsMultipleEmployeeSummaryProjection : IProjectionFor<DecJoinsMultipleEmployeeSummary> {
     override fun define(builder: IProjectionBuilderFor<DecJoinsMultipleEmployeeSummary>) {
         builder
-            .from(DecJoinsMultipleEmployeeAssigned::class)
-            .join(DecJoinsMultipleGroupCreated::class) { it.on(DecJoinsMultipleEmployeeSummary::groupId) }
-            .join(DecJoinsMultipleDepartmentCreated::class) { it.on(DecJoinsMultipleEmployeeSummary::departmentId) }
-            .join(DecJoinsMultipleLocationUpdated::class) { it.on(DecJoinsMultipleEmployeeSummary::locationId) }
+            .from(EmployeeAssigned::class)
+            .join(GroupCreated::class) { it.on(DecJoinsMultipleEmployeeSummary::groupId) }
+            .join(DepartmentCreated::class) { it.on(DecJoinsMultipleEmployeeSummary::departmentId) }
+            .join(LocationUpdated::class) { it.on(DecJoinsMultipleEmployeeSummary::locationId) }
     }
 }
 ```

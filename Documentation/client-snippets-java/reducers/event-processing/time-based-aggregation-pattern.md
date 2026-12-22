@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @EventType
-record EventProcessingHourlyMetricRecorded(double value) {}
+record HourlyMetricRecorded(double value) {}
 
 @ReadModel
 record EventProcessingHourlyMetrics(Map<Integer, Double> metricsByHour) {
@@ -20,7 +20,7 @@ record EventProcessingHourlyMetrics(Map<Integer, Double> metricsByHour) {
 
 @Reducer
 class EventProcessingHourlyMetricsReducer {
-    EventProcessingHourlyMetrics recorded(EventProcessingHourlyMetricRecorded event, EventProcessingHourlyMetrics current, EventContext context) {
+    EventProcessingHourlyMetrics recorded(HourlyMetricRecorded event, EventProcessingHourlyMetrics current, EventContext context) {
         Map<Integer, Double> metricsByHour = new HashMap<>(current == null ? Map.of() : current.metricsByHour());
         int hour = context.getOccurred().atZone(ZoneOffset.UTC).getHour();
 

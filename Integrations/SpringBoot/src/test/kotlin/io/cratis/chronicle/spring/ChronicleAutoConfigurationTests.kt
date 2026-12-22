@@ -7,7 +7,9 @@ import io.cratis.chronicle.ChronicleOptions
 import io.cratis.chronicle.IChronicleClient
 import io.cratis.chronicle.IEventStore
 import io.cratis.chronicle.artifacts.IArtifactActivator
+import io.cratis.chronicle.eventSequences.IAppendOutcomeObserver
 import io.cratis.chronicle.namespaces.IEventStoreNamespaceResolver
+import io.cratis.chronicle.observation.IObserverDeliveryScope
 import io.cratis.chronicle.readModels.DefaultReadModelNamingPolicy
 import io.cratis.chronicle.readModels.ReadModelNamingPolicy
 import io.cratis.chronicle.spring.namespaces.AuthenticationNamespaceResolver
@@ -44,6 +46,26 @@ class ChronicleAutoConfigurationTests {
             assertThat(context).hasSingleBean(Chronicle::class.java)
             assertThat(context).hasSingleBean(IArtifactActivator::class.java)
             assertThat(context).hasSingleBean(IEventStoreNamespaceResolver::class.java)
+        }
+    }
+
+    @Test
+    fun `the original options factory delegates without registering a second bean`() {
+        val observer = IAppendOutcomeObserver { _, _ -> }
+        runner.withBean(IAppendOutcomeObserver::class.java, { observer }).run { context ->
+            assertThat(context).hasSingleBean(ChronicleOptions::class.java)
+            val options = context.getBean(ChronicleAutoConfiguration::class.java).chronicleOptions(
+                context.getBean(ChronicleProperties::class.java),
+                context,
+                context.getBean(IArtifactActivator::class.java),
+                "direct-caller",
+                context.getBeanProvider(ReadModelNamingPolicy::class.java),
+                context.getBeanProvider(IObserverDeliveryScope::class.java)
+            )
+
+            assertThat(options.programIdentifier).isEqualTo("direct-caller")
+            assertThat(options.appendOutcomeObservers).containsExactly(observer)
+            assertThat(context.getBean(ChronicleOptions::class.java).appendOutcomeObservers).containsExactly(observer)
         }
     }
 

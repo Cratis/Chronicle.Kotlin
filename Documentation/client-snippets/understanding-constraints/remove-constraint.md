@@ -10,5 +10,5 @@ data class UcUserId(val value: UUID) : ConceptAs<UUID> {
 
 @EventType
 @RemoveConstraint("UniqueEmail")
-data class UcUserRemoved(val userId: UcUserId)
+data class UserRemoved(val userId: UcUserId)
 ```

@@ -6,7 +6,7 @@ import io.cratis.chronicle.projections.IProjectionFor;
 import java.util.List;
 
 @EventType
-record GroupCreatedWithEventParentKey(String name) {}
+record GroupCreated(String name) {}
 
 record GroupWithEventParentKey(String name, List<GroupMemberWithEventParentKey> members) {}
 
@@ -16,11 +16,11 @@ class GroupWithEventParentKeyProjection implements IProjectionFor<GroupWithEvent
     @Override
     public void define(IProjectionBuilderFor<GroupWithEventParentKey> builder) {
         builder
-            .from(GroupCreatedWithEventParentKey.class)
+            .from(GroupCreated.class)
             .children("members", GroupMemberWithEventParentKey.class, children -> {
                 children
                     .identifiedBy("userId")
-                    .from(UserAddedWithEventParentKey.class, fb -> {
+                    .from(UserAdded.class, fb -> {
                         fb.usingParentKey("groupId");
                         fb.usingKey("userId");
                     });

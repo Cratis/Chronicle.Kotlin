@@ -5,7 +5,7 @@ import io.cratis.chronicle.projections.IProjectionFor;
 class AuditEntryProjectionWithCompositeKey implements IProjectionFor<AuditEntryWithCompositeKey> {
     @Override
     public void define(IProjectionBuilderFor<AuditEntryWithCompositeKey> builder) {
-        builder.from(CompositeUserAction.class, action -> {
+        builder.from(UserActionRecorded.class, action -> {
             action.usingCompositeKey(key -> {
                 key.property("userId", "userId").toEventContextProperty("timestamp", "Occurred");
             });

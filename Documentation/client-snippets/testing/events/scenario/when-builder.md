@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @EventType
-data class TestingScenarioWhenBuilderAuthorRegistered(val name: String)
+data class AuthorRegistered(val name: String)
 
 /**
  * Kotlin has no separate `When` builder - the act under test is simply the direct call to
@@ -21,10 +21,10 @@ class EventScenarioActPhaseTests {
         val newAuthorId = "author-2"
 
         // Given: an author is already registered.
-        scenario.given(existingAuthorId, TestingScenarioWhenBuilderAuthorRegistered("John Doe"))
+        scenario.given(existingAuthorId, AuthorRegistered("John Doe"))
 
         // When: register a different author under a new event source - the act returns the result.
-        val result = scenario.eventLog.append(newAuthorId, TestingScenarioWhenBuilderAuthorRegistered("John Doe"))
+        val result = scenario.eventLog.append(newAuthorId, AuthorRegistered("John Doe"))
 
         // Then: assert on the returned result.
         assertTrue(result.isSuccess)

@@ -5,19 +5,19 @@ import io.cratis.chronicle.projections.FromEvent;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-class MbCountersOrderPlaced {}
+class OrderPlaced {}
 
 @EventType
-class MbCountersOrderCancelled {}
+class OrderCancelled {}
 
 @ReadModel
-@FromEvent(eventType = MbCountersOrderPlaced.class)
-@FromEvent(eventType = MbCountersOrderCancelled.class)
+@FromEvent(eventType = OrderPlaced.class)
+@FromEvent(eventType = OrderCancelled.class)
 class MbCountersEventMetrics {
-    @Count(eventType = MbCountersOrderPlaced.class)
+    @Count(eventType = OrderPlaced.class)
     public int totalOrders = 0;
 
-    @Count(eventType = MbCountersOrderCancelled.class)
+    @Count(eventType = OrderCancelled.class)
     public int cancelledOrders = 0;
 }
 ```

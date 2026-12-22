@@ -5,7 +5,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record AutoMapDisabledAccountRegistered(String accountName, String contactEmail) {}
+record AccountRegistered(String accountName, String contactEmail) {}
 
 class AutoMapDisabledAccount {
     public String name = "";
@@ -17,7 +17,7 @@ class AutoMapDisabledAccountProjection implements IProjectionFor<AutoMapDisabled
     @Override
     public void define(IProjectionBuilderFor<AutoMapDisabledAccount> builder) {
         builder.noAutoMap()
-            .from(AutoMapDisabledAccountRegistered.class, fb -> {
+            .from(AccountRegistered.class, fb -> {
                 fb.<String>set("name").toProperty("accountName");
                 fb.<String>set("email").toProperty("contactEmail");
                 fb.<String>set("createdAt").toEventContextProperty("occurred");

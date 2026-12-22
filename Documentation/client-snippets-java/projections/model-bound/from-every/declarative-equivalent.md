@@ -4,11 +4,11 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record InventoryRegisteredDeclarativeForEvery(String productName) {
+record InventoryRegistered(String productName) {
 }
 
 @EventType
-record InventoryAdjustedDeclarativeForEvery(int quantity) {
+record InventoryAdjusted(int quantity) {
 }
 
 class InventoryStatusDeclarativeFromEvery {
@@ -20,8 +20,8 @@ class InventoryStatusDeclarativeProjection implements IProjectionFor<InventorySt
     @Override
     public void define(IProjectionBuilderFor<InventoryStatusDeclarativeFromEvery> builder) {
         builder
-            .from(InventoryRegisteredDeclarativeForEvery.class)
-            .from(InventoryAdjustedDeclarativeForEvery.class)
+            .from(InventoryRegistered.class)
+            .from(InventoryAdjusted.class)
             .fromEvery(every -> {
                 every.set("lastUpdated").toEventContextProperty("occurred");
             });

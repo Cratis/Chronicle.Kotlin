@@ -5,17 +5,17 @@ import io.cratis.chronicle.projections.IProjectionFor
 import java.time.Instant
 
 @EventType
-data class ProductListedWithNestedPromotion(val name: String, val basePrice: Double)
+data class ProductListed(val name: String, val basePrice: Double)
 
 @EventType
-data class PromotionAppliedWithNestedPromotion(
+data class PromotionApplied(
     val label: String,
     val discountPercent: Int,
     val validUntil: Instant
 )
 
 @EventType
-data class PromotionRemovedWithNestedPromotion(val placeholder: Boolean = true)
+data class PromotionRemoved(val placeholder: Boolean = true)
 
 data class ProductWithNestedPromotion(
     val name: String = "",
@@ -32,11 +32,11 @@ data class PromotionForNestedProduct(
 class ProductProjectionWithNestedPromotion : IProjectionFor<ProductWithNestedPromotion> {
     override fun define(builder: IProjectionBuilderFor<ProductWithNestedPromotion>) {
         builder
-            .from(ProductListedWithNestedPromotion::class)
+            .from(ProductListed::class)
             .nested(ProductWithNestedPromotion::promotion, PromotionForNestedProduct::class) { promotion ->
                 promotion
-                    .from(PromotionAppliedWithNestedPromotion::class)
-                    .clearWith(PromotionRemovedWithNestedPromotion::class)
+                    .from(PromotionApplied::class)
+                    .clearWith(PromotionRemoved::class)
             }
     }
 }

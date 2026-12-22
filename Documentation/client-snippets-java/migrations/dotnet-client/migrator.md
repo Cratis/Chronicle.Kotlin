@@ -3,23 +3,23 @@ import io.cratis.chronicle.events.migrations.EventTypeMigration;
 import io.cratis.chronicle.events.migrations.EventTypeMigrationBuilder;
 
 class MigrationsDotnetClientAuthorRegisteredMigration
-        extends EventTypeMigration<MigrationsDotnetClientAuthorRegistered,
-                                   MigrationsDotnetClientAuthorRegisteredV1> {
+        extends EventTypeMigration<AuthorRegistered,
+                                   AuthorRegisteredV1> {
     MigrationsDotnetClientAuthorRegisteredMigration() {
-        super(MigrationsDotnetClientAuthorRegistered.class, MigrationsDotnetClientAuthorRegisteredV1.class);
+        super(AuthorRegistered.class, AuthorRegisteredV1.class);
     }
 
     @Override
-    public void upcast(EventTypeMigrationBuilder<MigrationsDotnetClientAuthorRegistered,
-                                                 MigrationsDotnetClientAuthorRegisteredV1> builder) {
+    public void upcast(EventTypeMigrationBuilder<AuthorRegistered,
+                                                 AuthorRegisteredV1> builder) {
         builder
             .split("firstName", "name", " ", 0)
             .split("lastName", "name", " ", 1);
     }
 
     @Override
-    public void downcast(EventTypeMigrationBuilder<MigrationsDotnetClientAuthorRegisteredV1,
-                                                   MigrationsDotnetClientAuthorRegistered> builder) {
+    public void downcast(EventTypeMigrationBuilder<AuthorRegisteredV1,
+                                                   AuthorRegistered> builder) {
         builder.combine("name", " ", "firstName", "lastName");
     }
 }

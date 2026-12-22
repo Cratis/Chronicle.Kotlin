@@ -15,9 +15,9 @@ import io.cratis.chronicle.observation.Tag;
 @Tag({"Customer", "Operations", "Finance", "Support"})
 @Reactor
 class TaggingReactorsCategoryExamplesReactor {
-    void on(TaggingReactorsCategoryOrderPlaced event) { }
+    void on(OrderPlaced event) { }
 }
 
 @EventType
-record TaggingReactorsCategoryOrderPlaced(String id) {}
+record OrderPlaced(String id) {}
 ```

@@ -8,7 +8,7 @@ import io.cratis.chronicle.observation.Reducer
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class ReducersFilteringShipmentSent(val shippingCost: Double)
+data class ShipmentSent(val shippingCost: Double)
 
 @ReadModel
 data class ReducersFilteringShippingTotals(val count: Int = 0, val totalCost: Double = 0.0)
@@ -17,7 +17,7 @@ class ReducersFilteringShippingService(private val eventLog: IEventLog) {
     suspend fun send(eventSourceId: String, shippingCost: Double) =
         eventLog.append(
             eventSourceId,
-            ReducersFilteringShipmentSent(shippingCost),
+            ShipmentSent(shippingCost),
             AppendOptions(eventStreamType = "shipping")
         )
 }
@@ -25,7 +25,7 @@ class ReducersFilteringShippingService(private val eventLog: IEventLog) {
 @Reducer
 @EventStreamType("shipping")
 class ReducersFilteringShippingTotalsReducer {
-    fun sent(event: ReducersFilteringShipmentSent, current: ReducersFilteringShippingTotals?, context: EventContext) =
+    fun sent(event: ShipmentSent, current: ReducersFilteringShippingTotals?, context: EventContext) =
         ReducersFilteringShippingTotals((current?.count ?: 0) + 1, (current?.totalCost ?: 0.0) + event.shippingCost)
 }
 ```

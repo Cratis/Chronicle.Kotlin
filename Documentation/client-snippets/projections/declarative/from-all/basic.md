@@ -4,10 +4,10 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class UserCreatedDeclarativeAll(val name: String, val email: String)
+data class UserCreated(val name: String, val email: String)
 
 @EventType
-data class UserEmailChangedDeclarativeAll(val email: String)
+data class UserEmailChanged(val email: String)
 
 data class UserProfileDeclarativeAll(
     val name: String = "",
@@ -18,8 +18,8 @@ data class UserProfileDeclarativeAll(
 class UserProfileDeclarativeAllProjection : IProjectionFor<UserProfileDeclarativeAll> {
     override fun define(builder: IProjectionBuilderFor<UserProfileDeclarativeAll>) {
         builder
-            .from(UserCreatedDeclarativeAll::class)
-            .from(UserEmailChangedDeclarativeAll::class)
+            .from(UserCreated::class)
+            .from(UserEmailChanged::class)
             .fromAll { it.set(UserProfileDeclarativeAll::lastUpdated).toEventContextProperty("occurred") }
     }
 }

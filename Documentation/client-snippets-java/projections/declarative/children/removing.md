@@ -8,24 +8,24 @@ import java.util.List;
 
 public class DeclarativeChildRemoval {
     @EventType
-    public record GroupCreatedWithRemoval(String name) {}
+    public record GroupCreated(String name) {}
 
     @EventType
-    public record UserAddedWithRemoval(String userId, String role) {}
+    public record UserAdded(String userId, String role) {}
 
     @EventType
-    public record UserRemovedWithRemoval(String userId) {}
+    public record UserRemoved(String userId) {}
 
     public record GroupMemberWithRemoval(String userId, String role) {}
 
     @ReadModel
-    @FromEvent(eventType = GroupCreatedWithRemoval.class)
+    @FromEvent(eventType = GroupCreated.class)
     public static class GroupWithRemoval {
         public String name = "";
 
         // Declare the removal on the model-bound collection rather than in the fluent builder.
-        @ChildrenFrom(eventType = UserAddedWithRemoval.class, key = "userId", identifiedBy = "userId")
-        @RemovedWith(eventType = UserRemovedWithRemoval.class, key = "userId")
+        @ChildrenFrom(eventType = UserAdded.class, key = "userId", identifiedBy = "userId")
+        @RemovedWith(eventType = UserRemoved.class, key = "userId")
         public List<GroupMemberWithRemoval> members = List.of();
     }
 }

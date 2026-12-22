@@ -11,13 +11,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @EventType
-data class AppendCollectionItemRegistered(val name: String)
+data class ItemRegistered(val name: String)
 
 class WhenCollectingASingleAppend {
     @Test
     fun `collects the event and its result`() = runBlocking {
         val eventLog = EventScenario().eventLog
-        val event = AppendCollectionItemRegistered("Widget")
+        val event = ItemRegistered("Widget")
         withTimeout(5_000) {
             val nextAppend = async(start = CoroutineStart.UNDISPATCHED) { eventLog.appendOperations.first() }
             eventLog.append("item-1", event)

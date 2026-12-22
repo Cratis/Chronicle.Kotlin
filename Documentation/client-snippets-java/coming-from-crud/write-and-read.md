@@ -6,7 +6,7 @@ import java.util.Optional;
 class CrudComparisonCustomerAddressUpdater {
     static Optional<CrudComparisonCustomerCard> changeAddress(
             BlockingEventStore eventStore, String customerId, String newAddress) {
-        var result = eventStore.getEventLog().append(customerId, new CrudComparisonAddressChanged(newAddress));
+        var result = eventStore.getEventLog().append(customerId, new AddressChanged(newAddress));
         if (!result.isSuccess()) {
             throw new IllegalStateException("The address change was not appended.");
         }

@@ -8,7 +8,7 @@ import java.math.BigDecimal
 import java.time.Instant
 
 @EventType
-data class PassiveAttributeTransactionCompleted(val amount: BigDecimal)
+data class TransactionCompleted(val amount: BigDecimal)
 
 @ReadModel
 @Passive
@@ -17,7 +17,7 @@ data class PassiveAttributeAdHocReport(val totalRevenue: BigDecimal, val transac
 @Reducer
 class PassiveAttributeAdHocReportReducer {
     fun completed(
-        event: PassiveAttributeTransactionCompleted,
+        event: TransactionCompleted,
         current: PassiveAttributeAdHocReport?,
         context: EventContext
     ) = PassiveAttributeAdHocReport(

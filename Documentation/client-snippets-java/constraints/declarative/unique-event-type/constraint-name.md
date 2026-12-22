@@ -7,12 +7,12 @@ import io.cratis.chronicle.events.EventType;
 @Constraint(id = "UniqueProjectInitialization")
 public class ConstraintsUniqueEventTypeNamedProjectInitialization implements IConstraint {
     @EventType
-    public record ConstraintsUniqueEventTypeNamedProjectInitialized() {}
+    public record ProjectInitialized() {}
 
     @Override
     public void define(IConstraintBuilder builder) {
         builder.uniqueFor(
-            ConstraintsUniqueEventTypeNamedProjectInitialized.class,
+            ProjectInitialized.class,
             "A project can only be initialized once.");
     }
 }

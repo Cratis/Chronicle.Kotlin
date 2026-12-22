@@ -5,22 +5,22 @@ import io.cratis.chronicle.projections.SetValue
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbSetValueSubscriptionStarted(val placeholder: Boolean = true)
+data class SubscriptionStarted(val placeholder: Boolean = true)
 
 @EventType
-data class MbSetValueSubscriptionPaused(val placeholder: Boolean = true)
+data class SubscriptionPaused(val placeholder: Boolean = true)
 
 @EventType
-data class MbSetValueSubscriptionCanceled(val placeholder: Boolean = true)
+data class SubscriptionCanceled(val placeholder: Boolean = true)
 
 @ReadModel
-@FromEvent(MbSetValueSubscriptionStarted::class)
-@FromEvent(MbSetValueSubscriptionPaused::class)
-@FromEvent(MbSetValueSubscriptionCanceled::class)
+@FromEvent(SubscriptionStarted::class)
+@FromEvent(SubscriptionPaused::class)
+@FromEvent(SubscriptionCanceled::class)
 data class MbSetValueSubscription(
-    @SetValue(MbSetValueSubscriptionStarted::class, value = "active")
-    @SetValue(MbSetValueSubscriptionPaused::class, value = "paused")
-    @SetValue(MbSetValueSubscriptionCanceled::class, value = "canceled")
+    @SetValue(SubscriptionStarted::class, value = "active")
+    @SetValue(SubscriptionPaused::class, value = "paused")
+    @SetValue(SubscriptionCanceled::class, value = "canceled")
     val state: String = ""
 )
 ```

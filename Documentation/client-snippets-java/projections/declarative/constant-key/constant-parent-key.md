@@ -6,7 +6,7 @@ import io.cratis.chronicle.projections.IProjectionFor;
 import java.util.List;
 
 @EventType
-record DecConstantKeyUserJoined(String userId, String userName) {}
+record UserJoined(String userId, String userName) {}
 
 record DecConstantKeyTeamMember(String userId, String name) {}
 
@@ -16,7 +16,7 @@ class DecConstantKeyTeamActivityProjection implements IProjectionFor<DecConstant
     @Override
     public void define(IProjectionBuilderFor<DecConstantKeyTeam> builder) {
         builder.children("members", DecConstantKeyTeamMember.class, members -> {
-            members.identifiedBy("userId").from(DecConstantKeyUserJoined.class, joined -> {
+            members.identifiedBy("userId").from(UserJoined.class, joined -> {
                 joined.usingParentKey("$value(main-team)").usingKey("userId");
                 joined.set("name").toProperty("userName");
             });

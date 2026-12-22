@@ -6,7 +6,7 @@ class DecVariantBacklogItemProjection : IProjectionFor<DecVariantBacklogItem> {
     override fun define(builder: IProjectionBuilderFor<DecVariantBacklogItem>) {
         builder
             .variantOf(DecVariantWorkItem::class, DecVariantBacklogItem::id)
-            .entersOn(DecVariantIssueCreated::class)
+            .entersOn(IssueCreated::class)
     }
 }
 
@@ -14,7 +14,7 @@ class DecVariantPullRequestItemProjection : IProjectionFor<DecVariantPullRequest
     override fun define(builder: IProjectionBuilderFor<DecVariantPullRequestItem>) {
         builder
             .variantOf(DecVariantWorkItem::class, DecVariantPullRequestItem::id)
-            .entersOn(DecVariantPullRequestCreated::class)
+            .entersOn(PullRequestCreated::class)
     }
 }
 ```

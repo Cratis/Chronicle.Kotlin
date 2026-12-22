@@ -5,5 +5,5 @@ import io.cratis.chronicle.events.EventType;
 @EventType
 @RemoveConstraint("UniqueEmail")
 @RemoveConstraint("UniqueUsername")
-record ConstraintsModelBoundUniqueMultiRemoveUserRemoved(String userId) {}
+record UserRemoved(String userId) {}
 ```

@@ -4,13 +4,13 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class DecConstantKeyUserRegistered(val name: String)
+data class UserRegistered(val name: String)
 
 @EventType
-data class DecConstantKeyUserLoggedIn(val placeholder: Boolean = true)
+data class UserLoggedIn(val placeholder: Boolean = true)
 
 @EventType
-data class DecConstantKeyUserLoggedOut(val placeholder: Boolean = true)
+data class UserLoggedOut(val placeholder: Boolean = true)
 
 data class DecConstantKeySiteStatistics(
     val totalUsers: Int = 0,
@@ -20,15 +20,15 @@ data class DecConstantKeySiteStatistics(
 class DecConstantKeySiteStatisticsProjection : IProjectionFor<DecConstantKeySiteStatistics> {
     override fun define(builder: IProjectionBuilderFor<DecConstantKeySiteStatistics>) {
         builder
-            .from(DecConstantKeyUserRegistered::class) {
+            .from(UserRegistered::class) {
                 it.usingConstantKey("site")
                 it.count(DecConstantKeySiteStatistics::totalUsers)
             }
-            .from(DecConstantKeyUserLoggedIn::class) {
+            .from(UserLoggedIn::class) {
                 it.usingConstantKey("site")
                 it.increment(DecConstantKeySiteStatistics::activeSessions)
             }
-            .from(DecConstantKeyUserLoggedOut::class) {
+            .from(UserLoggedOut::class) {
                 it.usingConstantKey("site")
                 it.decrement(DecConstantKeySiteStatistics::activeSessions)
             }

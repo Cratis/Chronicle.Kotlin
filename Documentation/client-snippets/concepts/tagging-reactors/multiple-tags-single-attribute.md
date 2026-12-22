@@ -5,7 +5,7 @@ import io.cratis.chronicle.observation.Reactor
 import io.cratis.chronicle.observation.Tag
 
 @EventType
-data class TaggingReactorsCustomerRegistered(val email: String, val name: String)
+data class CustomerRegistered(val email: String, val name: String)
 
 interface TaggingReactorsWelcomeEmailService {
     suspend fun sendWelcomeEmail(email: String, name: String)
@@ -14,7 +14,7 @@ interface TaggingReactorsWelcomeEmailService {
 @Tag("Notifications", "Customer", "Email")
 @Reactor
 class TaggingReactorsCustomerNotificationReactor(private val emailService: TaggingReactorsWelcomeEmailService) {
-    suspend fun registered(event: TaggingReactorsCustomerRegistered, context: EventContext) =
+    suspend fun registered(event: CustomerRegistered, context: EventContext) =
         emailService.sendWelcomeEmail(event.email, event.name)
 }
 ```

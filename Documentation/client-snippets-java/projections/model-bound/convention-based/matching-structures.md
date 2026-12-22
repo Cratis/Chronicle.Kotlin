@@ -9,17 +9,17 @@ record ConventionAddress(String street, String city, String postalCode) {}
 record ConventionLineItem(String productName, double unitPrice, int quantity) {}
 
 @EventType
-record ConventionCustomerRegistered(
+record CustomerRegistered(
     String firstName,
     String lastName,
     ConventionAddress billingAddress,
     ConventionAddress shippingAddress) {}
 
 @EventType
-record ConventionOrderCreated(String customerEmail, List<ConventionLineItem> items, List<String> tags) {}
+record OrderCreated(String customerEmail, List<ConventionLineItem> items, List<String> tags) {}
 
 @ReadModel
-@FromEvent(eventType = ConventionCustomerRegistered.class)
+@FromEvent(eventType = CustomerRegistered.class)
 class ConventionCustomer {
     public String firstName = "";
     public String lastName = "";
@@ -28,7 +28,7 @@ class ConventionCustomer {
 }
 
 @ReadModel
-@FromEvent(eventType = ConventionOrderCreated.class)
+@FromEvent(eventType = OrderCreated.class)
 class ConventionOrder {
     public String customerEmail = "";
     public List<ConventionLineItem> items = List.of();

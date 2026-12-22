@@ -8,22 +8,22 @@ import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.observation.Reactor
 
 @EventType
-data class AppendCollectionUniqueValueRecorded(val uniqueValue: String)
+data class ValueSubmitted(val uniqueValue: String)
 
 @EventType
-data class AppendCollectionUniqueValueFollowUp(val uniqueValue: String)
+data class ValueClaimed(val uniqueValue: String)
 
 @Constraint(id = "AppendCollectionUniqueFollowUpValue")
 class AppendCollectionUniqueValueConstraint : IConstraint {
     override fun define(builder: IConstraintBuilder) {
-        builder.unique { it.on(AppendCollectionUniqueValueFollowUp::class, AppendCollectionUniqueValueFollowUp::uniqueValue) }
+        builder.unique { it.on(ValueClaimed::class, ValueClaimed::uniqueValue) }
     }
 }
 
 @Reactor
 class AppendCollectionUniqueValueReactor(private val eventLog: IEventLog) {
-    suspend fun onUniqueValueRecorded(event: AppendCollectionUniqueValueRecorded, context: EventContext) {
-        eventLog.append(context.eventSourceId, AppendCollectionUniqueValueFollowUp(event.uniqueValue))
+    suspend fun onUniqueValueRecorded(event: ValueSubmitted, context: EventContext) {
+        eventLog.append(context.eventSourceId, ValueClaimed(event.uniqueValue))
     }
 }
 ```

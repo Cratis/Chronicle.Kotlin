@@ -11,7 +11,9 @@ import io.cratis.chronicle.auditing.Causation
 import io.cratis.chronicle.auditing.CausationType
 import io.cratis.chronicle.auditing.causationManager
 import io.cratis.chronicle.correlation.correlationIdManager
+import io.cratis.chronicle.diagnostics.ChronicleOperation
 import io.cratis.chronicle.diagnostics.ChronicleTraces
+import io.cratis.chronicle.diagnostics.TelemetryAttributes
 import io.cratis.chronicle.eventSequences.concurrency.ConcurrencyScope
 import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.events.EventTypeDescriptor
@@ -38,7 +40,10 @@ import java.time.Instant
 import java.util.UUID
 import kotlin.reflect.KClass
 import kotlin.reflect.full.memberFunctions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -76,6 +81,9 @@ open class EventSequence(
 
     internal var resolveConstraintMessage: (ConstraintViolation) -> ConstraintViolation = { it }
 
+    /** Invoked inline with the outcome of every append before it returns. Set by the event store. */
+    internal var appendOutcomeObservers: List<IAppendOutcomeObserver> = emptyList()
+
     /** The kernel's `Imports` service; without it this sequence cannot import. Set by the event store. */
     internal var importCalls: ImportCalls? = null
 
@@ -89,9 +97,11 @@ open class EventSequence(
         // reflection over what the append was going to do anyway.
         val eventType = resolveEventType(event)
 
-        return traces.span(
-            "Chronicle append ${eventType.id.value}",
-            appendAttributes(eventSourceId, eventType.id.value)
+        return traces.operation(
+            ChronicleOperation.APPEND,
+            appendAttributes(eventType, options?.eventSourceType),
+            (options?.correlationId ?: correlationIdManager.current).toString(),
+            { result: AppendResult -> !result.isSuccess }
         ) {
             val (routedOptions, routing) = routeThroughEventSource(eventSourceId, options)
             appendInternal(eventSourceId, event, eventType, routedOptions, routing)
@@ -165,7 +175,12 @@ open class EventSequence(
 
         registrationGate.awaitOpen()
 
-        return traces.span("Chronicle appendMany", appendManyAttributes(events.size)) {
+        return traces.operation(
+            ChronicleOperation.APPEND_MANY,
+            appendManyAttributes(events.size),
+            (options?.correlationId ?: correlationIdManager.current).toString(),
+            { results: List<AppendResult> -> results.any { !it.isSuccess } }
+        ) {
             // AppendManyRequest has no routing fields. The rich endpoint preserves supplied routes
             // without changing the ordinary batch's single-source concurrency default.
             if (options != null && options.hasRouting()) {
@@ -261,7 +276,12 @@ open class EventSequence(
 
         registrationGate.awaitOpen()
 
-        return traces.span("Chronicle appendMany", appendManyAttributes(events.size)) {
+        return traces.operation(
+            ChronicleOperation.APPEND_MANY,
+            appendManyAttributes(events.size),
+            (correlationId ?: correlationIdManager.current).toString(),
+            { results: List<AppendResult> -> results.any { !it.isSuccess } }
+        ) {
             appendManyForEventSourcesInternal(events, concurrencyScopes, correlationId)
         }
     }
@@ -441,9 +461,11 @@ open class EventSequence(
         registrationGate.awaitOpen()
         val eventType = resolveEventType(event)
 
-        return traces.span(
-            "Chronicle compensate ${eventType.id.value}",
-            appendAttributes("", eventType.id.value)
+        return traces.operation(
+            ChronicleOperation.COMPENSATE,
+            appendAttributes(eventType, null),
+            (options?.correlationId ?: correlationIdManager.current).toString(),
+            { result: AppendResult -> !result.isSuccess }
         ) {
             val correlationId = options?.correlationId ?: correlationIdManager.current
             val causationChain = causationFor(options?.causation ?: emptyList()) {
@@ -477,7 +499,7 @@ open class EventSequence(
 
             // The event source belongs to the compensated event and is resolved by the kernel, so the
             // emission carries no event source id - only the link back to the original.
-            _appendOperations.tryEmit(
+            publishOutcome(
                 listOf(
                     AppendedEventWithResult(
                         io.cratis.chronicle.events.EventContext(
@@ -521,7 +543,12 @@ open class EventSequence(
         require(schedules.map { it.key }.toSet().size == schedules.size) { "A key can be scheduled only once in an append." }
         registrationGate.awaitOpen()
 
-        return traces.span("Chronicle appendMany", appendManyAttributes(events.size)) {
+        return traces.operation(
+            ChronicleOperation.APPEND_MANY,
+            appendManyAttributes(events.size),
+            (correlationId ?: correlationIdManager.current).toString(),
+            { result: AppendManyWithSchedulesResult -> !result.isSuccess }
+        ) {
             val committed = appendManyForEventSourcesCore(events, concurrencyScopes, correlationId, schedules)
             AppendManyWithSchedulesResult(
                 committed.results,
@@ -542,9 +569,11 @@ open class EventSequence(
         registrationGate.awaitOpen()
         val eventType = resolveEventType(event)
 
-        return traces.span(
-            "Chronicle schedule append ${eventType.id.value}",
-            appendAttributes(eventSourceId, eventType.id.value)
+        return traces.operation(
+            ChronicleOperation.SCHEDULE_APPEND,
+            appendAttributes(eventType, null),
+            (options?.correlationId ?: correlationIdManager.current).toString(),
+            { result: ScheduleAppendResult -> !result.isScheduled }
         ) {
             val correlationId = options?.correlationId ?: correlationIdManager.current
             val causationChain = causationFor(options?.causation ?: emptyList()) {
@@ -897,7 +926,7 @@ open class EventSequence(
     ): ConcurrencyScope? = predicateFor(routing, eventSourceId, eventStreamType, eventStreamId, eventSourceType)
         ?.let { guardFor(it, eventSourceId) }
 
-    private fun emitAppendOperations(
+    private suspend fun emitAppendOperations(
         events: List<EventForEventSourceId>,
         results: List<AppendResult>,
         correlationId: UUID,
@@ -917,28 +946,68 @@ open class EventSequence(
             )
             AppendedEventWithResult(context, event.event, results[index])
         }
-        _appendOperations.tryEmit(entries)
+        publishOutcome(entries)
     }
 
+    /**
+     * Hands a completed append to [appendOperations] and then, inline, to every [IAppendOutcomeObserver], so the
+     * observers have seen the outcome before the append returns. Observers share one read-only snapshot, so none of them
+     * can alter what the caller, the flow or another observer sees. Nonfatal observer failures, including observer
+     * timeouts, are logged without payload and skipped. An observer interrupt is logged the same way and the thread's
+     * interrupt flag is restored, because the append has already committed. Fatal JVM failures and appender
+     * cancellation propagate.
+     */
+    private suspend fun publishOutcome(entries: List<AppendedEventWithResult>) {
+        _appendOperations.tryEmit(entries)
+        if (appendOutcomeObservers.isEmpty()) return
+        val snapshot = readOnlySnapshotOf(entries)
+        for (observer in appendOutcomeObservers) {
+            try {
+                observer.onAppended(id, snapshot)
+            } catch (failure: Throwable) {
+                when (failure) {
+                    is VirtualMachineError, is ThreadDeath, is LinkageError -> throw failure
+                    // The append has committed: keep the interrupt for the caller instead of failing the append.
+                    is InterruptedException -> Thread.currentThread().interrupt()
+                    // Rethrows if the appender was cancelled, not if the observer's own timeout elapsed.
+                    is CancellationException -> currentCoroutineContext().ensureActive()
+                }
+                logObserverFailure(observer, snapshot)
+            }
+        }
+    }
+
+    private fun logObserverFailure(observer: IAppendOutcomeObserver, entries: List<AppendedEventWithResult>) {
+        outcomeLogger.log(System.Logger.Level.WARNING) {
+            val events = entries.joinToString { "${it.context.eventType.id.value}@${it.result.sequenceNumberValue}" }
+            "Append outcome observer ${observer::class.java.name} failed for event types and sequence numbers: $events"
+        }
+    }
+
+    private fun readOnlySnapshotOf(entries: List<AppendedEventWithResult>): List<AppendedEventWithResult> =
+        java.util.Collections.unmodifiableList(
+            entries.map { entry ->
+                entry.copy(
+                    result = entry.result.copy(
+                        constraintViolations = java.util.Collections.unmodifiableList(
+                            entry.result.constraintViolations.map { it.copy(details = java.util.Collections.unmodifiableMap(LinkedHashMap(it.details))) }
+                        ),
+                        errors = java.util.Collections.unmodifiableList(ArrayList(entry.result.errors))
+                    )
+                )
+            }
+        )
+
     /** What a reader of a trace needs to find this append: which event, where it went. */
-    private fun appendAttributes(eventSourceId: String, eventTypeId: String): Attributes = Attributes.of(
-        ChronicleTraces.EVENT_TYPE, eventTypeId,
-        ChronicleTraces.EVENT_SOURCE_ID, eventSourceId,
-        ChronicleTraces.EVENT_SEQUENCE_ID, id.value,
-        ChronicleTraces.EVENT_STORE, eventStoreName,
-        ChronicleTraces.NAMESPACE, namespace
-    )
+    private fun appendAttributes(eventType: EventTypeDescriptor, sourceType: String?): Attributes =
+        TelemetryAttributes.append(id.value, eventStoreName, namespace, eventType.id.value, eventType.generation.value, sourceType)
 
     /**
-     * The same for a batch, minus the event type and source - a batch may span many of both, and the
-     * count is what tells you whether you are looking at the batch you meant to.
+     * The same for a batch, minus the event type - a batch may span many - and the count is what tells
+     * you whether you are looking at the batch you meant to.
      */
-    private fun appendManyAttributes(eventCount: Int): Attributes = Attributes.builder()
-        .put(ChronicleTraces.EVENT_SEQUENCE_ID, id.value)
-        .put(ChronicleTraces.EVENT_STORE, eventStoreName)
-        .put(ChronicleTraces.NAMESPACE, namespace)
-        .put(ChronicleTraces.EVENT_COUNT, eventCount.toLong())
-        .build()
+    private fun appendManyAttributes(eventCount: Int): Attributes =
+        TelemetryAttributes.appendMany(id.value, eventStoreName, namespace, eventCount)
 
     /**
      * The causation chain to send: [override] when the caller supplied one, otherwise the ambient
@@ -1148,5 +1217,7 @@ open class EventSequence(
  * The compliance subject defaults to the event source, matching the .NET client - the event is
  * about the thing it happened to unless the caller says otherwise.
  */
+private val outcomeLogger: System.Logger = System.getLogger(IAppendOutcomeObserver::class.java.name)
+
 private fun AppendOptions?.subjectOrDefault(eventSourceId: String): String =
     this?.subject ?: eventSourceId

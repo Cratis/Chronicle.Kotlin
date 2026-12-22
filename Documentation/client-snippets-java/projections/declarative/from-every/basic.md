@@ -4,10 +4,10 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record UserCreatedDeclarativeEvery(String name, String email) {}
+record UserCreated(String name, String email) {}
 
 @EventType
-record UserEmailChangedDeclarativeEvery(String email) {}
+record UserEmailChanged(String email) {}
 
 class UserProfileDeclarativeEvery {
     public String name = "";
@@ -19,8 +19,8 @@ class UserProfileDeclarativeEveryProjection implements IProjectionFor<UserProfil
     @Override
     public void define(IProjectionBuilderFor<UserProfileDeclarativeEvery> builder) {
         builder
-            .from(UserCreatedDeclarativeEvery.class)
-            .from(UserEmailChangedDeclarativeEvery.class)
+            .from(UserCreated.class)
+            .from(UserEmailChanged.class)
             .fromEvery(feb -> {
                 feb.set("lastUpdated").toEventContextProperty("occurred");
             });

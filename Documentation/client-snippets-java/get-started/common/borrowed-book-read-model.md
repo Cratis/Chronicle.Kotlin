@@ -4,8 +4,8 @@ import io.cratis.chronicle.projections.RemovedWith;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @ReadModel
-@FromEvent(eventType = GetStartedBookBorrowed.class)
-@RemovedWith(eventType = GetStartedBookReturned.class)
+@FromEvent(eventType = BookBorrowed.class)
+@RemovedWith(eventType = BookReturned.class)
 class GetStartedBorrowedBook {
     private String id = "";
     private String memberName = "";

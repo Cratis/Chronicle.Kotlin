@@ -6,7 +6,7 @@ import io.cratis.chronicle.projections.IProjectionFor;
 import java.util.List;
 
 @EventType
-record GroupCreatedWithMultipleCollections(String name) {}
+record GroupCreated(String name) {}
 
 @EventType
 record MemberAddedToGroup(String userId, String role) {}
@@ -27,7 +27,7 @@ class GroupWithMultipleCollectionsProjection implements IProjectionFor<GroupWith
     @Override
     public void define(IProjectionBuilderFor<GroupWithMultipleCollections> builder) {
         builder
-            .from(GroupCreatedWithMultipleCollections.class)
+            .from(GroupCreated.class)
             .children("members", GroupMemberInMultipleCollections.class, children -> {
                 children
                     .identifiedBy("userId")

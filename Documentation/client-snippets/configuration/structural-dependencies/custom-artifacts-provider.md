@@ -7,24 +7,24 @@ import io.cratis.chronicle.readModels.ReadModel
 import kotlin.reflect.KClass
 
 @EventType
-data class StructuralDepsBookBorrowed(val bookId: String = "")
+data class BookBorrowed(val bookId: String = "")
 
 @EventType
-data class StructuralDepsBookReturned(val bookId: String = "")
+data class BookReturned(val bookId: String = "")
 
 @ReadModel
 data class StructuralDepsBorrowedBook(val bookId: String = "")
 
 class StructuralDepsBorrowedBooksProjection : IProjectionFor<StructuralDepsBorrowedBook> {
     override fun define(builder: IProjectionBuilderFor<StructuralDepsBorrowedBook>) {
-        builder.from(StructuralDepsBookBorrowed::class) {
+        builder.from(BookBorrowed::class) {
             it.set(StructuralDepsBorrowedBook::bookId).toProperty("bookId")
         }
     }
 }
 
 class StructuralDepsMyArtifacts : IClientArtifacts {
-    override val eventTypes: List<KClass<*>> = listOf(StructuralDepsBookBorrowed::class, StructuralDepsBookReturned::class)
+    override val eventTypes: List<KClass<*>> = listOf(BookBorrowed::class, BookReturned::class)
     override val eventTypeMigrations: List<KClass<*>> = emptyList()
     override val readModels: List<KClass<*>> = listOf(StructuralDepsBorrowedBook::class)
     override val projections: List<KClass<*>> = listOf(StructuralDepsBorrowedBooksProjection::class)

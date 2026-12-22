@@ -5,7 +5,7 @@ import io.cratis.chronicle.observation.Reducer
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class ReducersEventSequenceRefundIssued(val amount: Double)
+data class RefundIssued(val amount: Double)
 
 @ReadModel
 data class ReducersEventSequenceRefundSummary(val refunded: Double = 0.0)
@@ -14,7 +14,7 @@ data class ReducersEventSequenceRefundSummary(val refunded: Double = 0.0)
 @EventSequence("outbox")
 class ReducersEventSequenceRefundSummaryReducer {
     fun issued(
-        event: ReducersEventSequenceRefundIssued,
+        event: RefundIssued,
         current: ReducersEventSequenceRefundSummary?
     ): ReducersEventSequenceRefundSummary =
         ReducersEventSequenceRefundSummary((current?.refunded ?: 0.0) + event.amount)

@@ -6,20 +6,20 @@ import io.cratis.chronicle.projections.SetValue
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbSetValueOrderPlaced(val customerName: String)
+data class OrderPlaced(val customerName: String)
 
 @EventType
-data class MbSetValueOrderCanceled(val placeholder: Boolean = true)
+data class OrderCanceled(val placeholder: Boolean = true)
 
 @ReadModel
-@FromEvent(MbSetValueOrderPlaced::class)
-@FromEvent(MbSetValueOrderCanceled::class)
+@FromEvent(OrderPlaced::class)
+@FromEvent(OrderCanceled::class)
 data class MbSetValueOrder(
-    @SetFrom("customerName", MbSetValueOrderPlaced::class)
+    @SetFrom("customerName", OrderPlaced::class)
     val customerName: String = "",
 
-    @SetValue(MbSetValueOrderPlaced::class, value = "active")
-    @SetValue(MbSetValueOrderCanceled::class, value = "canceled")
+    @SetValue(OrderPlaced::class, value = "active")
+    @SetValue(OrderCanceled::class, value = "canceled")
     val status: String = ""
 )
 ```

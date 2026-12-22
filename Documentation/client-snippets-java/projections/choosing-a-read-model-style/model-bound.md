@@ -5,30 +5,30 @@ import io.cratis.chronicle.projections.SetFrom;
 import io.cratis.chronicle.projections.SetFromContext;
 import io.cratis.chronicle.projections.SetValue;
 
-@FromEvent(eventType = ChoosingStyleBookRegistered.class)
-@FromEvent(eventType = ChoosingStyleBookBorrowed.class)
-@FromEvent(eventType = ChoosingStyleBookReturned.class)
+@FromEvent(eventType = BookRegistered.class)
+@FromEvent(eventType = BookBorrowed.class)
+@FromEvent(eventType = BookReturned.class)
 class ChoosingStyleBookStatusModelBound {
-    @SetFromContext(eventType = ChoosingStyleBookRegistered.class, contextProperty = "eventSourceId")
-    @SetFromContext(eventType = ChoosingStyleBookBorrowed.class, contextProperty = "eventSourceId")
-    @SetFromContext(eventType = ChoosingStyleBookReturned.class, contextProperty = "eventSourceId")
+    @SetFromContext(eventType = BookRegistered.class, contextProperty = "eventSourceId")
+    @SetFromContext(eventType = BookBorrowed.class, contextProperty = "eventSourceId")
+    @SetFromContext(eventType = BookReturned.class, contextProperty = "eventSourceId")
     public String id = "";
 
-    @SetFrom(propertyPath = "title", eventType = ChoosingStyleBookRegistered.class)
+    @SetFrom(propertyPath = "title", eventType = BookRegistered.class)
     public String title = null;
 
-    @SetFrom(propertyPath = "isbn", eventType = ChoosingStyleBookRegistered.class)
+    @SetFrom(propertyPath = "isbn", eventType = BookRegistered.class)
     public String isbn = null;
 
-    @SetValue(eventType = ChoosingStyleBookRegistered.class, value = "false")
-    @SetValue(eventType = ChoosingStyleBookBorrowed.class, value = "true")
-    @SetValue(eventType = ChoosingStyleBookReturned.class, value = "false")
+    @SetValue(eventType = BookRegistered.class, value = "false")
+    @SetValue(eventType = BookBorrowed.class, value = "true")
+    @SetValue(eventType = BookReturned.class, value = "false")
     public boolean isBorrowed = false;
 
     @Pii
-    @SetFrom(propertyPath = "memberName", eventType = ChoosingStyleBookBorrowed.class)
-    @SetValue(eventType = ChoosingStyleBookRegistered.class, clear = true)
-    @SetValue(eventType = ChoosingStyleBookReturned.class, clear = true)
+    @SetFrom(propertyPath = "memberName", eventType = BookBorrowed.class)
+    @SetValue(eventType = BookRegistered.class, clear = true)
+    @SetValue(eventType = BookReturned.class, clear = true)
     public String borrowedBy = null;
 }
 ```

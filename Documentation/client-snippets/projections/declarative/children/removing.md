@@ -6,23 +6,23 @@ import io.cratis.chronicle.projections.RemovedWith
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class GroupCreatedWithRemoval(val name: String)
+data class GroupCreated(val name: String)
 
 @EventType
-data class UserAddedWithRemoval(val userId: String, val role: String)
+data class UserAdded(val userId: String, val role: String)
 
 @EventType
-data class UserRemovedWithRemoval(val userId: String)
+data class UserRemoved(val userId: String)
 
 data class GroupMemberWithRemoval(val userId: String = "", val role: String = "")
 
 @ReadModel
-@FromEvent(GroupCreatedWithRemoval::class)
+@FromEvent(GroupCreated::class)
 data class GroupWithRemoval(
     val name: String = "",
     // Declare the removal on the model-bound collection rather than in the fluent builder.
-    @ChildrenFrom(UserAddedWithRemoval::class, key = "userId", identifiedBy = "userId")
-    @RemovedWith(UserRemovedWithRemoval::class, key = "userId")
+    @ChildrenFrom(UserAdded::class, key = "userId", identifiedBy = "userId")
+    @RemovedWith(UserRemoved::class, key = "userId")
     val members: List<GroupMemberWithRemoval> = emptyList()
 )
 ```

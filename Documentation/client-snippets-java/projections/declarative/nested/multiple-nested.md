@@ -4,19 +4,19 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record SliceCreatedWithMultipleNested(String name) {}
+record SliceCreated(String name) {}
 
 @EventType
-record CommandSetWithMultipleNested(String name, String schema) {}
+record CommandSet(String name, String schema) {}
 
 @EventType
-record CommandClearedWithMultipleNested() {}
+record CommandCleared() {}
 
 @EventType
-record ValidationConfiguredWithMultipleNested(String ruleName) {}
+record ValidationConfigured(String ruleName) {}
 
 @EventType
-record ValidationRemovedWithMultipleNested() {}
+record ValidationRemoved() {}
 
 record SliceWithMultipleNested(
     String name,
@@ -31,16 +31,16 @@ class SliceProjectionWithMultipleNested implements IProjectionFor<SliceWithMulti
     @Override
     public void define(IProjectionBuilderFor<SliceWithMultipleNested> builder) {
         builder
-            .from(SliceCreatedWithMultipleNested.class)
+            .from(SliceCreated.class)
             .nested("command", CommandItemWithMultipleNested.class, nested -> {
                 nested
-                    .from(CommandSetWithMultipleNested.class)
-                    .clearWith(CommandClearedWithMultipleNested.class);
+                    .from(CommandSet.class)
+                    .clearWith(CommandCleared.class);
             })
             .nested("validation", ValidationConfigWithMultipleNested.class, nested -> {
                 nested
-                    .from(ValidationConfiguredWithMultipleNested.class)
-                    .clearWith(ValidationRemovedWithMultipleNested.class);
+                    .from(ValidationConfigured.class)
+                    .clearWith(ValidationRemoved.class);
             });
     }
 }

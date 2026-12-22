@@ -13,7 +13,7 @@ record EventSourceIdCustomerId(String value) implements EventSourceId {
 }
 
 @EventType
-record EventSourceIdOrderPlaced(EventSourceIdCustomerId customerId, double total) {}
+record OrderPlaced(EventSourceIdCustomerId customerId, double total) {}
 
 class EventSourceIdOrderService {
     private final BlockingEventStore store;
@@ -24,7 +24,7 @@ class EventSourceIdOrderService {
 
     void placeOrder(double total) {
         var customerId = EventSourceIdCustomerId.newId();
-        store.getEventLog().append(customerId, new EventSourceIdOrderPlaced(customerId, total));
+        store.getEventLog().append(customerId, new OrderPlaced(customerId, total));
     }
 }
 ```

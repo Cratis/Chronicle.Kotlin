@@ -11,7 +11,7 @@ import io.cratis.chronicle.observation.Reducer;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record ReducersFilteringCombineOrderPlaced(double totalAmount) {}
+record OrderPlaced(double totalAmount) {}
 
 @ReadModel
 record ReducersFilteringPremiumFulfillmentTotals(int count, double total) {
@@ -31,7 +31,7 @@ class ReducersFilteringCombineOrderService {
         EventLogJavaBridge.append(
             eventLog,
             eventSourceId,
-            new ReducersFilteringCombineOrderPlaced(totalAmount),
+            new OrderPlaced(totalAmount),
             new AppendOptionsBuilder()
                 .tag("premium")
                 .eventSourceType("order")
@@ -45,7 +45,7 @@ class ReducersFilteringCombineOrderService {
 @EventSourceType("order")
 @EventStreamType("fulfillment")
 class ReducersFilteringPremiumFulfillmentTotalsReducer {
-    ReducersFilteringPremiumFulfillmentTotals placed(ReducersFilteringCombineOrderPlaced event, ReducersFilteringPremiumFulfillmentTotals current, EventContext context) {
+    ReducersFilteringPremiumFulfillmentTotals placed(OrderPlaced event, ReducersFilteringPremiumFulfillmentTotals current, EventContext context) {
         int count = current == null ? 0 : current.count();
         double total = current == null ? 0.0 : current.total();
         return new ReducersFilteringPremiumFulfillmentTotals(count + 1, total + event.totalAmount());

@@ -4,7 +4,7 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class DecNotRewindableApiRequestCompleted(val endpoint: String, val statusCode: Int, val durationMilliseconds: Long)
+data class ApiRequestCompleted(val endpoint: String, val statusCode: Int, val durationMilliseconds: Long)
 
 data class DecNotRewindablePerformanceMetric(val timestamp: String = "")
 
@@ -13,7 +13,7 @@ class DecNotRewindablePerformanceMetricProjection : IProjectionFor<DecNotRewinda
         builder
             .notRewindable()
             .autoMap()
-            .from(DecNotRewindableApiRequestCompleted::class) {
+            .from(ApiRequestCompleted::class) {
                 it.set(DecNotRewindablePerformanceMetric::timestamp).toEventContextProperty("occurred")
             }
     }

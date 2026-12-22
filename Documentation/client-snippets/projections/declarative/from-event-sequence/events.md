@@ -2,20 +2,20 @@
 import io.cratis.chronicle.events.EventType
 
 @EventType
-data class DecFromEventSequenceOrderCreated(
+data class OrderCreated(
     val orderNumber: String,
     val customerId: String,
     val totalAmount: Double
 )
 
 @EventType
-data class DecFromEventSequenceOrderUpdated(
+data class OrderUpdated(
     val orderNumber: String,
     val newTotalAmount: Double
 )
 
 @EventType
-data class DecFromEventSequenceOrderShipped(
+data class OrderShipped(
     val orderNumber: String,
     val shippedAt: String
 )

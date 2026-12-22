@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 @EventType
-record PassiveAttributeTransactionCompleted(BigDecimal amount) {}
+record TransactionCompleted(BigDecimal amount) {}
 
 @ReadModel
 @Passive
@@ -18,7 +18,7 @@ record PassiveAttributeAdHocReport(BigDecimal totalRevenue, int transactionCount
 @Reducer
 class PassiveAttributeAdHocReportReducer {
     PassiveAttributeAdHocReport completed(
-            PassiveAttributeTransactionCompleted event,
+            TransactionCompleted event,
             PassiveAttributeAdHocReport current,
             EventContext context) {
         var revenue = current == null ? BigDecimal.ZERO : current.totalRevenue();

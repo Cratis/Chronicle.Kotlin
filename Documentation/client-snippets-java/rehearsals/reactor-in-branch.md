@@ -6,11 +6,11 @@ import io.cratis.chronicle.observation.Reactor;
 import java.math.BigDecimal;
 
 @EventType
-record RehearsalsSampleQuoteRequested(BigDecimal amount) {}
+record QuoteRequested(BigDecimal amount) {}
 
 @Reactor
 @RunsInBranch(name = "Simulation")
 class RehearsalsSampleQuoteCalculator {
-    void quoteRequested(RehearsalsSampleQuoteRequested event, EventContext context) {}
+    void quoteRequested(QuoteRequested event, EventContext context) {}
 }
 ```

@@ -5,10 +5,10 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class AutoMapAccountOpened(val name: String, val email: String)
+data class AccountOpened(val name: String, val email: String)
 
 @EventType
-data class AutoMapAccountEmailChanged(val email: String)
+data class AccountEmailChanged(val email: String)
 
 data class AutoMapAccount(
     val name: String = "",
@@ -20,11 +20,11 @@ data class AutoMapAccount(
 class AutoMapAccountProjection : IProjectionFor<AutoMapAccount> {
     override fun define(builder: IProjectionBuilderFor<AutoMapAccount>) {
         builder
-            .from(AutoMapAccountOpened::class) {
+            .from(AccountOpened::class) {
                 it.set(AutoMapAccount::status).toValue("Active")
                 it.set(AutoMapAccount::createdAt).toEventContextProperty("occurred")
             }
-            .from(AutoMapAccountEmailChanged::class)
+            .from(AccountEmailChanged::class)
     }
 }
 ```

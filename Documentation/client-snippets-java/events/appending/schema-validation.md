@@ -4,13 +4,13 @@ import io.cratis.chronicle.events.EventType;
 import io.cratis.chronicle.java.BlockingEventStore;
 
 @EventType
-record SchemaValidatedOrderPlaced(String customerId, double total) {}
+record OrderPlaced(String customerId, double total) {}
 
 class SchemaValidationExample {
     void append(IEventStore store, String eventSourceId, String customerId, double total) {
         var result = new BlockingEventStore(store).getEventLog().append(
             eventSourceId,
-            new SchemaValidatedOrderPlaced(customerId, total));
+            new OrderPlaced(customerId, total));
 
         if (!result.isSuccess()) {
             result.getConstraintViolations().stream()

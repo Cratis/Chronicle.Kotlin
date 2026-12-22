@@ -5,7 +5,7 @@ import io.cratis.fundamentals.concepts.ConceptAs;
 
 @EventType
 @RemoveConstraint("UniqueEmail")
-public record UcUserRemoved(UcUserRemoved.UcUserId userId) {
+public record UserRemoved(UserRemoved.UcUserId userId) {
     public record UcUserId(String value) implements ConceptAs<String> {}
 }
 ```

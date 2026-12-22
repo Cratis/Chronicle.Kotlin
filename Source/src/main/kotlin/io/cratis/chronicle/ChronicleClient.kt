@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap
 class ChronicleClient(private val options: ChronicleOptions) : IChronicleClient {
     private val connection = ChronicleConnection(options.connectionString, options.maxReceiveMessageSize)
         .also { it.multiplexObservation = options.multiplexObservation }
+        .also { it.openTelemetry = options.openTelemetry }
         // Naming the program is what makes a projection registration something the kernel can report on. The default
         // identifier is the lack of a name, and a name shared by every anonymous program would mix their registrations up.
         .also { it.registrant = options.programIdentifier.takeUnless { name -> name.isBlank() || name == "Unknown" } ?: "" }
@@ -43,7 +44,8 @@ class ChronicleClient(private val options: ChronicleOptions) : IChronicleClient 
                 options.readModelNamingPolicy,
                 options.defaultGraphSinkTypeId,
                 branchNames[key],
-                options.observerDeliveryScopes
+                options.observerDeliveryScopes,
+                options.appendOutcomeObservers
             ).also { eventStore ->
                 eventStore.scopeOpener = { scopedNamespace, branch -> openScope(name, scopedNamespace, branch) }
             }

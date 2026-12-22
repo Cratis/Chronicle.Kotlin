@@ -5,7 +5,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 
 @EventType
-data class TestingScenarioGivenMultiAuthorRegistered(val name: String)
+data class AuthorRegistered(val name: String)
 
 class GivenMultipleSourcesTests {
 
@@ -13,8 +13,8 @@ class GivenMultipleSourcesTests {
     fun `given seeds events for different event sources independently`() = runBlocking {
         val scenario = EventScenario()
 
-        scenario.given("author-1", TestingScenarioGivenMultiAuthorRegistered("Jane Smith"))
-        scenario.given("author-2", TestingScenarioGivenMultiAuthorRegistered("John Doe"))
+        scenario.given("author-1", AuthorRegistered("Jane Smith"))
+        scenario.given("author-2", AuthorRegistered("John Doe"))
     }
 }
 ```

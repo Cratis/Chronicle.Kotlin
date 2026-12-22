@@ -6,32 +6,32 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbJoinsMultipleOrderPlaced(val customerId: String)
+data class OrderPlaced(val customerId: String)
 
 @EventType
-data class MbJoinsMultipleCustomerCreated(val name: String)
+data class CustomerCreated(val name: String)
 
 @EventType
-data class MbJoinsCustomerUpdated(val email: String)
+data class CustomerUpdated(val email: String)
 
 @EventType
-data class MbJoinsShippingAddressSet(val address: String)
+data class ShippingAddressSet(val address: String)
 
 @ReadModel
-@FromEvent(MbJoinsMultipleOrderPlaced::class)
+@FromEvent(OrderPlaced::class)
 data class MbJoinsEnrichedOrder(
-    @SetFrom("customerId", MbJoinsMultipleOrderPlaced::class)
+    @SetFrom("customerId", OrderPlaced::class)
     val customerId: String = "",
 
-    @Join(MbJoinsMultipleCustomerCreated::class, on = "customerId")
+    @Join(CustomerCreated::class, on = "customerId")
     val customerName: String = "",
 
-    @Join(MbJoinsCustomerUpdated::class, on = "customerId")
+    @Join(CustomerUpdated::class, on = "customerId")
     val customerEmail: String = "",
 
     // ShippingAddressSet is raised on the order's own event source, so it joins on the
     // read model's own event source id rather than a separate correlating property.
-    @Join(MbJoinsShippingAddressSet::class)
+    @Join(ShippingAddressSet::class)
     val shippingAddress: String = ""
 )
 ```

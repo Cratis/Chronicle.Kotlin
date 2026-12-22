@@ -8,7 +8,7 @@ import io.cratis.chronicle.events.EventType;
 import io.cratis.chronicle.java.UniqueConstraintBuilderJavaBridge;
 
 @EventType
-record ConstraintsUniqueScopedUserRegistered(String userId, String email) {}
+record UserRegistered(String userId, String email) {}
 
 // Scopes uniqueness checking to be per event source type rather than globally across the whole
 // event store. perEventSourceType()/perEventStreamType()/perEventStreamId() each narrow a
@@ -18,7 +18,7 @@ class ConstraintsUniqueScopedEmail implements IConstraint {
     @Override
     public void define(IConstraintBuilder builder) {
         builder.perEventSourceType().unique(unique -> {
-            UniqueConstraintBuilderJavaBridge.on(unique, ConstraintsUniqueScopedUserRegistered.class, "email")
+            UniqueConstraintBuilderJavaBridge.on(unique, UserRegistered.class, "email")
                 .ignoreCasing()
                 .withMessage("Email must be unique per event source type.");
         });

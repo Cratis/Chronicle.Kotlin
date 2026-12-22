@@ -11,7 +11,7 @@ import io.cratis.chronicle.java.ConcurrencyScopeBuilderJavaBridge;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record ConcurrencyStockReserved(String sku, int quantity) {}
+record StockReserved(String sku, int quantity) {}
 
 class EventsConcurrencyBasic {
     // Appends only if the event source is still at the expected sequence number — the kernel
@@ -23,7 +23,7 @@ class EventsConcurrencyBasic {
             .build();
 
         AppendResult result = EventLogJavaBridge.append(
-            store.getEventLog(), sku, new ConcurrencyStockReserved(sku, 1), new AppendOptions(null, scope));
+            store.getEventLog(), sku, new StockReserved(sku, 1), new AppendOptions(null, scope));
 
         ConcurrencyViolation violation = result.getConcurrencyViolation();
         if (!result.isSuccess() && violation != null) {

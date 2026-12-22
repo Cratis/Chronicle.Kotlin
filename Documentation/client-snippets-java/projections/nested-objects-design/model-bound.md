@@ -6,16 +6,16 @@ import io.cratis.chronicle.projections.Nested;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record NodSliceCreated(String name) {}
+record SliceCreated(String name) {}
 
 @EventType
-record NodCommandSetForSlice(String name, String schema) {}
+record CommandSet(String name, String schema) {}
 
 @EventType
-class NodCommandClearedForSlice {}
+class CommandCleared {}
 
 @ReadModel
-@FromEvent(eventType = NodSliceCreated.class)
+@FromEvent(eventType = SliceCreated.class)
 class NodSlice {
     public String name = "";
 
@@ -23,8 +23,8 @@ class NodSlice {
     public NodCommandItem command = null;
 }
 
-@FromEvent(eventType = NodCommandSetForSlice.class)
-@ClearWith(eventType = NodCommandClearedForSlice.class)
+@FromEvent(eventType = CommandSet.class)
+@ClearWith(eventType = CommandCleared.class)
 class NodCommandItem {
     public String name = "";
     public String schema = "";

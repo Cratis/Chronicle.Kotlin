@@ -29,6 +29,7 @@ import io.cratis.chronicle.events.IEventTypesService
 import io.cratis.chronicle.eventSequences.EventLog
 import io.cratis.chronicle.eventSequences.EventSequence
 import io.cratis.chronicle.eventSequences.EventSequenceId
+import io.cratis.chronicle.eventSequences.IAppendOutcomeObserver
 import io.cratis.chronicle.eventSequences.IEventSequence
 import io.cratis.chronicle.imports.GrpcImportCalls
 import io.cratis.chronicle.imports.ImportCalls
@@ -113,6 +114,8 @@ import java.util.concurrent.ConcurrentHashMap
  *   [io.cratis.chronicle.branches.RunsInBranch] for its name.
  * @param observerDeliveryScopes The scopes every reactor and reducer delivery runs in, from
  *   [ChronicleOptions.observerDeliveryScopes].
+ * @param appendOutcomeObservers The observers that see the outcome of every append before it returns, from
+ *   [ChronicleOptions.appendOutcomeObservers].
  */
 class EventStore internal constructor(
     override val name: String,
@@ -127,7 +130,8 @@ class EventStore internal constructor(
     private val readModelNamingPolicy: ReadModelNamingPolicy,
     private val defaultGraphSinkTypeId: String,
     private val runsInBranch: BranchName?,
-    private val observerDeliveryScopes: List<IObserverDeliveryScope> = emptyList()
+    private val observerDeliveryScopes: List<IObserverDeliveryScope> = emptyList(),
+    private val appendOutcomeObservers: List<IAppendOutcomeObserver> = emptyList()
 ) : IEventStore, IEventSourcesCapability, IPatternsCapability, IBranchesCapability {
     /** Creates an event store that is not opened as a branch. */
     constructor(
@@ -240,6 +244,7 @@ class EventStore internal constructor(
             it.resolveConstraintMessage = (constraints as ConstraintsService)::resolveMessageFor
             it.importCalls = importCalls
             it.advertisedCapabilities = { services.advertisedCapabilities() }
+            it.appendOutcomeObservers = appendOutcomeObservers
             it.branches = branches
         }
     }
@@ -443,6 +448,7 @@ class EventStore internal constructor(
                     it.resolveConstraintMessage = (constraints as ConstraintsService)::resolveMessageFor
                     it.importCalls = importCalls
                     it.advertisedCapabilities = { services.advertisedCapabilities() }
+                    it.appendOutcomeObservers = appendOutcomeObservers
                 }
             }
         }

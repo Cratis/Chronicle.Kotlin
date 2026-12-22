@@ -6,16 +6,16 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbNotRewindableAuditEvent(val message: String, val occurredAt: String)
+data class AuditEntryRecorded(val message: String, val occurredAt: String)
 
 @ReadModel
-@FromEvent(MbNotRewindableAuditEvent::class)
+@FromEvent(AuditEntryRecorded::class)
 @NotRewindable
 data class MbNotRewindableAuditLog(
-    @SetFrom("message", MbNotRewindableAuditEvent::class)
+    @SetFrom("message", AuditEntryRecorded::class)
     val message: String = "",
 
-    @SetFrom("occurredAt", MbNotRewindableAuditEvent::class)
+    @SetFrom("occurredAt", AuditEntryRecorded::class)
     val timestamp: String = ""
 )
 ```

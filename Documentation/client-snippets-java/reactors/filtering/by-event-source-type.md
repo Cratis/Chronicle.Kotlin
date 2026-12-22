@@ -8,7 +8,7 @@ import io.cratis.chronicle.observation.EventSourceType;
 import io.cratis.chronicle.observation.Reactor;
 
 @EventType
-record ReactorsFilteringCustomerRegistered(String emailAddress) {}
+record CustomerRegistered(String emailAddress) {}
 
 class ReactorsFilteringCustomerService {
     private final IEventLog eventLog;
@@ -21,7 +21,7 @@ class ReactorsFilteringCustomerService {
         EventLogJavaBridge.append(
             eventLog,
             eventSourceId,
-            new ReactorsFilteringCustomerRegistered(emailAddress),
+            new CustomerRegistered(emailAddress),
             new AppendOptionsBuilder().eventSourceType("customer").build());
     }
 }
@@ -29,7 +29,7 @@ class ReactorsFilteringCustomerService {
 @Reactor
 @EventSourceType("customer")
 class ReactorsFilteringCustomerWelcomeReactor {
-    void registered(ReactorsFilteringCustomerRegistered event, EventContext context) {
+    void registered(CustomerRegistered event, EventContext context) {
     }
 }
 ```

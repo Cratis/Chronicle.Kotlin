@@ -4,7 +4,7 @@ import io.cratis.chronicle.eventSequences.AppendOptions
 import io.cratis.chronicle.events.EventType
 
 @EventType
-data class SubjectShippingAddressChanged(val street: String)
+data class AddressChanged(val street: String)
 
 class SubjectShippingService(private val eventStore: IEventStore) {
     suspend fun changeAddress(orderId: String, customerId: String, street: String) {
@@ -12,7 +12,7 @@ class SubjectShippingService(private val eventStore: IEventStore) {
         // subject is the customer, not the event source.
         eventStore.eventLog.append(
             orderId,
-            SubjectShippingAddressChanged(street),
+            AddressChanged(street),
             AppendOptions(subject = customerId)
         )
     }

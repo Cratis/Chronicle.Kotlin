@@ -9,16 +9,16 @@ import io.cratis.chronicle.projections.VariantOf
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbVariantFullIssueCreated(val title: String)
+data class IssueCreated(val title: String)
 
 @EventType
-data class MbVariantFullPullRequestCreated(val pullRequestUrl: String)
+data class PullRequestCreated(val pullRequestUrl: String)
 
 @EventType
-data class MbVariantFullBuildCompleted(val buildStatus: String)
+data class BuildCompleted(val buildStatus: String)
 
 @EventType
-data class MbVariantFullTitleChanged(val title: String)
+data class TitleChanged(val title: String)
 
 /**
  * Anchors the logical identity shared by MbVariantFullBacklogItem and MbVariantFullPullRequestItem.
@@ -29,8 +29,8 @@ class MbVariantFullWorkItem
 /** The variant an entity is in before a pull request exists for it. */
 @ReadModel
 @VariantOf(MbVariantFullWorkItem::class, key = "id")
-@EntersOn(MbVariantFullIssueCreated::class)
-@FromEvent(MbVariantFullIssueCreated::class)
+@EntersOn(IssueCreated::class)
+@FromEvent(IssueCreated::class)
 data class MbVariantFullBacklogItem(
     @FromEventSourceId
     val id: String = "",
@@ -39,31 +39,31 @@ data class MbVariantFullBacklogItem(
 
 /**
  * The variant an entity enters once a pull request is created for it. buildStatus is mapped from
- * MbVariantFullBuildCompleted - an event that is NOT this variant's entering event, so it becomes
+ * BuildCompleted - an event that is NOT this variant's entering event, so it becomes
  * an update-only join and can never create the row on its own.
  */
 @ReadModel
 @VariantOf(MbVariantFullWorkItem::class, key = "id")
-@EntersOn(MbVariantFullPullRequestCreated::class)
-@FromEvent(MbVariantFullPullRequestCreated::class)
-@FromEvent(MbVariantFullBuildCompleted::class)
+@EntersOn(PullRequestCreated::class)
+@FromEvent(PullRequestCreated::class)
+@FromEvent(BuildCompleted::class)
 data class MbVariantFullPullRequestItem(
     @FromEventSourceId
     val id: String = "",
     val title: String = "",
 
-    @SetFrom("pullRequestUrl", MbVariantFullPullRequestCreated::class)
+    @SetFrom("pullRequestUrl", PullRequestCreated::class)
     val pullRequestUrl: String = "",
 
-    @SetFrom("buildStatus", MbVariantFullBuildCompleted::class)
+    @SetFrom("buildStatus", BuildCompleted::class)
     val buildStatus: String = ""
 )
 
 /** Declares a mapping every variant of MbVariantFullWorkItem shares. */
 @GlobalFor(MbVariantFullWorkItem::class)
-@FromEvent(MbVariantFullTitleChanged::class)
+@FromEvent(TitleChanged::class)
 data class MbVariantFullSharedHandlers(
-    @SetFrom("title", MbVariantFullTitleChanged::class)
+    @SetFrom("title", TitleChanged::class)
     val title: String = ""
 )
 ```

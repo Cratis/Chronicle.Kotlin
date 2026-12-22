@@ -3,14 +3,14 @@ import io.cratis.chronicle.IEventStore
 import io.cratis.chronicle.events.EventType
 
 @EventType
-data class EcCqsBookCreated(val title: String)
+data class BookCreated(val title: String)
 
 data class EcCqsBook(val id: String = "", val title: String = "")
 
 // Commands — fire and forget, never return projected state
 class EcCqsBookCommandHandler(private val store: IEventStore) {
     suspend fun create(bookId: String, title: String) {
-        store.eventLog.append(bookId, EcCqsBookCreated(title))
+        store.eventLog.append(bookId, BookCreated(title))
     }
 }
 

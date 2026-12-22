@@ -7,10 +7,10 @@ import io.cratis.chronicle.projections.IProjectionFor;
 import java.util.List;
 
 @EventType
-record CompositeOrderCreatedForItems(String customerId, String orderNumber) {}
+record OrderCreated(String customerId, String orderNumber) {}
 
 @EventType
-record CompositeItemAddedToOrder(String customerId, String orderNumber, String productId, String variant, int quantity) {}
+record ItemAddedToOrder(String customerId, String orderNumber, String productId, String variant, int quantity) {}
 
 record CompositeItemKey(String productId, String variant) {}
 
@@ -29,10 +29,10 @@ class CompositeOrderItemsProjection implements IProjectionFor<CompositeOrderWith
         var orderKey = orderKeyBuilder.build();
         var itemKey = itemKeyBuilder.build();
         builder
-            .from(CompositeOrderCreatedForItems.class, created -> created.usingKey(orderKey))
+            .from(OrderCreated.class, created -> created.usingKey(orderKey))
             .children("orderItems", CompositeOrderItem.class, items -> {
                 items.identifiedBy("id")
-                    .from(CompositeItemAddedToOrder.class, added -> added.usingParentKey(orderKey).usingKey(itemKey));
+                    .from(ItemAddedToOrder.class, added -> added.usingParentKey(orderKey).usingKey(itemKey));
             });
     }
 }

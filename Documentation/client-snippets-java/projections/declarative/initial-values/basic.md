@@ -9,7 +9,7 @@ enum InitialValuesUserStatus {
 }
 
 @EventType
-record InitialValuesUserCreated(String name, String email) {}
+record UserCreated(String name, String email) {}
 
 // Field initializers are the read model's initial values — the kernel builds the starting
 // instance by calling the no-argument constructor.
@@ -25,7 +25,7 @@ class InitialValuesUserProfile {
 class InitialValuesUserProfileProjection implements IProjectionFor<InitialValuesUserProfile> {
     @Override
     public void define(IProjectionBuilderFor<InitialValuesUserProfile> builder) {
-        builder.from(InitialValuesUserCreated.class);
+        builder.from(UserCreated.class);
     }
 }
 ```

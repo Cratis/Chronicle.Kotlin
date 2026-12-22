@@ -9,7 +9,7 @@ import io.cratis.chronicle.observation.Reducer;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record ReducersFilteringShipmentSent(double shippingCost) {}
+record ShipmentSent(double shippingCost) {}
 
 @ReadModel
 record ReducersFilteringShippingTotals(int count, double totalCost) {
@@ -29,7 +29,7 @@ class ReducersFilteringShippingService {
         EventLogJavaBridge.append(
             eventLog,
             eventSourceId,
-            new ReducersFilteringShipmentSent(shippingCost),
+            new ShipmentSent(shippingCost),
             new AppendOptionsBuilder().eventStreamType("shipping").build());
     }
 }
@@ -37,7 +37,7 @@ class ReducersFilteringShippingService {
 @Reducer
 @EventStreamType("shipping")
 class ReducersFilteringShippingTotalsReducer {
-    ReducersFilteringShippingTotals sent(ReducersFilteringShipmentSent event, ReducersFilteringShippingTotals current, EventContext context) {
+    ReducersFilteringShippingTotals sent(ShipmentSent event, ReducersFilteringShippingTotals current, EventContext context) {
         int count = current == null ? 0 : current.count();
         double totalCost = current == null ? 0.0 : current.totalCost();
         return new ReducersFilteringShippingTotals(count + 1, totalCost + event.shippingCost());

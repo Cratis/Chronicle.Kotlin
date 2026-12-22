@@ -7,10 +7,10 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class SliceCreatedForNestedComplete(val name: String)
+data class SliceCreated(val name: String)
 
 @EventType
-data class CommandSetForNestedComplete(
+data class CommandSet(
     val commandId: String,
     val name: String,
     val schema: String,
@@ -19,10 +19,10 @@ data class CommandSetForNestedComplete(
 )
 
 @EventType
-data class CommandRenamedForNestedComplete(val commandId: String, val name: String)
+data class CommandRenamed(val commandId: String, val name: String)
 
 @EventType
-data class CommandDefinitionUpdatedForNestedComplete(
+data class CommandDefinitionUpdated(
     val commandId: String,
     val schema: String,
     val rules: String,
@@ -30,10 +30,10 @@ data class CommandDefinitionUpdatedForNestedComplete(
 )
 
 @EventType
-data class CommandClearedForNestedComplete(val placeholder: Boolean = true)
+data class CommandCleared(val placeholder: Boolean = true)
 
 @ReadModel
-@FromEvent(SliceCreatedForNestedComplete::class)
+@FromEvent(SliceCreated::class)
 data class SliceNestedComplete(
     val name: String = "",
 
@@ -41,28 +41,28 @@ data class SliceNestedComplete(
     val command: CommandItemNestedComplete? = null
 )
 
-@FromEvent(CommandSetForNestedComplete::class)
-@FromEvent(CommandRenamedForNestedComplete::class)
-@FromEvent(CommandDefinitionUpdatedForNestedComplete::class)
-@ClearWith(CommandClearedForNestedComplete::class)
+@FromEvent(CommandSet::class)
+@FromEvent(CommandRenamed::class)
+@FromEvent(CommandDefinitionUpdated::class)
+@ClearWith(CommandCleared::class)
 data class CommandItemNestedComplete(
-    @SetFrom("commandId", CommandSetForNestedComplete::class)
+    @SetFrom("commandId", CommandSet::class)
     val id: String = "",
 
-    @SetFrom("name", CommandSetForNestedComplete::class)
-    @SetFrom("name", CommandRenamedForNestedComplete::class)
+    @SetFrom("name", CommandSet::class)
+    @SetFrom("name", CommandRenamed::class)
     val name: String = "",
 
-    @SetFrom("schema", CommandSetForNestedComplete::class)
-    @SetFrom("schema", CommandDefinitionUpdatedForNestedComplete::class)
+    @SetFrom("schema", CommandSet::class)
+    @SetFrom("schema", CommandDefinitionUpdated::class)
     val schema: String = "",
 
-    @SetFrom("rules", CommandSetForNestedComplete::class)
-    @SetFrom("rules", CommandDefinitionUpdatedForNestedComplete::class)
+    @SetFrom("rules", CommandSet::class)
+    @SetFrom("rules", CommandDefinitionUpdated::class)
     val rules: String = "",
 
-    @SetFrom("stateSchema", CommandSetForNestedComplete::class)
-    @SetFrom("stateSchema", CommandDefinitionUpdatedForNestedComplete::class)
+    @SetFrom("stateSchema", CommandSet::class)
+    @SetFrom("stateSchema", CommandDefinitionUpdated::class)
     val stateSchema: String = ""
 )
 ```

@@ -7,14 +7,14 @@ import io.cratis.chronicle.observation.FilterEventsByTag;
 import io.cratis.chronicle.observation.Reactor;
 
 @EventType
-record ReactorsFilteringShipmentDispatched(String trackingNumber) {}
+record ShipmentDispatched(String trackingNumber) {}
 
 @Reactor
 @FilterEventsByTag("priority")
 @EventSourceType("Order")
 @EventStreamType("Fulfilment")
 class ReactorsFilteringShipmentNotifier {
-    void dispatched(ReactorsFilteringShipmentDispatched event, EventContext context) {
+    void dispatched(ShipmentDispatched event, EventContext context) {
         // Every filter has to match: the tag, the event source type, and the stream type.
     }
 }

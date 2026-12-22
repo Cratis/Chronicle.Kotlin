@@ -4,10 +4,10 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class UserRegisteredForEventCounts(val name: String)
+data class UserRegistered(val name: String)
 
 @EventType
-data class OrderPlacedForEventCounts(val orderId: String)
+data class OrderPlaced(val orderId: String)
 
 data class EventTypeCountsReadModel(
     val id: String = "",

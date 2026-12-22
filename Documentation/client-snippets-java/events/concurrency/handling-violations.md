@@ -11,7 +11,7 @@ import io.cratis.chronicle.java.AppendOptionsBuilder;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record ConcurrencySafeAccountOpened(String accountName) {}
+record AccountOpened(String accountName) {}
 
 class EventsConcurrencyHandlingViolations {
     // Handles a concurrency violation reported on AppendResult.getConcurrencyViolation() - the
@@ -25,7 +25,7 @@ class EventsConcurrencyHandlingViolations {
 
         AppendOptions options = new AppendOptionsBuilder().concurrencyScope(concurrencyScope).build();
         AppendResult result = EventLogJavaBridge.append(
-            store.getEventLog(), accountId, new ConcurrencySafeAccountOpened(accountName), options);
+            store.getEventLog(), accountId, new AccountOpened(accountName), options);
 
         ConcurrencyViolation violation = result.getConcurrencyViolation();
         if (violation != null) {

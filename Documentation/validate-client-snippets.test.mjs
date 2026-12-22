@@ -56,16 +56,17 @@ class ValidatorTests(unittest.TestCase):
         for fails in (False, True):
             with self.subTest(fails=fails), tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
                 root = Path(directory)
-                for name in ("GENERATED_SOURCE", "GENERATED_PAGE_SOURCE", "GENERATED_JAVA_SOURCE_ROOT",
+                for name in ("GENERATED_KOTLIN_SOURCE_ROOT", "GENERATED_PAGE_SOURCE", "GENERATED_JAVA_SOURCE_ROOT",
                              "GENERATED_PAGE_JAVA_ROOT", "GENERATED_SITE_CONCEPTS_DIR",
                              "GENERATED_SITE_CONCEPTS_JAVA_ROOT"):
                     stack.enter_context(patch.object(v, name, root / getattr(v, name).relative_to(v.REPO_ROOT)))
                 stack.enter_context(patch.object(v, "REPO_ROOT", root))
-                owned_java = v.GENERATED_JAVA_SOURCE_ROOT / "Owned.java"
+                owned_kotlin = v.GENERATED_KOTLIN_SOURCE_ROOT / "Owned.kt"
+                owned_java = v.GENERATED_JAVA_SOURCE_ROOT / "snippet_group" / "Owned.java"
                 owned_page = v.GENERATED_PAGE_JAVA_ROOT / "OwnedPage.java"
                 owned_site = v.GENERATED_SITE_CONCEPTS_DIR / "DocumentationSiteConcepts_owned.kt"
                 owned_site_java = v.GENERATED_SITE_CONCEPTS_JAVA_ROOT / "Owned.java"
-                sentinel = v.GENERATED_JAVA_SOURCE_ROOT / "Unrelated.java"
+                sentinel = owned_java.with_name("Unrelated.java")
                 sentinel.parent.mkdir(parents=True)
                 sentinel.write_bytes(b"preserve me")
 
@@ -76,8 +77,9 @@ class ValidatorTests(unittest.TestCase):
                     return paths
 
                 for name, value in (("page_snippets", []), ("validate_schema_validation_examples", None),
-                                    ("generate_source", "kotlin"), ("generate_page_kotlin", "page kotlin")):
+                                    ("generate_page_kotlin", "page kotlin")):
                     stack.enter_context(patch.object(v, name, return_value=value))
+                stack.enter_context(patch.object(v, "write_kotlin_sources", side_effect=lambda: write([owned_kotlin])))
                 stack.enter_context(patch.object(v, "write_java_sources", side_effect=lambda: write([owned_java])))
                 stack.enter_context(patch.object(v, "write_page_java", side_effect=lambda _: write([owned_page])))
                 stack.enter_context(patch.object(v, "write_site_concepts_sources",
@@ -90,7 +92,7 @@ class ValidatorTests(unittest.TestCase):
                 else:
                     self.assertEqual(v.main(), 0)
                 run.assert_called_once_with(self.expected_command("gradle"), cwd=root, check=True)
-                for path in (v.GENERATED_SOURCE, v.GENERATED_PAGE_SOURCE, owned_java, owned_page,
+                for path in (owned_kotlin, v.GENERATED_PAGE_SOURCE, owned_java, owned_page,
                              owned_site, owned_site_java):
                     self.assertFalse(path.exists(), str(path))
                 self.assertEqual(sentinel.read_bytes(), b"preserve me")
@@ -116,7 +118,8 @@ assert identifier not in original, "Negative-control identifier already exists"
 
 # Refuse to overwrite generated/user-owned files. Empty directories are harmless.
 def generated_files():
-    return ([path for path in (v.GENERATED_SOURCE, v.GENERATED_PAGE_SOURCE) if path.exists()]
+    return ([v.GENERATED_PAGE_SOURCE] if v.GENERATED_PAGE_SOURCE.exists() else []) + (
+            list(v.GENERATED_KOTLIN_SOURCE_ROOT.glob("*.kt"))
             + list(v.GENERATED_SITE_CONCEPTS_DIR.glob("DocumentationSiteConcepts_*.kt"))
             + [path for path in v.GENERATED_JAVA_SOURCE_ROOT.rglob("*") if path.is_file() or path.is_symlink()])
 

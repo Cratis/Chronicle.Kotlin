@@ -9,7 +9,7 @@ data class PiiConceptsSurrogateEmployeeId(val value: String) : EventSourceId {
 
 // Sensitive values stored in PII-marked concept types instead
 @EventType
-data class PiiConceptsSurrogateEmployeeRegistered(
+data class EmployeeRegistered(
     val nationalId: PiiConceptsNationalIdNumber,
     val name: PiiConceptsPersonName
 )

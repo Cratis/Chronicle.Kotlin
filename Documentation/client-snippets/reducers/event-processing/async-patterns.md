@@ -5,10 +5,10 @@ import io.cratis.chronicle.observation.Reducer
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class EventProcessingAsyncRecorded(val value: Double)
+data class MetricRecorded(val value: Double)
 
 @EventType
-data class EventProcessingAsyncRecordedWithContext(val value: Double)
+data class ReadingRecorded(val value: Double)
 
 @ReadModel
 data class EventProcessingAsyncStats(val total: Double = 0.0)
@@ -16,12 +16,12 @@ data class EventProcessingAsyncStats(val total: Double = 0.0)
 @Reducer
 class EventProcessingAsyncStatsReducer {
     // Async without context
-    suspend fun recorded(event: EventProcessingAsyncRecorded, current: EventProcessingAsyncStats?): EventProcessingAsyncStats =
+    suspend fun recorded(event: MetricRecorded, current: EventProcessingAsyncStats?): EventProcessingAsyncStats =
         EventProcessingAsyncStats((current?.total ?: 0.0) + event.value)
 
     // Async with context
     suspend fun recordedWithContext(
-        event: EventProcessingAsyncRecordedWithContext,
+        event: ReadingRecorded,
         current: EventProcessingAsyncStats?,
         context: EventContext
     ): EventProcessingAsyncStats =

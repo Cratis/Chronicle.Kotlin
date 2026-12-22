@@ -4,5 +4,5 @@ import io.cratis.chronicle.events.EventType;
 
 @EventType
 @Unique
-record ConstraintsModelBoundUniqueEventTypeUserRegistered(String email, String displayName) {}
+record UserRegistered(String email, String displayName) {}
 ```

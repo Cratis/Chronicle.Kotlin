@@ -13,11 +13,11 @@ class EvtSeedingMultipleSameTypeSeeding implements ICanSeedEvents {
     public void seed(IEventSeedingBuilder builder) {
         EventSeedingBuilderJavaBridge.forEventType(
             builder,
-            EvtSeedingUserRegistered.class,
+            UserRegistered.class,
             "user-123",
             List.of(
-                new EvtSeedingUserRegistered("john@example.com", "John"),
-                new EvtSeedingUserRegistered("jane@example.com", "Jane")));
+                new UserRegistered("john@example.com", "John"),
+                new UserRegistered("jane@example.com", "Jane")));
     }
 }
 ```

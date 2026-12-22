@@ -3,7 +3,9 @@
 
 package io.cratis.chronicle.observation
 
+import io.cratis.chronicle.diagnostics.ChronicleOperation
 import io.cratis.chronicle.diagnostics.ChronicleTraces
+import io.cratis.chronicle.diagnostics.TelemetryAttributes
 import io.cratis.chronicle.events.EventContext
 import io.cratis.chronicle.eventSequences.AppendedEvent
 import io.cratis.chronicle.json.chronicleGson
@@ -40,7 +42,11 @@ internal class ReducerFold(
             val handler = registration.handlers[appendedEvent.context.eventType.id.value]
             if (handler != null) {
                 try {
-                    state = traces.span("Chronicle reduce ${appendedEvent.context.eventType.id.value}", attributesFor(appendedEvent.context)) {
+                    state = traces.operation(
+                        ChronicleOperation.REDUCER_HANDLE,
+                        attributesFor(appendedEvent.context),
+                        appendedEvent.context.correlationId.toString()
+                    ) {
                         val event = chronicleGson.fromJson(appendedEvent.content, handler.eventClass.java)
                         handler.invokeReducer(reducer, event, state, appendedEvent.context)
                     }
@@ -71,7 +77,7 @@ internal class ReducerFold(
 
         val batch = EventBatch(observed).apply { canDefer = context.canDefer }
         val state = try {
-            traces.span("Chronicle reduce batch ${method.name}", batchAttributes(batch)) {
+            traces.operation(ChronicleOperation.REDUCER_HANDLE, batchAttributes(batch)) {
                 if (method.takesContextAt(3)) method.invoke(reducer, batch, initial, context) else method.invoke(reducer, batch, initial)
             }
         } catch (e: CancellationException) {
@@ -90,19 +96,17 @@ internal class ReducerFold(
     }
 
     /** What a reader of a trace needs to place this fold: which reducer, which event, where. */
-    private fun attributesFor(context: EventContext): Attributes = Attributes.builder()
-        .put(ChronicleTraces.OBSERVER_ID, registration.id)
-        .put(ChronicleTraces.EVENT_TYPE, context.eventType.id.value)
-        .put(ChronicleTraces.EVENT_SOURCE_ID, context.eventSourceId)
-        .put(ChronicleTraces.EVENT_SEQUENCE_ID, registration.eventSequenceId)
-        .put(ChronicleTraces.SEQUENCE_NUMBER, context.sequenceNumber)
-        .put(ChronicleTraces.IS_REPLAY, context.observationState.isReplay)
-        .build()
+    private fun attributesFor(context: EventContext): Attributes = TelemetryAttributes.observation(
+        isReactor = false,
+        observer = registration.id,
+        sequence = registration.eventSequenceId,
+        eventType = context.eventType.id.value,
+        generation = context.eventType.generation.value,
+        sourceType = context.eventSourceType,
+        number = context.sequenceNumber,
+        isReplay = context.observationState.isReplay
+    )
 
-    private fun batchAttributes(batch: EventBatch): Attributes = Attributes.builder()
-        .put(ChronicleTraces.OBSERVER_ID, registration.id)
-        .put(ChronicleTraces.EVENT_SEQUENCE_ID, registration.eventSequenceId)
-        .put(ChronicleTraces.EVENT_COUNT, batch.size.toLong())
-        .apply { batch.firstOrNull()?.let { put(ChronicleTraces.EVENT_SOURCE_ID, it.context.eventSourceId) } }
-        .build()
+    private fun batchAttributes(batch: EventBatch): Attributes =
+        TelemetryAttributes.observationBatch(false, registration.id, registration.eventSequenceId, batch.size)
 }

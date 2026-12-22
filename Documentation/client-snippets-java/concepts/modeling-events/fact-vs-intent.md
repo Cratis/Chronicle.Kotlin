@@ -5,9 +5,8 @@ record ModelingEventsAddress(String street, String city) {}
 
 // A fact that happened
 @EventType
-record ModelingEventsAddressChanged(ModelingEventsAddress address) {}
+record AddressChanged(ModelingEventsAddress address) {}
 
-// An intent (that's a command) or a state blob (that's a read model) — not an event
-@EventType
-record ModelingEventsUpdateAddress(ModelingEventsAddress address) {}
+// An intent is a command, not an event.
+record UpdateAddress(ModelingEventsAddress address) {}
 ```

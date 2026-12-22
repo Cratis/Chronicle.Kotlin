@@ -3,6 +3,7 @@
 
 package io.cratis.chronicle.concepts
 
+import com.google.gson.JsonParser
 import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.json.chronicleGson
 import io.cratis.chronicle.schemas.JsonSchemaGenerator
@@ -131,11 +132,14 @@ class ConceptAsTests {
     fun `the schema describes the value a concept wraps, not the wrapper`() {
         val schema = JsonSchemaGenerator.generate(BookBorrowed::class)
 
+        // The order a schema lists its properties in carries no meaning, so the two documents are compared as trees.
         assertEquals(
-            """{"type":"object","properties":{"book":{"type":"string"},""" +
-                """"copy":{"type":"integer","format":"int32"},""" +
-                """"member":{"type":"string"},"shelf":{"type":"string"}}}""",
-            schema
+            JsonParser.parseString(
+                """{"type":"object","properties":{"book":{"type":"string"},""" +
+                    """"copy":{"type":"integer","format":"int32"},""" +
+                    """"member":{"type":"string"},"shelf":{"type":"string"}}}"""
+            ),
+            JsonParser.parseString(schema)
         )
     }
 }

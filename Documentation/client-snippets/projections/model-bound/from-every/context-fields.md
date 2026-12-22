@@ -5,10 +5,10 @@ import io.cratis.chronicle.projections.FromEvery
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class AuditableInventoryChangedForEvery(val reason: String)
+data class InventoryChanged(val reason: String)
 
 @ReadModel
-@FromEvent(AuditableInventoryChangedForEvery::class)
+@FromEvent(InventoryChanged::class)
 data class AuditableInventoryStatusFromEvery(
     @FromEvery(contextProperty = "occurred")
     val lastModified: String = "",

@@ -6,14 +6,14 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 @EventType
-record FilteringOrderPlaced(String customerId, BigDecimal totalAmount) {}
+record OrderPlaced(String customerId, BigDecimal totalAmount) {}
 
 @EventType
-record FilteringOrderShipped(OffsetDateTime shippedAt) {}
+record OrderShipped(OffsetDateTime shippedAt) {}
 
 @ReadModel
-@FromEvent(eventType = FilteringOrderPlaced.class)
-@FromEvent(eventType = FilteringOrderShipped.class)
+@FromEvent(eventType = OrderPlaced.class)
+@FromEvent(eventType = OrderShipped.class)
 class FilteringOrderSummary {
     public String customerId = "";
     public BigDecimal totalAmount = BigDecimal.ZERO;

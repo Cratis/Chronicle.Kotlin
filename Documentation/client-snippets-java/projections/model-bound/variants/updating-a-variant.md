@@ -8,31 +8,31 @@ import io.cratis.chronicle.projections.VariantOf;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record MbVariantUpdatingPullRequestCreated(String pullRequestUrl) {}
+record PullRequestCreated(String pullRequestUrl) {}
 
 @EventType
-record MbVariantUpdatingBuildCompleted(String buildStatus) {}
+record BuildCompleted(String buildStatus) {}
 
 class MbVariantUpdatingWorkItem {}
 
 /**
- * buildStatus is mapped from MbVariantUpdatingBuildCompleted - an event that is NOT this variant's
+ * buildStatus is mapped from BuildCompleted - an event that is NOT this variant's
  * entering event, so it is automatically reclassified into an update-only join. It can bring an
  * already-active instance up to date, but it can never create one on its own.
  */
 @ReadModel
 @VariantOf(identity = MbVariantUpdatingWorkItem.class, key = "id")
-@EntersOn(eventType = MbVariantUpdatingPullRequestCreated.class)
-@FromEvent(eventType = MbVariantUpdatingPullRequestCreated.class)
-@FromEvent(eventType = MbVariantUpdatingBuildCompleted.class)
+@EntersOn(eventType = PullRequestCreated.class)
+@FromEvent(eventType = PullRequestCreated.class)
+@FromEvent(eventType = BuildCompleted.class)
 class MbVariantUpdatingPullRequestItem {
     @FromEventSourceId
     public String id = "";
 
-    @SetFrom(propertyPath = "pullRequestUrl", eventType = MbVariantUpdatingPullRequestCreated.class)
+    @SetFrom(propertyPath = "pullRequestUrl", eventType = PullRequestCreated.class)
     public String pullRequestUrl = "";
 
-    @SetFrom(propertyPath = "buildStatus", eventType = MbVariantUpdatingBuildCompleted.class)
+    @SetFrom(propertyPath = "buildStatus", eventType = BuildCompleted.class)
     public String buildStatus = "";
 }
 ```

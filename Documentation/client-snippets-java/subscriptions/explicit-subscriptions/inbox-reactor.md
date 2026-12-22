@@ -4,11 +4,11 @@ import io.cratis.chronicle.events.EventType;
 import io.cratis.chronicle.observation.Reactor;
 
 @EventType
-record SubscriptionsExplicitOrderPlaced(String orderId, double amount) {}
+record OrderPlaced(String orderId, double amount) {}
 
 @Reactor
 class SubscriptionsExplicitIncomingOrdersReactor {
-    void orderPlaced(SubscriptionsExplicitOrderPlaced event, EventContext context) {
+    void orderPlaced(OrderPlaced event, EventContext context) {
         handleIncomingOrder(event.orderId(), event.amount());
     }
 

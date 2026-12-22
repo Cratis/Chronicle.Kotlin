@@ -4,10 +4,10 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class DecFunctionsUserLoggedIn(val username: String)
+data class UserLoggedIn(val username: String)
 
 @EventType
-data class DecFunctionsUserPerformedAction(val username: String, val actionType: String)
+data class UserPerformedAction(val username: String, val actionType: String)
 
 data class DecFunctionsUserActivity(
     val username: String = "",
@@ -19,10 +19,10 @@ class DecFunctionsUserActivityProjection : IProjectionFor<DecFunctionsUserActivi
     override fun define(builder: IProjectionBuilderFor<DecFunctionsUserActivity>) {
         builder
             .autoMap()
-            .from(DecFunctionsUserLoggedIn::class) {
+            .from(UserLoggedIn::class) {
                 it.count(DecFunctionsUserActivity::loginCount)
             }
-            .from(DecFunctionsUserPerformedAction::class) {
+            .from(UserPerformedAction::class) {
                 it.count(DecFunctionsUserActivity::actionCount)
             }
     }

@@ -5,24 +5,24 @@ import io.cratis.chronicle.projections.SetValue
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbSetValueThingHappened(val placeholder: Boolean = true)
+data class ItemAdded(val placeholder: Boolean = true)
 
 @ReadModel
-@FromEvent(MbSetValueThingHappened::class)
+@FromEvent(ItemAdded::class)
 data class MbSetValueThing(
-    @SetValue(MbSetValueThingHappened::class, value = "pending")
+    @SetValue(ItemAdded::class, value = "pending")
     val statusLabel: String = "",
 
     // Kotlin annotation parameters can only be compile-time constants of a fixed set of types, so
     // SetValue always carries its constant as a string - a numeric or boolean value is written out
     // as its literal text and interpreted against the property's declared type.
-    @SetValue(MbSetValueThingHappened::class, value = "42")
+    @SetValue(ItemAdded::class, value = "42")
     val priority: Int = 0,
 
-    @SetValue(MbSetValueThingHappened::class, value = "true")
+    @SetValue(ItemAdded::class, value = "true")
     val isActive: Boolean = false,
 
-    @SetValue(MbSetValueThingHappened::class, value = "3.14")
+    @SetValue(ItemAdded::class, value = "3.14")
     val score: Double = 0.0
 )
 ```

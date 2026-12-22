@@ -5,7 +5,7 @@ import io.cratis.chronicle.java.AppendOptionsBuilder;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record ReactorsFilteringOrderPlaced(double totalAmount) {}
+record OrderPlaced(double totalAmount) {}
 
 class ReactorsFilteringMetadataExampleService {
     private final IEventLog eventLog;
@@ -18,7 +18,7 @@ class ReactorsFilteringMetadataExampleService {
         EventLogJavaBridge.append(
             eventLog,
             eventSourceId,
-            new ReactorsFilteringOrderPlaced(totalAmount),
+            new OrderPlaced(totalAmount),
             new AppendOptionsBuilder()
                 .tag("priority")
                 .eventSourceType("order")

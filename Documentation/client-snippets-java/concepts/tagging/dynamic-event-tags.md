@@ -5,7 +5,7 @@ import io.cratis.chronicle.java.AppendOptionsBuilder;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record TaggingUserLoggedIn(String userId) {}
+record UserLoggedIn(String userId) {}
 
 class TaggingUserLoginService {
     private final IEventLog eventLog;
@@ -18,7 +18,7 @@ class TaggingUserLoginService {
         EventLogJavaBridge.append(
             eventLog,
             eventSourceId,
-            new TaggingUserLoggedIn("user123"),
+            new UserLoggedIn("user123"),
             new AppendOptionsBuilder().tag("production").tag("critical").build());
     }
 }

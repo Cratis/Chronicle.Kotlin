@@ -6,8 +6,8 @@ import io.cratis.chronicle.projections.SetFrom;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @ReadModel
-@FromEvent(eventType = CrudComparisonCustomerRegistered.class)
-@FromEvent(eventType = CrudComparisonAddressChanged.class)
+@FromEvent(eventType = CustomerRegistered.class)
+@FromEvent(eventType = AddressChanged.class)
 class CrudComparisonCustomerCard {
     @FromEvery(contextProperty = "eventSourceId")
     public String id = "";
@@ -15,10 +15,10 @@ class CrudComparisonCustomerCard {
 
     // AutoMap covers the registration; a relocation also needs its address mapped explicitly,
     // because an event with only a count mapping is not auto-mapped.
-    @SetFrom(propertyPath = "address", eventType = CrudComparisonAddressChanged.class)
+    @SetFrom(propertyPath = "address", eventType = AddressChanged.class)
     public String address = "";
 
-    @Count(eventType = CrudComparisonAddressChanged.class)
+    @Count(eventType = AddressChanged.class)
     public int timesRelocated = 0;
 }
 ```

@@ -12,7 +12,7 @@ class WarehouseEventSourceReactor {
     }
 
     @OnceOnly
-    EventForEventSourceId bookReserved(SideEffectsBookReserved event) {
+    EventForEventSourceId bookReserved(BookReserved event) {
         return new EventForEventSourceId(warehouseId, new StockDecreased(event.isbn(), 1));
     }
 }

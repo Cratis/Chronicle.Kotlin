@@ -12,6 +12,7 @@ on:
       - "**"
     paths:
       - "Documentation/**/*.md"
+      - "Documentation/client-snippet-groups.txt"
       - "Documentation/validate-client-snippets.py"
       - "Documentation/validate-client-snippets.test.mjs"
       - "Source/**"
@@ -21,6 +22,7 @@ on:
     branches: ["main"]
     paths:
       - "Documentation/**/*.md"
+      - "Documentation/client-snippet-groups.txt"
       - "Documentation/validate-client-snippets.py"
       - "Documentation/validate-client-snippets.test.mjs"
       - "Source/**"

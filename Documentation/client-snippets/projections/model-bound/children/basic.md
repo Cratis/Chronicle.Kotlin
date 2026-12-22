@@ -5,7 +5,7 @@ import io.cratis.chronicle.projections.FromEvent
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbChildrenLineItemAdded(
+data class LineItemAdded(
     val itemId: String,
     val productName: String,
     val quantity: Int,
@@ -13,9 +13,9 @@ data class MbChildrenLineItemAdded(
 )
 
 @ReadModel
-@FromEvent(MbChildrenLineItemAdded::class)
+@FromEvent(LineItemAdded::class)
 data class MbChildrenOrder(
-    @ChildrenFrom(MbChildrenLineItemAdded::class, key = "itemId", identifiedBy = "itemId")
+    @ChildrenFrom(LineItemAdded::class, key = "itemId", identifiedBy = "itemId")
     val items: List<MbChildrenLineItem> = emptyList()
 )
 

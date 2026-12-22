@@ -5,21 +5,21 @@ import io.cratis.chronicle.projections.SetValue;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record MbClearingShiftPlanned(String assignee, int hours) {}
+record ShiftPlanned(String assignee, int hours) {}
 
 @EventType
-record MbClearingShiftReleased() {}
+record ShiftReleased() {}
 
 @ReadModel
-@FromEvent(eventType = MbClearingShiftPlanned.class)
+@FromEvent(eventType = ShiftPlanned.class)
 class MbClearingShift {
     // A reference type, so "nobody is assigned" is a state the field can actually hold.
-    @SetValue(eventType = MbClearingShiftReleased.class, clear = true)
+    @SetValue(eventType = ShiftReleased.class, clear = true)
     public String assignee;
 
     // Boxed Integer, for the same reason: 0 hours is a number of hours, not the absence of one. A
     // primitive int could never be cleared this way.
-    @SetValue(eventType = MbClearingShiftReleased.class, clear = true)
+    @SetValue(eventType = ShiftReleased.class, clear = true)
     public Integer hours;
 }
 ```

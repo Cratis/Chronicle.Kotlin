@@ -4,10 +4,10 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class DecNotRewindableUserLoginAttempt(val userId: String, val succeeded: Boolean)
+data class UserLoginAttemptRecorded(val userId: String, val succeeded: Boolean)
 
 @EventType
-data class DecNotRewindablePermissionChange(val userId: String, val permission: String)
+data class PermissionChanged(val userId: String, val permission: String)
 
 data class DecNotRewindableSecurityAuditEntry(
     val auditedAt: String = "",
@@ -22,8 +22,8 @@ class DecNotRewindableSecurityAuditProjection : IProjectionFor<DecNotRewindableS
                 it.set(DecNotRewindableSecurityAuditEntry::auditedAt).toEventContextProperty("occurred")
                 it.set(DecNotRewindableSecurityAuditEntry::sequenceNumber).toEventContextProperty("sequenceNumber")
             }
-            .from(DecNotRewindableUserLoginAttempt::class)
-            .from(DecNotRewindablePermissionChange::class)
+            .from(UserLoginAttemptRecorded::class)
+            .from(PermissionChanged::class)
     }
 }
 ```

@@ -6,7 +6,7 @@ import io.cratis.chronicle.eventSequences.EventSequenceNumber
 import io.cratis.chronicle.eventSequences.concurrency.ConcurrencyScopeBuilder
 
 @EventType
-data class ConcurrencyAccountSettingsUpdated(val settings: String = "")
+data class AccountSettingsUpdated(val settings: String = "")
 
 /**
  * Scopes concurrency to a specific event source type and event stream type, in addition to the
@@ -22,7 +22,7 @@ suspend fun updateAccountSettings(store: IEventStore, accountId: String, setting
 
     store.eventLog.append(
         accountId,
-        ConcurrencyAccountSettingsUpdated(settings),
+        AccountSettingsUpdated(settings),
         AppendOptions(eventSourceType = "BankAccount", eventStreamType = "AccountManagement", concurrencyScope = concurrencyScope)
     )
 }

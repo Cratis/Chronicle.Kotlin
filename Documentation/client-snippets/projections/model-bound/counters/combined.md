@@ -8,31 +8,31 @@ import io.cratis.chronicle.projections.SetFrom
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbCountersItemCreated(val name: String, val initialQuantity: Int)
+data class ItemCreated(val name: String, val initialQuantity: Int)
 
 @EventType
-class MbCountersItemRestocked
+class ItemRestocked
 
 @EventType
-class MbCountersItemSold
+class ItemSold
 
 @ReadModel
-@FromEvent(MbCountersItemCreated::class)
-@FromEvent(MbCountersItemRestocked::class)
-@FromEvent(MbCountersItemSold::class)
+@FromEvent(ItemCreated::class)
+@FromEvent(ItemRestocked::class)
+@FromEvent(ItemSold::class)
 data class MbCountersInventoryItem(
-    @SetFrom("name", MbCountersItemCreated::class)
+    @SetFrom("name", ItemCreated::class)
     val name: String = "",
 
-    @SetFrom("initialQuantity", MbCountersItemCreated::class)
-    @Increment(MbCountersItemRestocked::class)
-    @Decrement(MbCountersItemSold::class)
+    @SetFrom("initialQuantity", ItemCreated::class)
+    @Increment(ItemRestocked::class)
+    @Decrement(ItemSold::class)
     val quantity: Int = 0,
 
-    @Count(MbCountersItemRestocked::class)
+    @Count(ItemRestocked::class)
     val restockCount: Int = 0,
 
-    @Count(MbCountersItemSold::class)
+    @Count(ItemSold::class)
     val salesCount: Int = 0
 )
 ```

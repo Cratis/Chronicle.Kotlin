@@ -42,8 +42,11 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
         return this
     }
 
-    override fun withOAuth(authority: String, clientId: String, clientSecret: String): IExternalServiceBuilder {
-        authorization = Authorization.OAuth(authority, clientId, clientSecret)
+    override fun withOAuth(authority: String, clientId: String, clientSecret: String): IExternalServiceBuilder =
+        withOAuth(authority, clientId, clientSecret, scope = "")
+
+    override fun withOAuth(authority: String, clientId: String, clientSecret: String, scope: String): IExternalServiceBuilder {
+        authorization = Authorization.OAuth(authority, clientId, clientSecret, scope)
         return this
     }
 
@@ -98,6 +101,7 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
                             .setAuthority(auth.authority)
                             .setClientId(auth.clientId)
                             .setClientSecret(auth.clientSecret)
+                            .setScope(auth.scope)
                             .build()
                     )
                 }
@@ -144,8 +148,16 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
     }
 
     private sealed class Authorization {
+        // Final here, so the data classes below do not generate a toString that prints credentials.
+        final override fun toString(): String = "${this::class.simpleName}(redacted)"
+
         data class Basic(val username: String, val password: String) : Authorization()
         data class Bearer(val token: String) : Authorization()
-        data class OAuth(val authority: String, val clientId: String, val clientSecret: String) : Authorization()
+        data class OAuth(
+            val authority: String,
+            val clientId: String,
+            val clientSecret: String,
+            val scope: String,
+        ) : Authorization()
     }
 }

@@ -4,13 +4,13 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor
 import io.cratis.chronicle.projections.IProjectionFor
 
 @EventType
-data class SliceCreatedForNestedBasic(val name: String)
+data class SliceCreated(val name: String)
 
 @EventType
-data class CommandSetForDeclarativeNestedBasic(val name: String, val schema: String)
+data class CommandSet(val name: String, val schema: String)
 
 @EventType
-data class CommandClearedForDeclarativeNestedBasic(val placeholder: Boolean = true)
+data class CommandCleared(val placeholder: Boolean = true)
 
 data class SliceForNestedBasic(
     val name: String = "",
@@ -25,11 +25,11 @@ data class CommandItemForNestedBasic(
 class SliceProjectionForNestedBasic : IProjectionFor<SliceForNestedBasic> {
     override fun define(builder: IProjectionBuilderFor<SliceForNestedBasic>) {
         builder
-            .from(SliceCreatedForNestedBasic::class)
+            .from(SliceCreated::class)
             .nested(SliceForNestedBasic::command, CommandItemForNestedBasic::class) { nested ->
                 nested
-                    .from(CommandSetForDeclarativeNestedBasic::class)
-                    .clearWith(CommandClearedForDeclarativeNestedBasic::class)
+                    .from(CommandSet::class)
+                    .clearWith(CommandCleared::class)
             }
     }
 }

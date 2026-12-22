@@ -3,11 +3,11 @@ import io.cratis.chronicle.compliance.Pii;
 import io.cratis.chronicle.events.EventType;
 
 @EventType
-record ChoosingStyleBookRegistered(String title, String isbn) {}
+record BookRegistered(String title, String isbn) {}
 
 @EventType
-record ChoosingStyleBookBorrowed(@Pii String memberName) {}
+record BookBorrowed(@Pii String memberName) {}
 
 @EventType
-record ChoosingStyleBookReturned() {}
+record BookReturned() {}
 ```

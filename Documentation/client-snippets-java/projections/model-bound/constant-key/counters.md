@@ -7,31 +7,31 @@ import io.cratis.chronicle.projections.Increment;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-class MbConstantKeyOrderPlacedForMetrics {}
+class OrderPlaced {}
 
 @EventType
-class MbConstantKeyUserLoggedIn {}
+class UserLoggedIn {}
 
 @EventType
-class MbConstantKeyUserLoggedOut {}
+class UserLoggedOut {}
 
 @EventType
-class MbConstantKeyErrorOccurred {}
+class ErrorOccurred {}
 
 @ReadModel
-@FromEvent(eventType = MbConstantKeyOrderPlacedForMetrics.class)
-@FromEvent(eventType = MbConstantKeyUserLoggedIn.class)
-@FromEvent(eventType = MbConstantKeyUserLoggedOut.class)
-@FromEvent(eventType = MbConstantKeyErrorOccurred.class)
+@FromEvent(eventType = OrderPlaced.class)
+@FromEvent(eventType = UserLoggedIn.class)
+@FromEvent(eventType = UserLoggedOut.class)
+@FromEvent(eventType = ErrorOccurred.class)
 class MbConstantKeySystemMetrics {
-    @Count(eventType = MbConstantKeyOrderPlacedForMetrics.class, constantKey = "metrics")
+    @Count(eventType = OrderPlaced.class, constantKey = "metrics")
     public int totalOrders = 0;
 
-    @Increment(eventType = MbConstantKeyUserLoggedIn.class, constantKey = "metrics")
-    @Decrement(eventType = MbConstantKeyUserLoggedOut.class, constantKey = "metrics")
+    @Increment(eventType = UserLoggedIn.class, constantKey = "metrics")
+    @Decrement(eventType = UserLoggedOut.class, constantKey = "metrics")
     public int activeSessions = 0;
 
-    @Count(eventType = MbConstantKeyErrorOccurred.class, constantKey = "metrics")
+    @Count(eventType = ErrorOccurred.class, constantKey = "metrics")
     public int totalErrors = 0;
 }
 ```

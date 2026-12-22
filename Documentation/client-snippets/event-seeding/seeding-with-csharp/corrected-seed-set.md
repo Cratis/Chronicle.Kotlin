@@ -9,7 +9,7 @@ suspend fun registerCorrectedSeedSet(eventStore: IEventStore) {
         override fun seed(builder: IEventSeedingBuilder) {
             builder.forEventSource(
                 "user-123",
-                listOf(EvtSeedingUserRegistered("john@example.com", "John Doe"))
+                listOf(UserRegistered("john@example.com", "John Doe"))
             )
         }
     })

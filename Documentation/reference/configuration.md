@@ -28,11 +28,12 @@ data class ChronicleOptions(
 | `autoDiscoverAndRegister` | `true` | Register artifacts on connect |
 | `artifacts` | `ClientArtifacts.default` | What the application is made of |
 | `artifactActivator` | `ArtifactActivator` | How artifacts are created |
-| `openTelemetry` | `null` | Where spans go — see [Tracing](../guides/tracing.md) |
+| `openTelemetry` | `null` | Where spans go and which propagators inject trace context into gRPC calls — see [Tracing](../guides/tracing.md) |
 | `maxReceiveMessageSize` | `100 MiB` | Receive limit (bytes) |
 | `readModelNamingPolicy` | `DefaultReadModelNamingPolicy` | Names each read model's container — see [Read model container names](#read-model-container-names) |
 | `multiplexObservation` | `true` | One stream for all observers, see below |
 | `defaultGraphSinkTypeId` | `Neo4j` | Sink for [graph projections](../guides/graph-projections.md), set with `withDefaultGraphSinkTypeId` |
+| `observerDeliveryScopes` | empty | Scopes every reactor and reducer delivery runs in, set with `withObserverDeliveryScopes`, see [Rehearsals](../guides/rehearsals.md) |
 
 `programIdentifier` is a human-readable label that shows up in diagnostics. When
 you set it, it is also who the client registers projections as: the client then
@@ -54,8 +55,8 @@ ChronicleOptions.development().withoutAutoRegistration()
 ChronicleOptions.development().withArtifactsFrom("com.acme.ordering")
 ```
 
-`readModelNamingPolicy`, `defaultGraphSinkTypeId` and `multiplexObservation`
-are not constructor parameters. Set them with `withReadModelNamingPolicy`,
+`readModelNamingPolicy`, `defaultGraphSinkTypeId`, `multiplexObservation`
+and `observerDeliveryScopes` are not constructor parameters. Set them with `withReadModelNamingPolicy`,
 described below, `withDefaultGraphSinkTypeId(sinkTypeId)` and
 `withMultiplexObservation(enabled)`. `copy` does not carry them over,
 so set them again after copying. `defaultGraphSinkTypeId` is the sink graph

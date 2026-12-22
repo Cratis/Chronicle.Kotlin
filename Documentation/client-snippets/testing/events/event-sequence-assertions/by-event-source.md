@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 @EventType
-data class TestingSeqByEventSourceAuthorRegistered(val name: String)
+data class AuthorRegistered(val name: String)
 
 class ByEventSourceTests {
 
@@ -17,11 +17,11 @@ class ByEventSourceTests {
         val author1 = "author-1"
         val author2 = "author-2"
 
-        scenario.eventLog.append(author1, TestingSeqByEventSourceAuthorRegistered("Jane Smith"))
-        scenario.eventLog.append(author2, TestingSeqByEventSourceAuthorRegistered("John Doe"))
+        scenario.eventLog.append(author1, AuthorRegistered("Jane Smith"))
+        scenario.eventLog.append(author2, AuthorRegistered("John Doe"))
 
-        val first = scenario.shouldHaveAppended<TestingSeqByEventSourceAuthorRegistered>(author1) { it.name == "Jane Smith" }
-        val second = scenario.shouldHaveAppended<TestingSeqByEventSourceAuthorRegistered>(author2) { it.name == "John Doe" }
+        val first = scenario.shouldHaveAppended<AuthorRegistered>(author1) { it.name == "Jane Smith" }
+        val second = scenario.shouldHaveAppended<AuthorRegistered>(author2) { it.name == "John Doe" }
 
         assertEquals("Jane Smith", first.name)
         assertEquals("John Doe", second.name)

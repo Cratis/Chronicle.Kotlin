@@ -9,9 +9,9 @@ import io.cratis.chronicle.observation.Tag
 @Tag("Webhook")
 @Reactor
 class TaggingByCommunicationChannelExample {
-    fun on(event: TaggingByCommunicationChannelMessageSent) { }
+    fun on(event: MessageSent) { }
 }
 
 @EventType
-data class TaggingByCommunicationChannelMessageSent(val id: String = "")
+data class MessageSent(val id: String = "")
 ```

@@ -7,10 +7,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 @EventType
-data class TestingSeqAtPositionAuthorRegistered(val name: String)
+data class AuthorRegistered(val name: String)
 
 @EventType
-data class TestingSeqAtPositionBookAdded(val title: String)
+data class BookAdded(val title: String)
 
 class AppendedEventAtPositionTests {
 
@@ -19,12 +19,12 @@ class AppendedEventAtPositionTests {
         val scenario = EventScenario()
         val authorId = "author-1"
 
-        scenario.eventLog.append(authorId, TestingSeqAtPositionAuthorRegistered("Jane Smith"))
-        scenario.eventLog.append(authorId, TestingSeqAtPositionBookAdded("Clean Code"))
+        scenario.eventLog.append(authorId, AuthorRegistered("Jane Smith"))
+        scenario.eventLog.append(authorId, BookAdded("Clean Code"))
 
         val events = scenario.eventLog.events
-        val author = chronicleGson.fromJson(events[0].content, TestingSeqAtPositionAuthorRegistered::class.java)
-        val book = chronicleGson.fromJson(events[1].content, TestingSeqAtPositionBookAdded::class.java)
+        val author = chronicleGson.fromJson(events[0].content, AuthorRegistered::class.java)
+        val book = chronicleGson.fromJson(events[1].content, BookAdded::class.java)
 
         assertEquals("Jane Smith", author.name)
         assertEquals("Clean Code", book.title)

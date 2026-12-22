@@ -4,5 +4,5 @@ import io.cratis.chronicle.events.EventType;
 
 @EventType
 @Unique
-public record UcUserRegisteredOnce(String email, String displayName) {}
+public record UserRegistered(String email, String displayName) {}
 ```

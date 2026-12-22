@@ -4,10 +4,10 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record DeclAggArrangementSet(String location) {}
+record WorkArrangementSet(String location) {}
 
 @EventType
-record DeclAggCandidateSubmitted(String name, String location) {}
+record CandidateSubmitted(String name, String location) {}
 
 class DeclAggAssignmentSummary {
     public String location = "";
@@ -18,8 +18,8 @@ class DeclAggAssignmentProjection implements IProjectionFor<DeclAggAssignmentSum
     @Override
     public void define(IProjectionBuilderFor<DeclAggAssignmentSummary> builder) {
         builder
-            .from(DeclAggArrangementSet.class)
-            .from(DeclAggCandidateSubmitted.class, fb -> {
+            .from(WorkArrangementSet.class)
+            .from(CandidateSubmitted.class, fb -> {
                 fb.count("candidateCount");
             });
     }

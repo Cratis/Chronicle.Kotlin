@@ -5,13 +5,13 @@ import io.cratis.chronicle.projections.IProjectionFor
 import io.cratis.chronicle.projections.Projection
 
 @EventType
-data class DecFromEventSequencePackageCreated(val packageId: String)
+data class PackageCreated(val packageId: String)
 
 @EventType
-data class DecFromEventSequencePackageShipped(val packageId: String, val shippedAt: String)
+data class PackageShipped(val packageId: String, val shippedAt: String)
 
 @EventType
-data class DecFromEventSequencePackageDelivered(val packageId: String, val deliveredAt: String)
+data class PackageDelivered(val packageId: String, val deliveredAt: String)
 
 data class DecFromEventSequenceShipping(
     val packageId: String = "",
@@ -24,9 +24,9 @@ data class DecFromEventSequenceShipping(
 class DecFromEventSequenceMultiOrderProjection : IProjectionFor<DecFromEventSequenceOrder> {
     override fun define(builder: IProjectionBuilderFor<DecFromEventSequenceOrder>) {
         builder
-            .from(DecFromEventSequenceOrderCreated::class)
-            .from(DecFromEventSequenceOrderUpdated::class)
-            .from(DecFromEventSequenceOrderShipped::class)
+            .from(OrderCreated::class)
+            .from(OrderUpdated::class)
+            .from(OrderShipped::class)
     }
 }
 
@@ -35,9 +35,9 @@ class DecFromEventSequenceMultiOrderProjection : IProjectionFor<DecFromEventSequ
 class DecFromEventSequenceShippingProjection : IProjectionFor<DecFromEventSequenceShipping> {
     override fun define(builder: IProjectionBuilderFor<DecFromEventSequenceShipping>) {
         builder
-            .from(DecFromEventSequencePackageCreated::class)
-            .from(DecFromEventSequencePackageShipped::class)
-            .from(DecFromEventSequencePackageDelivered::class)
+            .from(PackageCreated::class)
+            .from(PackageShipped::class)
+            .from(PackageDelivered::class)
     }
 }
 ```

@@ -5,7 +5,7 @@ import io.cratis.chronicle.observation.Reactor;
 import io.cratis.chronicle.observation.Tag;
 
 @EventType
-record TaggingReactorsProductStockChanged(String productId, int newQuantity) {}
+record ProductStockChanged(String productId, int newQuantity) {}
 
 interface TaggingReactorsInventoryApi {
     void updateStock(String productId, int newQuantity);
@@ -22,7 +22,7 @@ class TaggingReactorsInventorySyncReactor {
         this.inventoryApi = inventoryApi;
     }
 
-    void stockChanged(TaggingReactorsProductStockChanged event, EventContext context) {
+    void stockChanged(ProductStockChanged event, EventContext context) {
         inventoryApi.updateStock(event.productId(), event.newQuantity());
     }
 }

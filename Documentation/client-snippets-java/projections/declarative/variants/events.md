@@ -2,8 +2,8 @@
 import io.cratis.chronicle.events.EventType;
 
 @EventType
-record DecVariantIssueCreated(String title) {}
+record IssueCreated(String title) {}
 
 @EventType
-record DecVariantPullRequestCreated(String pullRequestUrl) {}
+record PullRequestCreated(String pullRequestUrl) {}
 ```

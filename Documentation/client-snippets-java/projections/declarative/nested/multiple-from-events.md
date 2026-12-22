@@ -4,19 +4,19 @@ import io.cratis.chronicle.projections.IProjectionBuilderFor;
 import io.cratis.chronicle.projections.IProjectionFor;
 
 @EventType
-record SliceCreatedForNestedUpdates(String name) {}
+record SliceCreated(String name) {}
 
 @EventType
-record CommandSetForNestedUpdates(String name, String schema) {}
+record CommandSet(String name, String schema) {}
 
 @EventType
-record CommandRenamedForNestedUpdates(String newName) {}
+record CommandRenamed(String newName) {}
 
 @EventType
-record CommandSchemaUpdatedForNestedUpdates(String updatedSchema) {}
+record CommandSchemaUpdated(String updatedSchema) {}
 
 @EventType
-record CommandClearedForNestedUpdates() {}
+record CommandCleared() {}
 
 record SliceForNestedUpdates(String name, CommandItemForNestedUpdates command) {}
 
@@ -26,17 +26,17 @@ class SliceProjectionForNestedUpdates implements IProjectionFor<SliceForNestedUp
     @Override
     public void define(IProjectionBuilderFor<SliceForNestedUpdates> builder) {
         builder
-            .from(SliceCreatedForNestedUpdates.class)
+            .from(SliceCreated.class)
             .nested("command", CommandItemForNestedUpdates.class, nested -> {
                 nested
-                    .from(CommandSetForNestedUpdates.class)
-                    .from(CommandRenamedForNestedUpdates.class, fb -> {
+                    .from(CommandSet.class)
+                    .from(CommandRenamed.class, fb -> {
                         fb.<String>set("name").toProperty("newName");
                     })
-                    .from(CommandSchemaUpdatedForNestedUpdates.class, fb -> {
+                    .from(CommandSchemaUpdated.class, fb -> {
                         fb.<String>set("schema").toProperty("updatedSchema");
                     })
-                    .clearWith(CommandClearedForNestedUpdates.class);
+                    .clearWith(CommandCleared.class);
             });
     }
 }

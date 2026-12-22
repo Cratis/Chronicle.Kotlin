@@ -5,10 +5,10 @@ import io.cratis.chronicle.projections.FromEvery;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record AuditableInventoryChangedForEvery(String reason) {}
+record InventoryChanged(String reason) {}
 
 @ReadModel
-@FromEvent(eventType = AuditableInventoryChangedForEvery.class)
+@FromEvent(eventType = InventoryChanged.class)
 class AuditableInventoryStatusFromEvery {
     @FromEvery(contextProperty = "occurred")
     public String lastModified = "";

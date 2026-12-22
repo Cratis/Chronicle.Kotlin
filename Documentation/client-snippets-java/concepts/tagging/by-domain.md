@@ -9,9 +9,9 @@ import io.cratis.chronicle.observation.Tag;
 @Tag("Shipping")
 @Reactor
 class TaggingByDomainExample {
-    void on(TaggingByDomainOrderPlaced event) { }
+    void on(OrderPlaced event) { }
 }
 
 @EventType
-record TaggingByDomainOrderPlaced(String id) {}
+record OrderPlaced(String id) {}
 ```

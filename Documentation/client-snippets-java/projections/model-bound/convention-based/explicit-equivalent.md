@@ -5,10 +5,10 @@ import io.cratis.chronicle.projections.SetFrom;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record ExplicitConventionUserRegistered(String name, String email, String registeredAt) {}
+record UserRegistered(String name, String email, String registeredAt) {}
 
 @ReadModel
-@FromEvent(eventType = ExplicitConventionUserRegistered.class)
+@FromEvent(eventType = UserRegistered.class)
 class ExplicitConventionUser {
     @SetFrom(propertyPath = "name")
     public String name = "";

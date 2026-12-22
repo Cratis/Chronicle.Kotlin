@@ -7,9 +7,9 @@ import io.cratis.chronicle.projections.Projection
 class DecFromEventSequenceOrderProjection : IProjectionFor<DecFromEventSequenceOrder> {
     override fun define(builder: IProjectionBuilderFor<DecFromEventSequenceOrder>) {
         builder
-            .from(DecFromEventSequenceOrderCreated::class)
-            .from(DecFromEventSequenceOrderUpdated::class)
-            .from(DecFromEventSequenceOrderShipped::class)
+            .from(OrderCreated::class)
+            .from(OrderUpdated::class)
+            .from(OrderShipped::class)
     }
 }
 ```

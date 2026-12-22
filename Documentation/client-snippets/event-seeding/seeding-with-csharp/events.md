@@ -2,14 +2,14 @@
 import io.cratis.chronicle.events.EventType
 
 @EventType
-data class EvtSeedingUserRegistered(val email: String, val displayName: String)
+data class UserRegistered(val email: String, val displayName: String)
 
 @EventType
-data class EvtSeedingEmailVerified(val email: String)
+data class EmailVerified(val email: String)
 
 @EventType
-data class EvtSeedingProfileUpdated(val displayName: String)
+data class ProfileUpdated(val displayName: String)
 
 @EventType
-data class EvtSeedingOrderPlaced(val userId: String, val amount: Double)
+data class OrderPlaced(val userId: String, val amount: Double)
 ```

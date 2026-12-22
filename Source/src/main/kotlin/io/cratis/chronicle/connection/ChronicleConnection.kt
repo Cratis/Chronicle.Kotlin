@@ -4,8 +4,11 @@
 package io.cratis.chronicle.connection
 
 import io.cratis.chronicle.ChronicleOptions.Companion.DEFAULT_MAX_MESSAGE_SIZE
+import io.grpc.ClientInterceptor
 import io.grpc.Grpc
 import io.grpc.ManagedChannel
+import io.opentelemetry.api.GlobalOpenTelemetry
+import io.opentelemetry.api.OpenTelemetry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.TimeUnit
@@ -53,6 +56,9 @@ class ChronicleConnection @JvmOverloads constructor(
      * set it before the first observer starts.
      */
     internal var multiplexObservation: Boolean = true
+
+    /** Where the propagators that inject trace context into calls come from; the global ones when not set. */
+    internal var openTelemetry: OpenTelemetry? = null
 
     /** Who this client registers projections as. Empty when the program did not name itself; set before connecting. */
     internal var registrant: String = ""
@@ -104,7 +110,7 @@ class ChronicleConnection @JvmOverloads constructor(
             connectionString.createCredentials(tls)
         )
         maxReceiveMessageSize?.let { builder.maxInboundMessageSize(it) }
-        builder.intercept(BearerTokenInterceptor(createTokenProvider(address)))
+        builder.intercept(interceptorsFor(address))
         val managed = builder.build()
         try {
             capabilities = if (connectionString.skipCompatibilityCheck) emptySet() else CompatibilityPreflight.verify(managed)
@@ -114,6 +120,12 @@ class ChronicleConnection @JvmOverloads constructor(
             throw error
         }
     }
+
+    /** The interceptors every call on a channel dialed for [address] goes through. */
+    internal fun interceptorsFor(address: ChronicleServerAddress): List<ClientInterceptor> = listOf(
+        BearerTokenInterceptor(createTokenProvider(address)),
+        TraceContextInterceptor { openTelemetry?.propagators ?: GlobalOpenTelemetry.getOrNoop().propagators }
+    )
 
     /**
      * Drops the current channel and dials a fresh one.

@@ -9,7 +9,7 @@ data class FilteringPremiumOrderTotals(val count: Int = 0, val total: Double = 0
 @FilterEventsByTag("premium")
 class FilteringPremiumOrderTotalsReducer {
     fun placed(
-        event: FilteringWithReactorOrderPlaced,
+        event: OrderPlaced,
         current: FilteringPremiumOrderTotals?,
         context: EventContext
     ): FilteringPremiumOrderTotals =

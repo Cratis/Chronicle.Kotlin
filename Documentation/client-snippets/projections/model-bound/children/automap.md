@@ -5,7 +5,7 @@ import io.cratis.chronicle.projections.FromEvent
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class MbChildrenAutoMapLineItemAdded(
+data class LineItemAdded(
     val itemId: String,
     val productName: String,
     val quantity: Int,
@@ -13,16 +13,16 @@ data class MbChildrenAutoMapLineItemAdded(
 )
 
 @ReadModel
-@FromEvent(MbChildrenAutoMapLineItemAdded::class)
+@FromEvent(LineItemAdded::class)
 data class MbChildrenAutoMapOrder(
-    @ChildrenFrom(MbChildrenAutoMapLineItemAdded::class, key = "itemId", identifiedBy = "itemId")
+    @ChildrenFrom(LineItemAdded::class, key = "itemId", identifiedBy = "itemId")
     val items: List<MbChildrenAutoMapLineItem> = emptyList()
 )
 
 data class MbChildrenAutoMapLineItem(
     val itemId: String = "",
-    val productName: String = "",  // Automatically mapped from MbChildrenAutoMapLineItemAdded.productName
-    val quantity: Int = 0,          // Automatically mapped from MbChildrenAutoMapLineItemAdded.quantity
-    val price: Double = 0.0         // Automatically mapped from MbChildrenAutoMapLineItemAdded.price
+    val productName: String = "",  // Automatically mapped from LineItemAdded.productName
+    val quantity: Int = 0,          // Automatically mapped from LineItemAdded.quantity
+    val price: Double = 0.0         // Automatically mapped from LineItemAdded.price
 )
 ```

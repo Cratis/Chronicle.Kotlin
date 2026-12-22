@@ -10,7 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @EventType
-record PassiveReducersPaymentReceived(String category, double amount) {}
+record PaymentReceived(String category, double amount) {}
 
 @ReadModel
 record PassiveReducersMonthlyRevenueReport(
@@ -25,7 +25,7 @@ record PassiveReducersMonthlyRevenueReport(
 
 @Reducer(isActive = false)
 class PassiveReducersMonthlyRevenueReportReducer {
-    PassiveReducersMonthlyRevenueReport received(PassiveReducersPaymentReceived event, PassiveReducersMonthlyRevenueReport current, EventContext context) {
+    PassiveReducersMonthlyRevenueReport received(PaymentReceived event, PassiveReducersMonthlyRevenueReport current, EventContext context) {
         double revenue = current == null ? 0.0 : current.totalRevenue();
         Map<String, Double> byCategory = new HashMap<>(current == null ? Map.of() : current.revenueByCategory());
         byCategory.merge(event.category(), event.amount(), Double::sum);

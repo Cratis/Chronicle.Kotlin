@@ -6,7 +6,7 @@ import io.cratis.chronicle.projections.IProjectionFor;
 import java.math.BigDecimal;
 
 @EventType
-record DecFunctionsTransaction(BigDecimal amount) {}
+record TransactionCompleted(BigDecimal amount) {}
 
 class DecFunctionsTransactionSummary {
     public int transactionCount = 0;
@@ -18,7 +18,7 @@ class DecFunctionsTransactionSummaryProjection implements IProjectionFor<DecFunc
     @Override
     public void define(IProjectionBuilderFor<DecFunctionsTransactionSummary> builder) {
         builder
-            .from(DecFunctionsTransaction.class, fb -> {
+            .from(TransactionCompleted.class, fb -> {
                 fb.count("transactionCount");
                 fb.add("totalAmount").with("amount");
                 fb.increment("processedEvents");

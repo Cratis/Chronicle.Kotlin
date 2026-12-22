@@ -7,11 +7,11 @@ import io.cratis.chronicle.seeding.Seeder
 class EvtSeedingMultipleSameTypeSeeding : ICanSeedEvents {
     override fun seed(builder: IEventSeedingBuilder) {
         builder.forEventType(
-            EvtSeedingUserRegistered::class,
+            UserRegistered::class,
             "user-123",
             listOf(
-                EvtSeedingUserRegistered("john@example.com", "John"),
-                EvtSeedingUserRegistered("jane@example.com", "Jane")
+                UserRegistered("john@example.com", "John"),
+                UserRegistered("jane@example.com", "Jane")
             )
         )
     }

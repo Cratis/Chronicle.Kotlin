@@ -7,10 +7,10 @@ import io.cratis.chronicle.eventSequences.EventSequenceNumber
 import io.cratis.chronicle.eventSequences.operations.forEventSourceId
 
 @EventType
-class ConcurrencyAccountValidated
+class AccountValidated
 
 @EventType
-class ConcurrencyAccountProcessed
+class AccountProcessed
 
 /**
  * Composes two events against the same event source, with a shared concurrency scope narrowed
@@ -21,11 +21,11 @@ suspend fun processAccountBatch(store: IEventStore, accountId: String) {
         .forEventSourceId(accountId) {
             withConcurrencyScope {
                 withSequenceNumber(EventSequenceNumber(30))
-                withEventType(EventTypeDescriptor(EventTypeId("ConcurrencyAccountProcessed")))
-                withEventType(EventTypeDescriptor(EventTypeId("ConcurrencyAccountValidated")))
+                withEventType(EventTypeDescriptor(EventTypeId("AccountProcessed")))
+                withEventType(EventTypeDescriptor(EventTypeId("AccountValidated")))
             }
-            append(ConcurrencyAccountValidated())
-            append(ConcurrencyAccountProcessed())
+            append(AccountValidated())
+            append(AccountProcessed())
         }
         .perform()
 }

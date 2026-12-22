@@ -7,10 +7,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 @EventType
-data class TestingSeqFullExampleAuthorRegistered(val name: String)
+data class AuthorRegistered(val name: String)
 
 @EventType
-data class TestingSeqFullExampleBookAdded(val title: String)
+data class BookAdded(val title: String)
 
 class RegisteringAnAuthorAndAddingABookTests {
 
@@ -19,13 +19,13 @@ class RegisteringAnAuthorAndAddingABookTests {
         val scenario = EventScenario()
         val authorId = "author-1"
 
-        scenario.eventLog.append(authorId, TestingSeqFullExampleAuthorRegistered("Jane Smith"))
-        scenario.eventLog.append(authorId, TestingSeqFullExampleBookAdded("Clean Code"))
+        scenario.eventLog.append(authorId, AuthorRegistered("Jane Smith"))
+        scenario.eventLog.append(authorId, BookAdded("Clean Code"))
 
         assertEquals(1L, scenario.eventLog.getTailSequenceNumber().value)
 
-        val author = scenario.shouldHaveAppended<TestingSeqFullExampleAuthorRegistered>(authorId) { it.name == "Jane Smith" }
-        val book = scenario.shouldHaveAppended<TestingSeqFullExampleBookAdded>(authorId) { it.title == "Clean Code" }
+        val author = scenario.shouldHaveAppended<AuthorRegistered>(authorId) { it.name == "Jane Smith" }
+        val book = scenario.shouldHaveAppended<BookAdded>(authorId) { it.title == "Clean Code" }
 
         assertEquals("Jane Smith", author.name)
         assertEquals("Clean Code", book.title)

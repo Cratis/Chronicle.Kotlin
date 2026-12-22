@@ -32,6 +32,7 @@ public final class io/cratis/chronicle/ChronicleOptions {
 	public static final fun development ()Lio/cratis/chronicle/ChronicleOptions;
 	public fun equals (Ljava/lang/Object;)Z
 	public static final fun fromConnectionString (Ljava/lang/String;)Lio/cratis/chronicle/ChronicleOptions;
+	public final fun getAppendOutcomeObservers ()Ljava/util/List;
 	public final fun getArtifactActivator ()Lio/cratis/chronicle/artifacts/IArtifactActivator;
 	public final fun getArtifacts ()Lio/cratis/chronicle/artifacts/IClientArtifacts;
 	public final fun getAutoDiscoverAndRegister ()Z
@@ -46,6 +47,8 @@ public final class io/cratis/chronicle/ChronicleOptions {
 	public final fun getReadModelNamingPolicy ()Lio/cratis/chronicle/readModels/ReadModelNamingPolicy;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+	public final fun withAppendOutcomeObservers (Ljava/util/List;)Lio/cratis/chronicle/ChronicleOptions;
+	public final fun withAppendOutcomeObservers ([Lio/cratis/chronicle/eventSequences/IAppendOutcomeObserver;)Lio/cratis/chronicle/ChronicleOptions;
 	public final fun withArtifactsFrom ([Ljava/lang/String;)Lio/cratis/chronicle/ChronicleOptions;
 	public final fun withDefaultGraphSinkTypeId (Ljava/lang/String;)Lio/cratis/chronicle/ChronicleOptions;
 	public final fun withMaxReceiveMessageSize (Ljava/lang/Integer;)Lio/cratis/chronicle/ChronicleOptions;
@@ -1218,6 +1221,35 @@ public final class io/cratis/chronicle/diagnostics/ChronicleTraces$Companion {
 	public final fun getSEQUENCE_NUMBER ()Lio/opentelemetry/api/common/AttributeKey;
 }
 
+public final class io/cratis/chronicle/diagnostics/WellKnownTelemetryNames {
+	public static final field APPEND Ljava/lang/String;
+	public static final field APPEND_MANY Ljava/lang/String;
+	public static final field APPEND_OUTCOME Ljava/lang/String;
+	public static final field COMPENSATE Ljava/lang/String;
+	public static final field CORRELATION_ID Ljava/lang/String;
+	public static final field ERROR_TYPE Ljava/lang/String;
+	public static final field EVENT_COUNT Ljava/lang/String;
+	public static final field EVENT_SEQUENCE_ID Ljava/lang/String;
+	public static final field EVENT_SOURCE_TYPE Ljava/lang/String;
+	public static final field EVENT_STORE Ljava/lang/String;
+	public static final field EVENT_TYPE_GENERATION Ljava/lang/String;
+	public static final field EVENT_TYPE_ID Ljava/lang/String;
+	public static final field EXCEPTION_EVENT Ljava/lang/String;
+	public static final field EXCEPTION_TYPE Ljava/lang/String;
+	public static final field INSTANCE Lio/cratis/chronicle/diagnostics/WellKnownTelemetryNames;
+	public static final field NAMESPACE Ljava/lang/String;
+	public static final field OBSERVER_ID Ljava/lang/String;
+	public static final field OBSERVER_OUTCOME Ljava/lang/String;
+	public static final field OBSERVER_TYPE Ljava/lang/String;
+	public static final field OUTCOME_EVENT Ljava/lang/String;
+	public static final field REACTOR_HANDLE Ljava/lang/String;
+	public static final field REDUCER_HANDLE Ljava/lang/String;
+	public static final field REPLAY Ljava/lang/String;
+	public static final field SCHEDULE_APPEND Ljava/lang/String;
+	public static final field SCOPE Ljava/lang/String;
+	public static final field SEQUENCE_NUMBER Ljava/lang/String;
+}
+
 public final class io/cratis/chronicle/eventSequences/AppendError {
 	public static final field COMPENSATED_EVENT_NOT_FOUND Ljava/lang/String;
 	public static final field Companion Lio/cratis/chronicle/eventSequences/AppendError$Companion;
@@ -1612,6 +1644,10 @@ public final class io/cratis/chronicle/eventSequences/EventSequenceNumber$Compan
 	public final fun getMax-hvNBoNI ()J
 	public final fun getUnavailable-hvNBoNI ()J
 	public final fun getUnset-hvNBoNI ()J
+}
+
+public abstract interface class io/cratis/chronicle/eventSequences/IAppendOutcomeObserver {
+	public abstract fun onAppended-1-tBlMs (Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public abstract interface class io/cratis/chronicle/eventSequences/IEventLog : io/cratis/chronicle/eventSequences/IEventSequence {
@@ -2208,6 +2244,8 @@ public final class io/cratis/chronicle/events/EventContext {
 	public synthetic fun <init> (JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchReference;)V
 	public synthetic fun <init> (JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchReference;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchReference;Lio/cratis/chronicle/events/EventTypeGeneration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchReference;Lio/cratis/chronicle/events/EventTypeGeneration;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()J
 	public final fun component10 ()Ljava/lang/String;
 	public final fun component11 ()Ljava/lang/String;
@@ -2221,6 +2259,7 @@ public final class io/cratis/chronicle/events/EventContext {
 	public final fun component19 ()Lio/cratis/chronicle/branches/RehearsalName;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component20 ()Lio/cratis/chronicle/branches/BranchReference;
+	public final fun component21-8qBuBsQ ()Lio/cratis/chronicle/events/EventTypeGeneration;
 	public final fun component3 ()Lio/cratis/chronicle/events/EventTypeDescriptor;
 	public final fun component4 ()Ljava/time/Instant;
 	public final fun component5 ()Ljava/util/UUID;
@@ -2236,7 +2275,10 @@ public final class io/cratis/chronicle/events/EventContext {
 	public static synthetic fun copy$default (Lio/cratis/chronicle/events/EventContext;JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lio/cratis/chronicle/events/EventContext;
 	public static synthetic fun copy$default (Lio/cratis/chronicle/events/EventContext;JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;ILjava/lang/Object;)Lio/cratis/chronicle/events/EventContext;
 	public static synthetic fun copy$default (Lio/cratis/chronicle/events/EventContext;JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchReference;ILjava/lang/Object;)Lio/cratis/chronicle/events/EventContext;
+	public final fun copy-JY-L0Uk (JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchReference;Lio/cratis/chronicle/events/EventTypeGeneration;)Lio/cratis/chronicle/events/EventContext;
+	public static synthetic fun copy-JY-L0Uk$default (Lio/cratis/chronicle/events/EventContext;JLjava/lang/String;Lio/cratis/chronicle/events/EventTypeDescriptor;Ljava/time/Instant;Ljava/util/UUID;Lio/cratis/chronicle/identity/Identity;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Lio/cratis/chronicle/events/EventObservationState;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;Lio/cratis/chronicle/branches/RehearsalName;Lio/cratis/chronicle/branches/BranchReference;Lio/cratis/chronicle/events/EventTypeGeneration;ILjava/lang/Object;)Lio/cratis/chronicle/events/EventContext;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAppendedGeneration ()Lio/cratis/chronicle/events/EventTypeGeneration;
 	public final fun getBranch ()Lio/cratis/chronicle/branches/BranchReference;
 	public final fun getCausation ()Ljava/util/List;
 	public final fun getCausedBy ()Lio/cratis/chronicle/identity/Identity;
@@ -2419,6 +2461,7 @@ public final class io/cratis/chronicle/externalServices/ExternalServiceBuilder :
 	public fun withBearerToken (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withOption (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 }
 
@@ -2438,12 +2481,14 @@ public abstract interface class io/cratis/chronicle/externalServices/IExternalSe
 	public abstract fun withBearerToken (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withOption (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 }
 
 public final class io/cratis/chronicle/externalServices/IExternalServiceBuilder$DefaultImpls {
 	public static synthetic fun msSql$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public static synthetic fun postgreSql$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static fun withOAuth (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 }
 
 public abstract interface class io/cratis/chronicle/externalServices/IExternalServicesService {
@@ -3451,6 +3496,14 @@ public final class io/cratis/chronicle/observation/EventBatch : java/util/List, 
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class io/cratis/chronicle/observation/EventGenerationDelivery : java/lang/Enum {
+	public static final field Compatibility Lio/cratis/chronicle/observation/EventGenerationDelivery;
+	public static final field Pinned Lio/cratis/chronicle/observation/EventGenerationDelivery;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/cratis/chronicle/observation/EventGenerationDelivery;
+	public static fun values ()[Lio/cratis/chronicle/observation/EventGenerationDelivery;
+}
+
 public abstract interface annotation class io/cratis/chronicle/observation/EventSequence : java/lang/annotation/Annotation {
 	public static final field Companion Lio/cratis/chronicle/observation/EventSequence$Companion;
 	public abstract fun value ()Ljava/lang/String;
@@ -3546,6 +3599,10 @@ public abstract interface annotation class io/cratis/chronicle/observation/Filte
 
 public abstract interface annotation class io/cratis/chronicle/observation/FilterEventsByTags : java/lang/annotation/Annotation {
 	public abstract fun value ()[Lio/cratis/chronicle/observation/FilterEventsByTag;
+}
+
+public abstract interface annotation class io/cratis/chronicle/observation/GenerationDelivery : java/lang/annotation/Annotation {
+	public abstract fun value ()Lio/cratis/chronicle/observation/EventGenerationDelivery;
 }
 
 public abstract interface class io/cratis/chronicle/observation/ICanBeNotifiedAboutReplay {
@@ -5690,10 +5747,12 @@ public abstract interface class io/cratis/chronicle/webhooks/IWebhookDefinitionB
 	public abstract fun withEventType (Lkotlin/reflect/KClass;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
 	public abstract fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
 	public abstract fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
+	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
 }
 
 public final class io/cratis/chronicle/webhooks/IWebhookDefinitionBuilder$DefaultImpls {
 	public static fun withEventType (Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;Ljava/lang/Class;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
+	public static fun withOAuth (Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
 }
 
 public abstract interface class io/cratis/chronicle/webhooks/IWebhooksService {
@@ -5720,6 +5779,7 @@ public final class io/cratis/chronicle/webhooks/WebhookDefinitionBuilder : io/cr
 	public fun withEventType (Lkotlin/reflect/KClass;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
 	public fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
 	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
+	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/webhooks/IWebhookDefinitionBuilder;
 }
 
 public final class io/cratis/chronicle/webhooks/WebhooksService : io/cratis/chronicle/webhooks/IWebhooksService {

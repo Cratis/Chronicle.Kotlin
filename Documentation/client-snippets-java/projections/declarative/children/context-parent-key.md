@@ -6,10 +6,10 @@ import io.cratis.chronicle.projections.IProjectionFor;
 import java.util.List;
 
 @EventType
-record GroupCreatedWithContextParentKey(String name) {}
+record GroupCreated(String name) {}
 
 @EventType
-record UserAddedWithContextParentKey(String userId, String role) {}
+record UserAdded(String userId, String role) {}
 
 record GroupMemberWithContextParentKey(String userId, String role) {}
 
@@ -19,11 +19,11 @@ class GroupWithContextParentKeyProjection implements IProjectionFor<GroupWithCon
     @Override
     public void define(IProjectionBuilderFor<GroupWithContextParentKey> builder) {
         builder
-            .from(GroupCreatedWithContextParentKey.class)
+            .from(GroupCreated.class)
             .children("members", GroupMemberWithContextParentKey.class, children -> {
                 children.identifiedBy("userId")
                     // The parent key defaults to the event source ID from the context.
-                    .from(UserAddedWithContextParentKey.class, added -> added.usingKey("userId"));
+                    .from(UserAdded.class, added -> added.usingKey("userId"));
             });
     }
 }

@@ -15,12 +15,12 @@ data class EventSourceIdCustomerId(val value: String) : EventSourceId {
 }
 
 @EventType
-data class EventSourceIdOrderPlaced(val customerId: EventSourceIdCustomerId, val total: Double)
+data class OrderPlaced(val customerId: EventSourceIdCustomerId, val total: Double)
 
 class EventSourceIdOrderService(private val eventLog: IEventLog) {
     suspend fun placeOrder(total: Double) {
         val customerId = EventSourceIdCustomerId.new()
-        eventLog.append(customerId, EventSourceIdOrderPlaced(customerId, total))
+        eventLog.append(customerId, OrderPlaced(customerId, total))
     }
 }
 ```

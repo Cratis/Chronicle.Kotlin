@@ -3,7 +3,9 @@
 
 package io.cratis.chronicle.observation
 
+import io.cratis.chronicle.diagnostics.ChronicleOperation
 import io.cratis.chronicle.diagnostics.ChronicleTraces
+import io.cratis.chronicle.diagnostics.TelemetryAttributes
 import io.cratis.chronicle.events.EventContext
 import io.cratis.chronicle.events.EventObservationState
 import io.cratis.chronicle.eventSequences.AppendedEvent
@@ -103,7 +105,7 @@ internal class ReactorEventDispatch(
 
         val batch = EventBatch(observed.map { it.second }).apply { canDefer = context.canDefer }
         try {
-            traces.span("Chronicle observe batch ${method.name}", batchAttributes(batch)) {
+            traces.operation(ChronicleOperation.REACTOR_HANDLE, batchAttributes(batch)) {
                 delivery.run { if (method.takesContextAt(2)) method.invoke(reactor, batch, context) else method.invoke(reactor, batch) }
             }
             problems += batch.outcomes.map { outcome ->
@@ -186,7 +188,11 @@ internal class ReactorEventDispatch(
             // slow shows up as part of what handling the event cost - which is the number anyone
             // reading the trace came for.
             delivery.run {
-                val result = traces.span("Chronicle observe ${context.eventType.id.value}", attributesFor(context)) {
+                val result = traces.operation(
+                    ChronicleOperation.REACTOR_HANDLE,
+                    attributesFor(context),
+                    context.correlationId.toString()
+                ) {
                     val event = chronicleGson.fromJson(appendedEvent.content, handler.eventClass.java)
                     middlewares.invoke(context, event) {
                         handler.invoke(reactor, event, *arguments.resolve(handler, context).toTypedArray())
@@ -203,21 +209,20 @@ internal class ReactorEventDispatch(
     }
 
     /** What a reader of a trace needs to place this invocation: which observer, which event, where. */
-    private fun attributesFor(context: EventContext): Attributes = Attributes.builder()
-        .put(ChronicleTraces.OBSERVER_ID, registration.id)
-        .put(ChronicleTraces.EVENT_TYPE, context.eventType.id.value)
-        .put(ChronicleTraces.EVENT_SOURCE_ID, context.eventSourceId)
-        .put(ChronicleTraces.EVENT_SEQUENCE_ID, registration.eventSequenceId)
-        .put(ChronicleTraces.SEQUENCE_NUMBER, context.sequenceNumber)
-        .put(ChronicleTraces.IS_REPLAY, context.observationState.isReplay)
-        .build()
+    private fun attributesFor(context: EventContext): Attributes = TelemetryAttributes.observation(
+        isReactor = true,
+        observer = registration.id,
+        sequence = registration.eventSequenceId,
+        eventType = context.eventType.id.value,
+        generation = context.eventType.generation.value,
+        sourceType = context.eventSourceType,
+        number = context.sequenceNumber,
+        isReplay = context.observationState.isReplay
+    )
 
     /** What a reader of a trace needs to place a batch: which observer, where, and how many events. */
-    private fun batchAttributes(batch: EventBatch): Attributes = Attributes.builder()
-        .put(ChronicleTraces.OBSERVER_ID, registration.id)
-        .put(ChronicleTraces.EVENT_SEQUENCE_ID, registration.eventSequenceId)
-        .put(ChronicleTraces.EVENT_COUNT, batch.size.toLong())
-        .build()
+    private fun batchAttributes(batch: EventBatch): Attributes =
+        TelemetryAttributes.observationBatch(true, registration.id, registration.eventSequenceId, batch.size)
 
     private fun replayContextFor(partition: String, sequenceNumber: Long) = ReplayContext(
         observerId = registration.id,

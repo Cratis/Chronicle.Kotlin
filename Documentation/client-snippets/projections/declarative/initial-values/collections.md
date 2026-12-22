@@ -6,7 +6,7 @@ import io.cratis.chronicle.projections.IProjectionFor
 data class InitialValuesAddress(val street: String, val city: String)
 
 @EventType
-data class InitialValuesCustomerRegistered(val name: String)
+data class CustomerRegistered(val name: String)
 
 data class InitialValuesCustomerRecord(
     val name: String = "",
@@ -16,7 +16,7 @@ data class InitialValuesCustomerRecord(
 
 class InitialValuesCustomerRecordProjection : IProjectionFor<InitialValuesCustomerRecord> {
     override fun define(builder: IProjectionBuilderFor<InitialValuesCustomerRecord>) {
-        builder.from(InitialValuesCustomerRegistered::class)
+        builder.from(CustomerRegistered::class)
     }
 }
 ```

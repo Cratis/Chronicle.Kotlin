@@ -5,10 +5,10 @@ import io.cratis.chronicle.projections.IProjectionFor
 import java.time.Instant
 
 @EventType
-data class OrderCreatedDeclarativeEveryChildren(val orderNumber: String)
+data class OrderCreated(val orderNumber: String)
 
 @EventType
-data class ItemAddedDeclarativeEveryChildren(
+data class ItemAdded(
     val orderId: String,
     val productId: String,
     val productName: String,
@@ -16,7 +16,7 @@ data class ItemAddedDeclarativeEveryChildren(
 )
 
 @EventType
-data class ItemQuantityChangedDeclarativeEveryChildren(
+data class ItemQuantityChanged(
     val orderId: String,
     val productId: String,
     val quantity: Int
@@ -37,15 +37,15 @@ data class OrderItemDeclarativeEveryChildren(
 class OrderDeclarativeEveryChildrenProjection : IProjectionFor<OrderDeclarativeEveryChildren> {
     override fun define(builder: IProjectionBuilderFor<OrderDeclarativeEveryChildren>) {
         builder
-            .from(OrderCreatedDeclarativeEveryChildren::class)
+            .from(OrderCreated::class)
             .fromEvery { it.set(OrderDeclarativeEveryChildren::lastModified).toEventContextProperty("occurred") }
             .children(OrderDeclarativeEveryChildren::items, OrderItemDeclarativeEveryChildren::class) { children ->
                 children
                     .identifiedBy("productId")
-                    .from(ItemAddedDeclarativeEveryChildren::class) {
+                    .from(ItemAdded::class) {
                         it.usingKey("productId").usingParentKey("orderId")
                     }
-                    .from(ItemQuantityChangedDeclarativeEveryChildren::class) {
+                    .from(ItemQuantityChanged::class) {
                         it.usingKey("productId").usingParentKey("orderId")
                     }
             }

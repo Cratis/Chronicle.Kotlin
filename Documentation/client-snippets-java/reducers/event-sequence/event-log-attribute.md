@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @EventType
-record ReducersEventSequenceLogOrderPlaced(UUID orderId) {}
+record OrderPlaced(UUID orderId) {}
 
 @ReadModel
 record ReducersEventSequenceLocalOrderSummary(int orderCount, Instant lastOrderAt) {}
@@ -18,7 +18,7 @@ record ReducersEventSequenceLocalOrderSummary(int orderCount, Instant lastOrderA
 @EventSequence("event-log")
 class ReducersEventSequenceLocalOrderSummaryReducer {
     ReducersEventSequenceLocalOrderSummary placed(
-            ReducersEventSequenceLogOrderPlaced event,
+            OrderPlaced event,
             ReducersEventSequenceLocalOrderSummary current,
             EventContext context) {
         int count = current == null ? 0 : current.orderCount();

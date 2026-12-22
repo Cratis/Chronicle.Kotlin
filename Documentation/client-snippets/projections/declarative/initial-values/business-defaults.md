@@ -9,7 +9,7 @@ enum class InitialValuesOrderStatus {
 }
 
 @EventType
-data class InitialValuesOrderSubmitted(val customerName: String, val totalAmount: Double)
+data class OrderSubmitted(val customerName: String, val totalAmount: Double)
 
 data class InitialValuesOrderSummary(
     val customerName: String = "",
@@ -20,7 +20,7 @@ data class InitialValuesOrderSummary(
 
 class InitialValuesOrderSummaryProjection : IProjectionFor<InitialValuesOrderSummary> {
     override fun define(builder: IProjectionBuilderFor<InitialValuesOrderSummary>) {
-        builder.from(InitialValuesOrderSubmitted::class)
+        builder.from(OrderSubmitted::class)
     }
 }
 ```

@@ -5,5 +5,5 @@ import io.cratis.chronicle.events.EventType;
 
 @EventType
 @Unique(id = "UniqueUser", message = "A user with this identity has already been registered.")
-record ConstraintsModelBoundUniqueEventTypeNamedUserRegistered(String email, String displayName) {}
+record UserRegistered(String email, String displayName) {}
 ```

@@ -7,10 +7,10 @@ import io.cratis.chronicle.readModels.ReadModel;
 import java.util.UUID;
 
 @EventType
-record EventProcessingMethodDiscoveryOrderCreated(UUID orderId) {}
+record OrderCreated(UUID orderId) {}
 
 @EventType
-record EventProcessingMethodDiscoveryItemAdded(double price) {}
+record ItemAdded(double price) {}
 
 @ReadModel
 record EventProcessingMethodDiscoveryOrderSummary(UUID orderId, double total) {
@@ -24,14 +24,14 @@ class EventProcessingMethodDiscoveryOrderSummaryReducer {
     // Discovery matches on the first parameter's type, not the method name - a descriptive name
     // such as `created` for an OrderCreated event is good practice, not a requirement.
     EventProcessingMethodDiscoveryOrderSummary created(
-            EventProcessingMethodDiscoveryOrderCreated event,
+            OrderCreated event,
             EventProcessingMethodDiscoveryOrderSummary current,
             EventContext context) {
         return new EventProcessingMethodDiscoveryOrderSummary(event.orderId(), 0.0);
     }
 
     EventProcessingMethodDiscoveryOrderSummary itemAdded(
-            EventProcessingMethodDiscoveryItemAdded event,
+            ItemAdded event,
             EventProcessingMethodDiscoveryOrderSummary current,
             EventContext context) {
         if (current == null) return null;

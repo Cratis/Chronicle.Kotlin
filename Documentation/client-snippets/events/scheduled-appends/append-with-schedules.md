@@ -8,10 +8,10 @@ import java.time.Duration
 import java.time.Instant
 
 @EventType
-data class TrialGrantedWithEnd(val days: Long)
+data class TrialGranted(val days: Long)
 
 @EventType
-data class TrialExpiredWithEnd(val endsAt: String)
+data class TrialExpired(val endsAt: String)
 
 class TrialGrantService(private val store: IEventStore) {
     suspend fun grantTrialWithEnd(vesselId: String, days: Long): Boolean {
@@ -20,9 +20,9 @@ class TrialGrantService(private val store: IEventStore) {
         return try {
             // Both are committed together: nothing is appended or scheduled unless this succeeds.
             val result = store.eventLog.appendManyWithSchedules(
-                listOf(EventForEventSourceId(vesselId, TrialGrantedWithEnd(days))),
+                listOf(EventForEventSourceId(vesselId, TrialGranted(days))),
                 // The key comes from the business meaning. Granting again replaces the pending end.
-                listOf(ScheduledEvent("trial:$vesselId", endsAt, EventForEventSourceId(vesselId, TrialExpiredWithEnd(endsAt.toString()))))
+                listOf(ScheduledEvent("trial:$vesselId", endsAt, EventForEventSourceId(vesselId, TrialExpired(endsAt.toString()))))
             )
             result.isSuccess
         } catch (e: ScheduledAppendsNotSupported) {

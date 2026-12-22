@@ -4,22 +4,22 @@ import io.cratis.chronicle.events.migrations.EventTypeMigration;
 import io.cratis.chronicle.events.migrations.EventTypeMigrationBuilder;
 
 @EventType(id = "order-shipped", generation = 2)
-record MigrationsDefaultValueOrderShipped(String trackingNumber, int retryCount, String description) {
+record OrderShipped(String trackingNumber, int retryCount, String description) {
 }
 
 @EventType(id = "order-shipped", generation = 1)
-record MigrationsDefaultValueOrderShippedV1(String trackingNumber) {
+record OrderShippedV1(String trackingNumber) {
 }
 
 class MigrationsDefaultValueOrderShippedMigration
-        extends EventTypeMigration<MigrationsDefaultValueOrderShipped, MigrationsDefaultValueOrderShippedV1> {
+        extends EventTypeMigration<OrderShipped, OrderShippedV1> {
     MigrationsDefaultValueOrderShippedMigration() {
-        super(MigrationsDefaultValueOrderShipped.class, MigrationsDefaultValueOrderShippedV1.class);
+        super(OrderShipped.class, OrderShippedV1.class);
     }
 
     @Override
     public void upcast(
-            EventTypeMigrationBuilder<MigrationsDefaultValueOrderShipped, MigrationsDefaultValueOrderShippedV1> builder) {
+            EventTypeMigrationBuilder<OrderShipped, OrderShippedV1> builder) {
         builder
             .defaultValue("retryCount", 42)
             .defaultValue("description", "default string");
@@ -27,7 +27,7 @@ class MigrationsDefaultValueOrderShippedMigration
 
     @Override
     public void downcast(
-            EventTypeMigrationBuilder<MigrationsDefaultValueOrderShippedV1, MigrationsDefaultValueOrderShipped> builder) {
+            EventTypeMigrationBuilder<OrderShippedV1, OrderShipped> builder) {
         // retryCount and description did not exist in generation 1 — nothing to map back
     }
 }

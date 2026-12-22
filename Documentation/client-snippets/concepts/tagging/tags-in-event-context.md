@@ -9,7 +9,7 @@ data class TaggingUserAnalytics(val loginCount: Int = 0, val criticalLoginCount:
 @Reducer
 class TaggingUserAnalyticsReducer {
     fun loggedIn(
-        event: TaggingUserLoggedIn,
+        event: UserLoggedIn,
         current: TaggingUserAnalytics?,
         context: EventContext
     ): TaggingUserAnalytics {

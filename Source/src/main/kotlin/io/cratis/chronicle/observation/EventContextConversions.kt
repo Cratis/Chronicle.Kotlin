@@ -52,7 +52,8 @@ internal fun ObservationReactors.EventContext.toEventContext(): EventContext = E
     eventSource = eventSource,
     compensationFor = compensationFor.toCompensatedSequenceNumber(),
     rehearsal = rehearsal.toRehearsalName(),
-    branch = if (hasBranch()) branchReference(branch.name, branch.id) else null
+    branch = if (hasBranch()) branchReference(branch.name, branch.id) else null,
+    appendedGeneration = appendedGeneration.toAppendedGeneration()
 )
 
 /** Converts the reducer contract's event context into an [EventContext]. */
@@ -79,8 +80,12 @@ internal fun ObservationReducers.EventContext.toEventContext(): EventContext = E
     eventSource = eventSource,
     compensationFor = compensationFor.toCompensatedSequenceNumber(),
     rehearsal = rehearsal.toRehearsalName(),
-    branch = if (hasBranch()) branchReference(branch.name, branch.id) else null
+    branch = if (hasBranch()) branchReference(branch.name, branch.id) else null,
+    appendedGeneration = appendedGeneration.toAppendedGeneration()
 )
+
+/** The wire's zero value means the kernel does not know the append generation. */
+private fun Int.toAppendedGeneration(): EventTypeGeneration? = takeIf { it != 0 }?.let(::EventTypeGeneration)
 
 private fun ObservationReactors.Identity.toIdentity(): Identity = Identity(
     subject = subject,

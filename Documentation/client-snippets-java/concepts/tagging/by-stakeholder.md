@@ -10,9 +10,9 @@ import io.cratis.chronicle.observation.Tag;
 @Tag("Executive")
 @Reactor
 class TaggingByStakeholderExample {
-    void on(TaggingByStakeholderReportRequested event) { }
+    void on(ReportRequested event) { }
 }
 
 @EventType
-record TaggingByStakeholderReportRequested(String id) {}
+record ReportRequested(String id) {}
 ```

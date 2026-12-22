@@ -12,14 +12,14 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @EventType
-record AppendCollectionItemRenamed(String name) {}
+record ItemRenamed(String name) {}
 
 class WhenCollectingABatchAppend {
     @Test
     void collectsBothEventsInAppendOrder() throws Exception {
         var log = new EventScenario("testing", "default").getEventLog();
-        var registered = new AppendCollectionItemRegistered("Widget");
-        var renamed = new AppendCollectionItemRenamed("New name");
+        var registered = new ItemRegistered("Widget");
+        var renamed = new ItemRenamed("New name");
         var nextAppend = new CompletableFuture<List<AppendedEventWithResult>>();
         try (var scope = new AppendCollectionScope(log, nextAppend::complete)) {
             new BlockingEventSequence(log).appendMany("item-1", List.of(registered, renamed));

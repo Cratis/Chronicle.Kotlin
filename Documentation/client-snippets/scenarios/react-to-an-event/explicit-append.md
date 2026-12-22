@@ -8,8 +8,8 @@ class ScenariosReactStockCouldNotBeDecreased(isbn: String) :
 
 @Reactor
 class ScenariosReactStockKeepingExplicit(private val eventStore: IEventStore) {
-    suspend fun bookReserved(event: ScenariosReactBookReserved, context: EventContext) {
-        val result = eventStore.eventLog.append(context.eventSourceId, ScenariosReactStockDecreased(event.isbn, 1))
+    suspend fun bookReserved(event: BookReserved, context: EventContext) {
+        val result = eventStore.eventLog.append(context.eventSourceId, StockDecreased(event.isbn, 1))
         if (!result.isSuccess) throw ScenariosReactStockCouldNotBeDecreased(event.isbn)
     }
 }

@@ -5,7 +5,7 @@ import io.cratis.chronicle.observation.Reducer
 import io.cratis.chronicle.readModels.ReadModel
 
 @EventType
-data class PassiveReducersPaymentReceived(val category: String, val amount: Double)
+data class PaymentReceived(val category: String, val amount: Double)
 
 @ReadModel
 data class PassiveReducersMonthlyRevenueReport(
@@ -17,7 +17,7 @@ data class PassiveReducersMonthlyRevenueReport(
 
 @Reducer(isActive = false)
 class PassiveReducersMonthlyRevenueReportReducer {
-    fun received(event: PassiveReducersPaymentReceived, current: PassiveReducersMonthlyRevenueReport?, context: EventContext): PassiveReducersMonthlyRevenueReport {
+    fun received(event: PaymentReceived, current: PassiveReducersMonthlyRevenueReport?, context: EventContext): PassiveReducersMonthlyRevenueReport {
         val revenue = current?.totalRevenue ?: 0.0
         val byCategory = current?.revenueByCategory ?: emptyMap()
         val updatedCategory = (byCategory[event.category] ?: 0.0) + event.amount

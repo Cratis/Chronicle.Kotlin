@@ -5,7 +5,7 @@ import io.cratis.chronicle.readModels.ReadModel
 import java.util.UUID
 
 @EventType
-data class EventProcessingReuseItemAdded(val itemId: UUID, val name: String)
+data class ItemAdded(val itemId: UUID, val name: String)
 
 data class EventProcessingItem(val itemId: UUID, val name: String)
 
@@ -14,7 +14,7 @@ data class EventProcessingItemList(val items: List<EventProcessingItem> = emptyL
 
 @Reducer
 class EventProcessingItemListReducer {
-    fun itemAdded(event: EventProcessingReuseItemAdded, current: EventProcessingItemList?): EventProcessingItemList {
+    fun itemAdded(event: ItemAdded, current: EventProcessingItemList?): EventProcessingItemList {
         // Build a new list rather than mutate current.items directly - a held snapshot may still
         // reference it
         val items = (current?.items ?: emptyList()) + EventProcessingItem(event.itemId, event.name)

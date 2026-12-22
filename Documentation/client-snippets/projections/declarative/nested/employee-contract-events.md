@@ -3,10 +3,10 @@ import io.cratis.chronicle.events.EventType
 import java.time.LocalDate
 
 @EventType
-data class EmployeeHiredForNestedContractEvents(val name: String, val department: String)
+data class EmployeeHired(val name: String, val department: String)
 
 @EventType
-data class ContractStartedForNestedContractEvents(
+data class ContractStarted(
     val contractId: String,
     val startDate: LocalDate,
     val endDate: LocalDate,
@@ -14,8 +14,8 @@ data class ContractStartedForNestedContractEvents(
 )
 
 @EventType
-data class ContractExtendedForNestedContractEvents(val newEndDate: LocalDate)
+data class ContractExtended(val newEndDate: LocalDate)
 
 @EventType
-data class ContractEndedForNestedContractEvents(val placeholder: Boolean = true)
+data class ContractEnded(val placeholder: Boolean = true)
 ```

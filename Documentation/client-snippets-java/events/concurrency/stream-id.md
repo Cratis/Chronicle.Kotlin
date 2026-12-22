@@ -11,7 +11,7 @@ import io.cratis.chronicle.java.ConcurrencyScopeBuilderJavaBridge;
 import io.cratis.chronicle.java.EventLogJavaBridge;
 
 @EventType
-record ConcurrencyMonthlyReportGenerated(String month) {}
+record MonthlyReportGenerated(String month) {}
 
 class EventsConcurrencyStreamId {
     // Scopes concurrency to a specific event stream id within a stream type, so reports for
@@ -30,7 +30,7 @@ class EventsConcurrencyStreamId {
             .concurrencyScope(concurrencyScope)
             .build();
 
-        return EventLogJavaBridge.append(store.getEventLog(), accountId, new ConcurrencyMonthlyReportGenerated(monthKey), options);
+        return EventLogJavaBridge.append(store.getEventLog(), accountId, new MonthlyReportGenerated(monthKey), options);
     }
 }
 ```

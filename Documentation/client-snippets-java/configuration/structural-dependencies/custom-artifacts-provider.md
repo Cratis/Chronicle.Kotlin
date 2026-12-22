@@ -13,10 +13,10 @@ import kotlin.reflect.KClass;
 import kotlin.jvm.JvmClassMappingKt;
 
 @EventType
-record StructuralDepsBookBorrowed(String bookId) {}
+record BookBorrowed(String bookId) {}
 
 @EventType
-record StructuralDepsBookReturned(String bookId) {}
+record BookReturned(String bookId) {}
 
 @ReadModel
 class StructuralDepsBorrowedBook {
@@ -26,8 +26,8 @@ class StructuralDepsBorrowedBook {
 class StructuralDepsBorrowedBooksProjection implements IProjectionFor<StructuralDepsBorrowedBook> {
     @Override
     public void define(IProjectionBuilderFor<StructuralDepsBorrowedBook> builder) {
-        // AutoMap matches StructuralDepsBookBorrowed.bookId to StructuralDepsBorrowedBook.bookId by name.
-        ProjectionBuilderJavaBridge.from(builder, StructuralDepsBookBorrowed.class);
+        // AutoMap matches BookBorrowed.bookId to StructuralDepsBorrowedBook.bookId by name.
+        ProjectionBuilderJavaBridge.from(builder, BookBorrowed.class);
     }
 }
 
@@ -38,7 +38,7 @@ class StructuralDepsMyArtifacts implements IClientArtifacts {
 
     @Override
     public List<KClass<?>> getEventTypes() {
-        return List.of(kotlin(StructuralDepsBookBorrowed.class), kotlin(StructuralDepsBookReturned.class));
+        return List.of(kotlin(BookBorrowed.class), kotlin(BookReturned.class));
     }
 
     @Override

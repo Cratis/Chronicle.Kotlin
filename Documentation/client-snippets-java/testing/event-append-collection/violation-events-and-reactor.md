@@ -12,17 +12,17 @@ import io.cratis.chronicle.observation.Reactor;
 @Reactor
 public class AppendCollectionUniqueValueReactor {
     @EventType
-    public record AppendCollectionUniqueValueRecorded(String uniqueValue) {}
+    public record ValueSubmitted(String uniqueValue) {}
 
     @EventType
-    public record AppendCollectionUniqueValueFollowUp(String uniqueValue) {}
+    public record ValueClaimed(String uniqueValue) {}
 
     @Constraint(id = "AppendCollectionUniqueFollowUpValue")
     public static class UniqueValueFollowUpConstraint implements IConstraint {
         @Override
         public void define(IConstraintBuilder builder) {
             builder.unique(unique -> {
-                UniqueConstraintBuilderJavaBridge.on(unique, AppendCollectionUniqueValueFollowUp.class, "uniqueValue");
+                UniqueConstraintBuilderJavaBridge.on(unique, ValueClaimed.class, "uniqueValue");
             });
         }
     }
@@ -33,9 +33,9 @@ public class AppendCollectionUniqueValueReactor {
         this.eventLog = eventLog;
     }
 
-    public void onUniqueValueRecorded(AppendCollectionUniqueValueRecorded event, EventContext context) {
+    public void onUniqueValueRecorded(ValueSubmitted event, EventContext context) {
         EventLogJavaBridge.append(eventLog, context.getEventSourceId(),
-            new AppendCollectionUniqueValueFollowUp(event.uniqueValue()), null);
+            new ValueClaimed(event.uniqueValue()), null);
     }
 }
 ```

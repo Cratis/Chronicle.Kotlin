@@ -8,31 +8,31 @@ import io.cratis.chronicle.projections.SetFrom;
 import io.cratis.chronicle.readModels.ReadModel;
 
 @EventType
-record MbCountersItemCreated(String name, int initialQuantity) {}
+record ItemCreated(String name, int initialQuantity) {}
 
 @EventType
-class MbCountersItemRestocked {}
+class ItemRestocked {}
 
 @EventType
-class MbCountersItemSold {}
+class ItemSold {}
 
 @ReadModel
-@FromEvent(eventType = MbCountersItemCreated.class)
-@FromEvent(eventType = MbCountersItemRestocked.class)
-@FromEvent(eventType = MbCountersItemSold.class)
+@FromEvent(eventType = ItemCreated.class)
+@FromEvent(eventType = ItemRestocked.class)
+@FromEvent(eventType = ItemSold.class)
 class MbCountersInventoryItem {
-    @SetFrom(propertyPath = "name", eventType = MbCountersItemCreated.class)
+    @SetFrom(propertyPath = "name", eventType = ItemCreated.class)
     public String name = "";
 
-    @SetFrom(propertyPath = "initialQuantity", eventType = MbCountersItemCreated.class)
-    @Increment(eventType = MbCountersItemRestocked.class)
-    @Decrement(eventType = MbCountersItemSold.class)
+    @SetFrom(propertyPath = "initialQuantity", eventType = ItemCreated.class)
+    @Increment(eventType = ItemRestocked.class)
+    @Decrement(eventType = ItemSold.class)
     public int quantity = 0;
 
-    @Count(eventType = MbCountersItemRestocked.class)
+    @Count(eventType = ItemRestocked.class)
     public int restockCount = 0;
 
-    @Count(eventType = MbCountersItemSold.class)
+    @Count(eventType = ItemSold.class)
     public int salesCount = 0;
 }
 ```

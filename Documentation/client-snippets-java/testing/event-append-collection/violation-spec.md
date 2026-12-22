@@ -17,7 +17,7 @@ class AppendCollectionViolationSpec {
         var existingSource = UUID.randomUUID().toString();
         var newSource = UUID.randomUUID().toString();
         var uniqueValue = UUID.randomUUID().toString();
-        var followUp = new AppendCollectionUniqueValueReactor.AppendCollectionUniqueValueFollowUp(uniqueValue);
+        var followUp = new AppendCollectionUniqueValueReactor.ValueClaimed(uniqueValue);
         assertTrue(EventLogJavaBridge.append(log, existingSource, followUp, null).isSuccess());
 
         var attempted = new CompletableFuture<AppendedEventWithResult>();
@@ -28,7 +28,7 @@ class AppendCollectionViolationSpec {
                 }
             }
         })) {
-            var event = new AppendCollectionUniqueValueReactor.AppendCollectionUniqueValueRecorded(uniqueValue);
+            var event = new AppendCollectionUniqueValueReactor.ValueSubmitted(uniqueValue);
             assertTrue(EventLogJavaBridge.append(log, newSource, event, null).isSuccess());
 
             var recorded = attempted.get(5, TimeUnit.SECONDS);

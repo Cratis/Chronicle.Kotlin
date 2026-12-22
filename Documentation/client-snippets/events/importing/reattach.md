@@ -6,7 +6,7 @@ import io.cratis.chronicle.imports.ImportId
 import io.cratis.chronicle.imports.ImportResult
 
 @EventType
-data class LegacyInvoiceIssued(val number: String)
+data class InvoiceIssued(val number: String)
 
 data class LegacyInvoice(val invoiceId: String, val number: String)
 
@@ -17,7 +17,7 @@ class InvoiceMigration(private val eventLog: IEventLog) {
             // The kernel already holds the first eventsAcknowledged events; continue with the rest.
             val remaining = source
                 .drop(import.eventsAcknowledged.toInt())
-                .map { invoice -> EventForEventSourceId(invoice.invoiceId, LegacyInvoiceIssued(invoice.number)) }
+                .map { invoice -> EventForEventSourceId(invoice.invoiceId, InvoiceIssued(invoice.number)) }
             import.add(remaining)
             return import.complete()
         } finally {

@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class TestingReadModelsScenarioBasic {
 
     @EventType
-    record SomeEvent(String value) {
+    record ValueRecorded(String value) {
     }
 
     @ReadModel
@@ -19,7 +19,7 @@ class TestingReadModelsScenarioBasic {
 
     @Reducer
     static class MyReducer {
-        MyReadModel someEvent(SomeEvent event) {
+        MyReadModel someEvent(ValueRecorded event) {
             return new MyReadModel(event.value());
         }
     }
@@ -28,7 +28,7 @@ class TestingReadModelsScenarioBasic {
     void foldingAnEventProducesTheReadModel() {
         var reducer = new MyReducer();
 
-        var instance = reducer.someEvent(new SomeEvent("expected value"));
+        var instance = reducer.someEvent(new ValueRecorded("expected value"));
 
         assertEquals("expected value", instance.value());
     }

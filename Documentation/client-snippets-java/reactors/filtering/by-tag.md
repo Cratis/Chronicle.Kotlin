@@ -8,7 +8,7 @@ import io.cratis.chronicle.observation.FilterEventsByTag;
 import io.cratis.chronicle.observation.Reactor;
 
 @EventType
-record ReactorsFilteringByTagOrderPlaced(double totalAmount) {}
+record OrderPlaced(double totalAmount) {}
 
 class ReactorsFilteringByTagOrderService {
     private final IEventLog eventLog;
@@ -21,7 +21,7 @@ class ReactorsFilteringByTagOrderService {
         EventLogJavaBridge.append(
             eventLog,
             eventSourceId,
-            new ReactorsFilteringByTagOrderPlaced(totalAmount),
+            new OrderPlaced(totalAmount),
             new AppendOptionsBuilder().tag("priority").build());
     }
 }
@@ -29,7 +29,7 @@ class ReactorsFilteringByTagOrderService {
 @Reactor
 @FilterEventsByTag("priority")
 class ReactorsFilteringPriorityOrderNotifier {
-    void placed(ReactorsFilteringByTagOrderPlaced event, EventContext context) {
+    void placed(OrderPlaced event, EventContext context) {
     }
 }
 ```
