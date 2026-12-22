@@ -94,11 +94,16 @@ that need the kernel fail or wait. Appends that fail throw a gRPC
 The client writes connection problems to standard error, not to a logging
 framework. Look for lines such as:
 
+<!-- markdownlint-disable MD013 -->
 ```text
 [Chronicle] Connection lost: UNAVAILABLE: io exception
 [Chronicle] Connection lost: UNAUTHENTICATED: HTTP status code 401
-[Chronicle] Failed to fetch OAuth2 token: Token request failed with status 401
+[Chronicle] Failed to fetch OAuth2 token: Token request failed with status 401: invalid_client
 ```
+<!-- markdownlint-enable MD013 -->
+
+A failed token request reports the HTTP status and, when the response has one,
+the standard OAuth error code. The rest of the response body is never written.
 
 ## Re-establishing reactor and reducer streams
 

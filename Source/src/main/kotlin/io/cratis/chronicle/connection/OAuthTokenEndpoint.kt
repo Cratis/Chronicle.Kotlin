@@ -4,13 +4,23 @@
 package io.cratis.chronicle.connection
 
 import com.google.gson.Gson
+import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
+import com.google.gson.JsonParser
+import com.google.gson.JsonPrimitive
 import com.google.gson.annotations.SerializedName
+import java.net.SocketException
 import java.net.URI
 import java.net.URLEncoder
+import java.net.UnknownHostException
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.net.http.HttpTimeoutException
+import java.nio.channels.ClosedChannelException
 import java.nio.charset.StandardCharsets
+import javax.net.ssl.SSLException
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Builds an [HttpClient] honoring the `disableTls`/`skipTlsValidation` connection string options —
@@ -57,8 +67,13 @@ internal class OAuthTokenEndpoint(
      *   required by OAuth2, so it can be absent.
      */
     internal data class Token(
-        @SerializedName("access_token") val accessToken: String,
-        @SerializedName("expires_in") val expiresInSeconds: Long? = null
+        val accessToken: String,
+        val expiresInSeconds: Long? = null
+    )
+
+    private class TokenResponse(
+        @SerializedName("access_token") val accessToken: String?,
+        @SerializedName("expires_in") val expiresInSeconds: Long?
     )
 
     private val httpClient = createChronicleHttpClient(disableTls, skipTlsValidation, tls)
@@ -80,16 +95,66 @@ internal class OAuthTokenEndpoint(
             .POST(HttpRequest.BodyPublishers.ofString(body))
             .build()
 
-        val response = httpClient.send(request, HttpResponse.BodyHandlers.ofString())
+        val response = send(request)
         if (response.statusCode() != 200) {
-            throw IllegalStateException(
-                "Token request failed with status ${response.statusCode()}: ${response.body()}"
-            )
+            val errorCode = standardErrorCode(response.body())?.let { ": $it" }.orEmpty()
+            throw IllegalStateException("Token request failed with status ${response.statusCode()}$errorCode")
         }
 
-        return gson.fromJson(response.body(), Token::class.java)
+        return parseToken(response.body())
+    }
+
+    // An endpoint, proxy or gateway can echo request values in the body, and these errors reach
+    // logs. Both parsers quote what they reject, so their exceptions are not kept as the cause.
+    private fun parseToken(body: String): Token {
+        val token = try {
+            gson.fromJson(body, TokenResponse::class.java)
+        } catch (_: JsonParseException) {
+            null
+        }
+        val accessToken = token?.accessToken
+        check(!accessToken.isNullOrEmpty()) { "Token request returned status 200 without a valid token" }
+        return Token(accessToken, token.expiresInSeconds)
+    }
+
+    private fun send(request: HttpRequest): HttpResponse<String> = try {
+        httpClient.send(request, HttpResponse.BodyHandlers.ofString())
+    } catch (e: InterruptedException) {
+        throw e
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        if (generateSequence<Throwable>(e) { it.cause }.any(::isConnectionFailure)) throw e
+        throw IllegalStateException("Token response could not be read")
+    }
+
+    // These never carry response content, and their messages are what a user needs to fix the setup.
+    private fun isConnectionFailure(e: Throwable) =
+        e is SocketException || e is SSLException || e is UnknownHostException ||
+            e is HttpTimeoutException || e is ClosedChannelException
+
+    private fun standardErrorCode(body: String): String? = try {
+        val error = (JsonParser.parseString(body) as? JsonObject)?.get("error") as? JsonPrimitive
+        error?.asString?.takeIf { it in STANDARD_ERROR_CODES }
+    } catch (_: JsonParseException) {
+        null
     }
 
     private fun encode(value: String): String =
         URLEncoder.encode(value, StandardCharsets.UTF_8)
+
+    private companion object {
+        val STANDARD_ERROR_CODES = setOf(
+            "invalid_request",
+            "invalid_client",
+            "invalid_grant",
+            "unauthorized_client",
+            "unsupported_grant_type",
+            "invalid_scope",
+            "access_denied",
+            "unsupported_response_type",
+            "server_error",
+            "temporarily_unavailable"
+        )
+    }
 }
