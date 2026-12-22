@@ -41,7 +41,7 @@ jobs:
     # A development kernel (MongoDB included) that the kernel-backed specifications run against.
     services:
       chronicle:
-        image: cratis/chronicle:19.245.0-development
+        image: cratis/chronicle:19.269.0-development
         ports:
           - 35000:35000
 
