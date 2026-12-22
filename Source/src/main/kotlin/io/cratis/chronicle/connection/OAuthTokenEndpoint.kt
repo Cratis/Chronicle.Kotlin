@@ -9,6 +9,8 @@ import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import com.google.gson.annotations.SerializedName
+import java.io.IOException
+import java.net.ProtocolException
 import java.net.URI
 import java.net.URLEncoder
 import java.net.http.HttpClient
@@ -61,8 +63,13 @@ internal class OAuthTokenEndpoint(
      *   required by OAuth2, so it can be absent.
      */
     internal data class Token(
-        @SerializedName("access_token") val accessToken: String,
-        @SerializedName("expires_in") val expiresInSeconds: Long? = null
+        val accessToken: String,
+        val expiresInSeconds: Long? = null
+    )
+
+    private class TokenResponse(
+        @SerializedName("access_token") val accessToken: String?,
+        @SerializedName("expires_in") val expiresInSeconds: Long?
     )
 
     private val httpClient = createChronicleHttpClient(disableTls, skipTlsValidation, tls)
@@ -84,7 +91,7 @@ internal class OAuthTokenEndpoint(
             .POST(HttpRequest.BodyPublishers.ofString(body))
             .build()
 
-        val response = httpClient.send(request, HttpResponse.BodyHandlers.ofString())
+        val response = send(request)
         if (response.statusCode() != 200) {
             val errorCode = standardErrorCode(response.body())?.let { ": $it" }.orEmpty()
             throw IllegalStateException("Token request failed with status ${response.statusCode()}$errorCode")
@@ -94,11 +101,25 @@ internal class OAuthTokenEndpoint(
     }
 
     // An endpoint, proxy or gateway can echo request values in the body, and these errors reach
-    // logs. The parser quotes the value it rejects, so its exception is not kept as the cause.
-    private fun parseToken(body: String): Token = try {
-        gson.fromJson(body, Token::class.java)
-    } catch (_: JsonParseException) {
-        throw IllegalStateException("Token response is not valid JSON")
+    // logs. Both parsers quote what they reject, so their exceptions are not kept as the cause.
+    private fun parseToken(body: String): Token {
+        val token = try {
+            gson.fromJson(body, TokenResponse::class.java)
+        } catch (_: JsonParseException) {
+            null
+        }
+        val accessToken = token?.accessToken
+        check(!accessToken.isNullOrEmpty()) { "Token request returned status 200 without a valid token" }
+        return Token(accessToken, token.expiresInSeconds)
+    }
+
+    private fun send(request: HttpRequest): HttpResponse<String> = try {
+        httpClient.send(request, HttpResponse.BodyHandlers.ofString())
+    } catch (e: IOException) {
+        if (generateSequence<Throwable>(e) { it.cause }.any { it is ProtocolException }) {
+            throw IllegalStateException("Token response is not valid HTTP")
+        }
+        throw e
     }
 
     private fun standardErrorCode(body: String): String? = try {

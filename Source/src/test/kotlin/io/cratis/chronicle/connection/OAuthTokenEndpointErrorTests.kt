@@ -3,49 +3,55 @@
 
 package io.cratis.chronicle.connection
 
-import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
-import java.net.InetSocketAddress
+import java.net.InetAddress
+import java.net.ServerSocket
+import kotlin.concurrent.thread
 
 class OAuthTokenEndpointErrorTests {
 
+    private val noToken = "Token request returned status 200 without a valid token"
+
+    private val expectedErrors = listOf(
+        response(401, """{"error":"invalid_client","error_description":"echoed-value"}""") to
+            "Token request failed with status 401: invalid_client",
+        response(400, """{"error":"echoed-value"}""") to "Token request failed with status 400",
+        response(502, "posted echoed-value") to "Token request failed with status 502",
+        response(200, """{"access_token":"t","expires_in":"echoed-value"}""") to noToken,
+        response(200, """{"other":"echoed-value"}""") to noToken,
+        response(200, "") to noToken,
+        "HTTP/1.1 echoed-value\r\n\r\n" to "Token response is not valid HTTP",
+        "HTTP/1.1 200 OK\r\nechoed value: x\r\n\r\n" to "Token response is not valid HTTP"
+    )
+
     @Test
-    fun `reports the status and standard error code but never the body`() {
-        assertFailure(
-            401,
-            """{"error":"invalid_client","error_description":"echoed-value"}""",
-            "Token request failed with status 401: invalid_client"
-        )
-        assertFailure(400, """{"error":"echoed-value"}""", "Token request failed with status 400")
-        assertFailure(502, "posted echoed-value", "Token request failed with status 502")
-        assertFailure(
-            200,
-            """{"access_token":"t","expires_in":"echoed-value"}""",
-            "Token response is not valid JSON"
-        )
+    fun `reports the status and standard error code but never the response content`() {
+        ServerSocket(0, 0, InetAddress.getByName("127.0.0.1")).use { listener ->
+            thread(isDaemon = true) { expectedErrors.forEach { (response, _) -> answer(listener, response) } }
+            val url = "http://127.0.0.1:${listener.localPort}/connect/token"
+
+            expectedErrors.forEach { (_, expected) ->
+                val endpoint = OAuthTokenEndpoint(url, "client", "echoed-value", disableTls = true)
+
+                val error = assertThrows(IllegalStateException::class.java) { endpoint.fetch() }
+
+                assertEquals(expected, error.message)
+                assertNull(error.cause)
+            }
+        }
     }
 
-    private fun assertFailure(status: Int, body: String, expected: String) {
-        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/connect/token") { exchange ->
-            exchange.requestBody.readAllBytes()
-            exchange.sendResponseHeaders(status, body.length.toLong())
-            exchange.responseBody.use { it.write(body.toByteArray()) }
-        }
-        server.start()
-        try {
-            val url = "http://127.0.0.1:${server.address.port}/connect/token"
-            val endpoint = OAuthTokenEndpoint(url, "client", "echoed-value", disableTls = true)
+    private fun response(status: Int, body: String) =
+        "HTTP/1.1 $status Status\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body"
 
-            val error = assertThrows(IllegalStateException::class.java) { endpoint.fetch() }
-
-            assertEquals(expected, error.message)
-            assertNull(error.cause)
-        } finally {
-            server.stop(0)
-        }
+    private fun answer(listener: ServerSocket, response: String) = listener.accept().use { socket ->
+        val request = socket.getInputStream().bufferedReader()
+        val headers = generateSequence { request.readLine() }.takeWhile { it.isNotEmpty() }.toList()
+        val length = headers.first { it.startsWith("Content-Length:", ignoreCase = true) }.substringAfter(':')
+        repeat(length.trim().toInt()) { request.read() }
+        socket.getOutputStream().write(response.toByteArray())
     }
 }
