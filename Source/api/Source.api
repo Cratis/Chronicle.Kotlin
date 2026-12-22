@@ -2416,6 +2416,10 @@ public abstract interface class io/cratis/chronicle/events/IEventTypesService {
 	public abstract fun registerSingle (Lkotlin/reflect/KClass;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public abstract interface annotation class io/cratis/chronicle/events/PropertyDefault : java/lang/annotation/Annotation {
+	public abstract fun value ()Ljava/lang/String;
+}
+
 public abstract class io/cratis/chronicle/events/migrations/EventTypeMigration : io/cratis/chronicle/events/migrations/IEventTypeMigration {
 	public fun <init> (Ljava/lang/Class;Ljava/lang/Class;)V
 	public fun <init> (Lkotlin/reflect/KClass;Lkotlin/reflect/KClass;)V

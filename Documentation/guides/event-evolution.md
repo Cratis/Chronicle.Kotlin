@@ -8,17 +8,15 @@ Event schema evolution and migrations are shared Chronicle behavior. The
 shared docs own the migration model and client-tabbed examples.
 
 You can add a nullable Kotlin property to an already registered generation,
-unless the event store is configured to refuse additions. From Chronicle
-19.268.0, an added text, list, or object property must be nullable. Text
-includes UUIDs, dates, and maps, which the schema describes as strings. Use a
-new generation to add a non-null property of one of these types. The Kotlin
-client does not send property defaults.
+unless the event store is configured to refuse additions. To add a non-null
+text, list, or object property, declare a default or use a new generation.
 
 The client records nullability on Kotlin event properties, including members
 of nested objects and of objects inside lists. It does not record whether a
 list item or map value itself can be null. The current schema also does not
 describe map values, so it cannot record nullability for their members.
-Java event schemas do not change: Java types do not carry Kotlin nullability.
+The nullability marker does not change Java event schemas: Java types do not
+carry Kotlin nullability.
 
 Chronicle 19.226.1 or later accepts the nullable marker `?` for an already
 registered property. Older kernels can reject it as a schema change, also for
@@ -35,6 +33,45 @@ This also changes unique constraints that include such a property. A null value
 no longer takes part in the claimed value, where it used to count as `0` or
 `false`. A value claimed before the upgrade therefore does not block the same
 value with a null after it. Check these constraints before you upgrade.
+
+## Defaults for added properties
+
+Starting with Chronicle `TODO-KERNEL-7075`, use `@PropertyDefault` to supply
+JSON for a property you add to an existing generation. The kernel records
+the default when it accepts the addition and fills it in when it reads an older
+event that lacks the property. It does not use the default on the first
+registration of a generation. To change a recorded default, use a new generation.
+
+The annotation takes JSON text. Write `"12.5"` for a number and `"\"NOK\""`
+for a string. To allow a missing value, use a nullable property instead of a
+`null` default. Do not put personal data or secrets in the annotation; the
+kernel does not accept defaults for in-place additions marked `@Pii` or
+`@Encrypted`.
+
+<!-- validate: declarations -->
+```kotlin
+import io.cratis.chronicle.events.EventType
+import io.cratis.chronicle.events.PropertyDefault
+
+@EventType
+data class ProductUpdated(
+    val name: String,
+    @PropertyDefault("12.5") val price: Double,
+    @PropertyDefault("\"NOK\"") val currency: String
+)
+```
+
+<!-- validate: declarations -->
+```java
+import io.cratis.chronicle.events.EventType;
+import io.cratis.chronicle.events.PropertyDefault;
+
+@EventType
+public record ProductUpdated(
+    String name,
+    @PropertyDefault("12.5") double price,
+    @PropertyDefault("\"NOK\"") String currency) {}
+```
 
 ## See also
 

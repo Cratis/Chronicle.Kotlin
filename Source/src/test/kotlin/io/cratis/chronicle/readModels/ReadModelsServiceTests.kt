@@ -23,6 +23,8 @@ import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.events.EventTypeDescriptor
 import io.cratis.chronicle.events.EventTypeGeneration
 import io.cratis.chronicle.events.EventTypeId
+import io.cratis.chronicle.events.PriceDetails
+import io.cratis.chronicle.events.PropertyDefault
 import io.cratis.chronicle.identity.Identity
 import io.cratis.chronicle.json.chronicleGson
 import io.cratis.chronicle.observation.EventSequence
@@ -43,6 +45,7 @@ import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -50,6 +53,8 @@ import org.junit.jupiter.params.provider.CsvSource
 
 private data class EmployeeState(val name: String, val title: String)
 private data class EmployeeContact(val note: String?, val managerId: UUID?)
+private data class InvalidPriceModel(@PropertyDefault("12.5") val price: Double)
+private data class PriceModel(val details: PriceDetails)
 
 @Passive
 private data class PassiveEmployee(val name: String = "")
@@ -150,6 +155,29 @@ class ReadModelsServiceTests {
         val schema = registrations.single().readModelsList.single().schema
         val expected = """{"note":{"type":"string"},"managerId":{"type":"string","format":"guid"}}"""
         assertEquals(JsonParser.parseString(expected), JsonParser.parseString(schema).asJsonObject["properties"])
+    }
+
+    @Test
+    fun `read models reject their own property defaults but register with shared nested event types`() = runBlocking {
+        val stub = mockk<ReadModelsGrpcKt.ReadModelsCoroutineStub>()
+        val registrations = mutableListOf<Readmodels.RegisterManyRequest>()
+        coEvery { stub.registerMany(capture(registrations), any()) } returns Empty.getDefaultInstance()
+        val service = service(stub)
+
+        val error = assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { service.register(InvalidPriceModel::class) }
+        }
+        assertTrue(error.message.orEmpty().contains("'InvalidPriceModel'"))
+        assertTrue(error.message.orEmpty().contains("'price'"))
+        assertTrue(error.message.orEmpty().contains("only supported on event properties"))
+        assertTrue(registrations.isEmpty())
+
+        service.register(PriceModel::class)
+
+        val schema = JsonParser.parseString(registrations.single().readModelsList.single().schema).asJsonObject
+        val property = schema.getAsJsonObject("properties").getAsJsonObject("details")
+            .getAsJsonObject("properties").getAsJsonObject("currency~code")
+        assertEquals(JsonParser.parseString("""{"type":"string"}"""), property)
     }
 
     @Test

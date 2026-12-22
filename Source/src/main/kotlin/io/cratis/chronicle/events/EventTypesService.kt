@@ -8,6 +8,7 @@ import Cratis.Chronicle.Contracts.EventTypes.Eventtypes
 import io.cratis.chronicle.eventSequences.ChronicleCommandRejected
 import io.cratis.chronicle.events.migrations.EventTypeMigrationBuilder
 import io.cratis.chronicle.events.migrations.IEventTypeMigration
+import io.cratis.chronicle.schemas.EventPropertyDefaults
 import io.cratis.chronicle.schemas.JsonSchemaGenerator
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.KClass
@@ -105,7 +106,7 @@ class EventTypesService(
             )
 
         val addedGenerations = mutableSetOf<Int>()
-        eventEntries.forEach { (ann, cls) -> builder.addGenerationIfAbsent(addedGenerations, ann.generation, cls) }
+        eventEntries.forEach { (ann, cls) -> builder.addGenerationIfAbsent(addedGenerations, id, ann.generation, cls) }
 
         migrations.forEach { migration ->
             val fromGeneration = migration.sourceGeneration()
@@ -129,19 +130,24 @@ class EventTypesService(
                     .build()
             )
 
-            builder.addGenerationIfAbsent(addedGenerations, fromGeneration, migration.sourceClass)
-            builder.addGenerationIfAbsent(addedGenerations, toGeneration, migration.targetClass)
+            builder.addGenerationIfAbsent(addedGenerations, id, fromGeneration, migration.sourceClass)
+            builder.addGenerationIfAbsent(addedGenerations, id, toGeneration, migration.targetClass)
         }
 
         return builder.build()
     }
 
-    private fun Eventtypes.EventTypeRegistration.Builder.addGenerationIfAbsent(added: MutableSet<Int>, generation: Int, cls: KClass<*>?) {
+    private fun Eventtypes.EventTypeRegistration.Builder.addGenerationIfAbsent(
+        added: MutableSet<Int>, id: String, generation: Int, cls: KClass<*>?
+    ) {
         if (added.add(generation)) {
+            val defaults = EventPropertyDefaults(id)
+            val schema = cls?.let { JsonSchemaGenerator.generateEventType(it, defaults) } ?: "{}"
             addGenerations(
                 Eventtypes.EventTypeGenerationDefinition.newBuilder()
                     .setGeneration(generation)
-                    .setSchema(cls?.let(JsonSchemaGenerator::generateEventType) ?: "{}")
+                    .setSchema(schema)
+                    .putAllPropertyDefaults(defaults.values)
                     .build()
             )
         }
