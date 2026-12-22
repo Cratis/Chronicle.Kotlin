@@ -97,8 +97,11 @@ framework. Look for lines such as:
 ```text
 [Chronicle] Connection lost: UNAVAILABLE: io exception
 [Chronicle] Connection lost: UNAUTHENTICATED: HTTP status code 401
-[Chronicle] Failed to fetch OAuth2 token: Token request failed with status 401
+[Chronicle] Failed to fetch OAuth2 token: Token request failed with status 401: invalid_client
 ```
+
+A failed token request reports the HTTP status and, when the response has one,
+the standard OAuth error code. The rest of the response body is never written.
 
 ## Re-establishing reactor and reducer streams
 

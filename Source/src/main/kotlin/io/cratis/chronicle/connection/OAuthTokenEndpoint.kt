@@ -4,6 +4,10 @@
 package io.cratis.chronicle.connection
 
 import com.google.gson.Gson
+import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
+import com.google.gson.JsonParser
+import com.google.gson.JsonPrimitive
 import com.google.gson.annotations.SerializedName
 import java.net.URI
 import java.net.URLEncoder
@@ -82,14 +86,43 @@ internal class OAuthTokenEndpoint(
 
         val response = httpClient.send(request, HttpResponse.BodyHandlers.ofString())
         if (response.statusCode() != 200) {
-            throw IllegalStateException(
-                "Token request failed with status ${response.statusCode()}: ${response.body()}"
-            )
+            val errorCode = standardErrorCode(response.body())?.let { ": $it" }.orEmpty()
+            throw IllegalStateException("Token request failed with status ${response.statusCode()}$errorCode")
         }
 
-        return gson.fromJson(response.body(), Token::class.java)
+        return parseToken(response.body())
+    }
+
+    // An endpoint, proxy or gateway can echo request values in the body, and these errors reach
+    // logs. The parser quotes the value it rejects, so its exception is not kept as the cause.
+    private fun parseToken(body: String): Token = try {
+        gson.fromJson(body, Token::class.java)
+    } catch (_: JsonParseException) {
+        throw IllegalStateException("Token response is not valid JSON")
+    }
+
+    private fun standardErrorCode(body: String): String? = try {
+        val error = (JsonParser.parseString(body) as? JsonObject)?.get("error") as? JsonPrimitive
+        error?.asString?.takeIf { it in STANDARD_ERROR_CODES }
+    } catch (_: JsonParseException) {
+        null
     }
 
     private fun encode(value: String): String =
         URLEncoder.encode(value, StandardCharsets.UTF_8)
+
+    private companion object {
+        val STANDARD_ERROR_CODES = setOf(
+            "invalid_request",
+            "invalid_client",
+            "invalid_grant",
+            "unauthorized_client",
+            "unsupported_grant_type",
+            "invalid_scope",
+            "access_denied",
+            "unsupported_response_type",
+            "server_error",
+            "temporarily_unavailable"
+        )
+    }
 }
