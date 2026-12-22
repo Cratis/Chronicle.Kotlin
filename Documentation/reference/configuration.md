@@ -28,7 +28,7 @@ data class ChronicleOptions(
 | `autoDiscoverAndRegister` | `true` | Register artifacts on connect |
 | `artifacts` | `ClientArtifacts.default` | What the application is made of |
 | `artifactActivator` | `ArtifactActivator` | How artifacts are created |
-| `openTelemetry` | `null` | Where spans go — see [Tracing](../guides/tracing.md) |
+| `openTelemetry` | `null` | Where spans go and which propagators inject trace context into gRPC calls — see [Tracing](../guides/tracing.md) |
 | `maxReceiveMessageSize` | `100 MiB` | Receive limit (bytes) |
 | `readModelNamingPolicy` | `DefaultReadModelNamingPolicy` | Names each read model's container — see [Read model container names](#read-model-container-names) |
 | `multiplexObservation` | `true` | One stream for all observers, see below |

@@ -11,16 +11,26 @@ import io.cratis.chronicle.eventSequences.EventSequenceId
 import io.cratis.chronicle.events.EventType
 import io.mockk.coEvery
 import io.mockk.mockk
+import io.opentelemetry.api.common.AttributeKey
+import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.api.trace.StatusCode
+import io.opentelemetry.sdk.trace.data.SpanData
 import io.opentelemetry.sdk.OpenTelemetrySdk
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
 import io.opentelemetry.sdk.trace.SdkTracerProvider
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
 import kotlinx.coroutines.runBlocking
+import io.cratis.chronicle.eventSequences.EventSequenceNumber
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
 
 @EventType
 private data class EmployeeHired(val name: String)
@@ -59,33 +69,81 @@ class AppendTracingTests {
                     .build()
         }
 
-    @Test
-    fun `an append is a span named after the event type`() = runBlocking {
-        sequenceFor(stubThatAppends()).append("employee-1", EmployeeHired("Ada"))
-
-        assertEquals("Chronicle append EmployeeHired", exported.finishedSpanItems.single().name)
+    enum class Operation(val spanName: String) {
+        APPEND(WellKnownTelemetryNames.APPEND),
+        COMPENSATE(WellKnownTelemetryNames.COMPENSATE),
+        APPEND_MANY(WellKnownTelemetryNames.APPEND_MANY)
     }
 
-    @Test
-    fun `the span carries what it takes to find the append again`() = runBlocking {
-        sequenceFor(stubThatAppends()).append("employee-1", EmployeeHired("Ada"))
+    private fun appendResponse(vararg errors: String) =
+        Sequences.CommandResult_AppendResponse.newBuilder()
+            .setIsAuthorized(true)
+            .setResponse(Sequences.AppendResponse.newBuilder().setSequenceNumber(0).addAllErrors(errors.toList()).build())
+            .build()
+
+    private fun stubFor(operation: Operation, outcome: () -> Any = { appendResponse() }): EventSequencesGrpcKt.EventSequencesCoroutineStub {
+        val stub = mockk<EventSequencesGrpcKt.EventSequencesCoroutineStub>()
+        when (operation) {
+            Operation.APPEND -> coEvery { stub.append(any(), any()) } answers { outcome() as Sequences.CommandResult_AppendResponse }
+            Operation.COMPENSATE -> coEvery { stub.compensate(any(), any()) } answers { outcome() as Sequences.CommandResult_AppendResponse }
+            Operation.APPEND_MANY -> coEvery { stub.appendManyForEventSources(any(), any()) } answers {
+                Sequences.CommandResult_AppendManyResponse.newBuilder()
+                    .setIsAuthorized(true)
+                    .setResponse(Sequences.AppendManyResponse.newBuilder().build())
+                    .build()
+            }
+        }
+        return stub
+    }
+
+    private suspend fun run(operation: Operation, stub: EventSequencesGrpcKt.EventSequencesCoroutineStub) {
+        val sequence = sequenceFor(stub)
+        when (operation) {
+            Operation.APPEND -> sequence.append("employee-1", EmployeeHired("Ada"))
+            Operation.COMPENSATE -> sequence.compensate(EventSequenceNumber(1), EmployeeHired("Ada"))
+            Operation.APPEND_MANY -> sequence.appendMany(listOf(EventForEventSourceId("employee-1", EmployeeHired("Ada"))))
+        }
+    }
+
+    private fun SpanData.has(key: String) = attributes.asMap().keys.any { it.key == key }
+
+    @ParameterizedTest
+    @EnumSource(Operation::class)
+    fun `an operation is a client span in the Cratis scope carrying the registry attributes and the legacy duplicates`(operation: Operation) = runBlocking {
+        run(operation, stubFor(operation))
+
+        val span = exported.finishedSpanItems.single()
+        assertEquals(operation.spanName, span.name)
+        assertEquals(SpanKind.CLIENT, span.kind)
+        assertEquals(WellKnownTelemetryNames.SCOPE, span.instrumentationScopeInfo.name)
+        val attributes = span.attributes
+        assertEquals(EventSequenceId.eventLog.value, attributes.get(AttributeKey.stringKey(WellKnownTelemetryNames.EVENT_SEQUENCE_ID)))
+        assertEquals("my-store", attributes.get(AttributeKey.stringKey(WellKnownTelemetryNames.EVENT_STORE)))
+        assertEquals("default", attributes.get(AttributeKey.stringKey(WellKnownTelemetryNames.NAMESPACE)))
+        assertEquals(EventSequenceId.eventLog.value, attributes.get(AttributeKey.stringKey("chronicle.event_sequence_id")))
+        assertEquals("my-store", attributes.get(AttributeKey.stringKey("chronicle.event_store")))
+        assertEquals("default", attributes.get(AttributeKey.stringKey("chronicle.namespace")))
+        assertTrue(span.has(WellKnownTelemetryNames.CORRELATION_ID))
+        assertEquals("success", attributes.get(AttributeKey.stringKey(WellKnownTelemetryNames.APPEND_OUTCOME)))
+        assertEquals(StatusCode.UNSET, span.status.statusCode)
+        assertFalse(span.has("cratis.event_source.id"))
+        assertFalse(span.has("chronicle.event_source_id"))
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Operation::class, names = ["APPEND", "COMPENSATE"])
+    fun `a single event append carries the event type and its legacy duplicate`(operation: Operation) = runBlocking {
+        run(operation, stubFor(operation))
 
         val attributes = exported.finishedSpanItems.single().attributes
-        assertEquals("EmployeeHired", attributes.get(ChronicleTraces.EVENT_TYPE))
-        assertEquals("employee-1", attributes.get(ChronicleTraces.EVENT_SOURCE_ID))
-        assertEquals(EventSequenceId.eventLog.value, attributes.get(ChronicleTraces.EVENT_SEQUENCE_ID))
-        assertEquals("my-store", attributes.get(ChronicleTraces.EVENT_STORE))
-        assertEquals("default", attributes.get(ChronicleTraces.NAMESPACE))
+        assertEquals("EmployeeHired", attributes.get(AttributeKey.stringKey(WellKnownTelemetryNames.EVENT_TYPE_ID)))
+        assertEquals("EmployeeHired", attributes.get(AttributeKey.stringKey("chronicle.event_type")))
+        assertEquals(1L, attributes.get(AttributeKey.longKey(WellKnownTelemetryNames.EVENT_TYPE_GENERATION)))
     }
 
     @Test
-    fun `a batch is one span carrying how many events it held`() = runBlocking {
-        val stub = mockk<EventSequencesGrpcKt.EventSequencesCoroutineStub>()
-        coEvery { stub.appendManyForEventSources(any(), any()) } returns
-            Sequences.CommandResult_AppendManyResponse.newBuilder()
-                .setIsAuthorized(true)
-                .setResponse(Sequences.AppendManyResponse.newBuilder().build())
-                .build()
+    fun `a batch carries how many events it held`() = runBlocking {
+        val stub = stubFor(Operation.APPEND_MANY)
 
         sequenceFor(stub).appendMany(
             listOf(
@@ -94,21 +152,49 @@ class AppendTracingTests {
             )
         )
 
-        val span = exported.finishedSpanItems.single()
-        assertEquals("Chronicle appendMany", span.name)
-        assertEquals(2L, span.attributes.get(ChronicleTraces.EVENT_COUNT))
+        val attributes = exported.finishedSpanItems.single().attributes
+        assertEquals(2L, attributes.get(AttributeKey.longKey(WellKnownTelemetryNames.EVENT_COUNT)))
+        assertEquals(2L, attributes.get(AttributeKey.longKey("chronicle.event_count")))
     }
 
-    @Test
-    fun `an append the kernel refuses shows up as a failed span`() {
-        val stub = mockk<EventSequencesGrpcKt.EventSequencesCoroutineStub>()
-        coEvery { stub.append(any(), any()) } throws IllegalStateException("kernel unreachable")
-
-        assertThrows(IllegalStateException::class.java) {
-            runBlocking { sequenceFor(stub).append("employee-1", EmployeeHired("Ada")) }
+    @ParameterizedTest
+    @ValueSource(strings = ["IllegalStateException", "Refused", "Success"])
+    fun `how an append ends is told without leaking what the exception said`(ending: String) {
+        val stub = stubFor(Operation.APPEND) {
+            when (ending) {
+                "IllegalStateException" -> throw IllegalStateException("secret evt-42")
+                "Refused" -> appendResponse("nope")
+                else -> appendResponse()
+            }
         }
 
-        assertEquals(StatusCode.ERROR, exported.finishedSpanItems.single().status.statusCode)
+        runCatching { runBlocking { run(Operation.APPEND, stub) } }
+
+        val span = exported.finishedSpanItems.single()
+        val outcome = span.attributes.get(AttributeKey.stringKey(WellKnownTelemetryNames.APPEND_OUTCOME))
+        when (ending) {
+            "IllegalStateException" -> {
+                assertEquals("error", outcome)
+                assertEquals(StatusCode.ERROR, span.status.statusCode)
+                assertEquals("java.lang.IllegalStateException", span.attributes.get(AttributeKey.stringKey(WellKnownTelemetryNames.ERROR_TYPE)))
+                val exception = span.events.single { it.name == WellKnownTelemetryNames.EXCEPTION_EVENT }
+                assertEquals(setOf(WellKnownTelemetryNames.EXCEPTION_TYPE), exception.attributes.asMap().keys.map { it.key }.toSet())
+            }
+            "Refused" -> {
+                assertEquals("rejected", outcome)
+                assertEquals(StatusCode.ERROR, span.status.statusCode)
+                assertEquals("rejected", span.attributes.get(AttributeKey.stringKey(WellKnownTelemetryNames.ERROR_TYPE)))
+            }
+            else -> {
+                assertEquals("success", outcome)
+                assertEquals(StatusCode.UNSET, span.status.statusCode)
+            }
+        }
+        assertTrue(span.status.description.isEmpty())
+        val everything = span.attributes.asMap().values.map { it.toString() } +
+            span.events.flatMap { e -> e.attributes.asMap().values.map { it.toString() } }
+        assertTrue(everything.none { it.contains("secret") || it.contains("evt-42") })
+        assertNull(span.events.firstOrNull { it.attributes.asMap().keys.any { k -> k.key == "exception.stacktrace" } })
     }
 
     @Test

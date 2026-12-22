@@ -93,3 +93,12 @@ mavenPublishing {
         }
     }
 }
+
+// The client's own version is what the telemetry scope reports. It is a processed resource rather than a
+// manifest entry because CompatibilityPreflight reads the manifest and must see no change.
+tasks.processResources {
+    inputs.property("version", project.version.toString())
+    filesMatching("io/cratis/chronicle/diagnostics/client.properties") {
+        expand("version" to project.version.toString())
+    }
+}

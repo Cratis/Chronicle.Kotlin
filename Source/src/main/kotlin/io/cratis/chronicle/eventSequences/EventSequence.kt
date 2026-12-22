@@ -11,7 +11,9 @@ import io.cratis.chronicle.auditing.Causation
 import io.cratis.chronicle.auditing.CausationType
 import io.cratis.chronicle.auditing.causationManager
 import io.cratis.chronicle.correlation.correlationIdManager
+import io.cratis.chronicle.diagnostics.ChronicleOperation
 import io.cratis.chronicle.diagnostics.ChronicleTraces
+import io.cratis.chronicle.diagnostics.TelemetryAttributes
 import io.cratis.chronicle.eventSequences.concurrency.ConcurrencyScope
 import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.events.EventTypeDescriptor
@@ -95,9 +97,11 @@ open class EventSequence(
         // reflection over what the append was going to do anyway.
         val eventType = resolveEventType(event)
 
-        return traces.span(
-            "Chronicle append ${eventType.id.value}",
-            appendAttributes(eventSourceId, eventType.id.value)
+        return traces.operation(
+            ChronicleOperation.APPEND,
+            appendAttributes(eventType, options?.eventSourceType),
+            (options?.correlationId ?: correlationIdManager.current).toString(),
+            { result: AppendResult -> !result.isSuccess }
         ) {
             val (routedOptions, routing) = routeThroughEventSource(eventSourceId, options)
             appendInternal(eventSourceId, event, eventType, routedOptions, routing)
@@ -171,7 +175,12 @@ open class EventSequence(
 
         registrationGate.awaitOpen()
 
-        return traces.span("Chronicle appendMany", appendManyAttributes(events.size)) {
+        return traces.operation(
+            ChronicleOperation.APPEND_MANY,
+            appendManyAttributes(events.size),
+            (options?.correlationId ?: correlationIdManager.current).toString(),
+            { results: List<AppendResult> -> results.any { !it.isSuccess } }
+        ) {
             // AppendManyRequest has no routing fields. The rich endpoint preserves supplied routes
             // without changing the ordinary batch's single-source concurrency default.
             if (options != null && options.hasRouting()) {
@@ -267,7 +276,12 @@ open class EventSequence(
 
         registrationGate.awaitOpen()
 
-        return traces.span("Chronicle appendMany", appendManyAttributes(events.size)) {
+        return traces.operation(
+            ChronicleOperation.APPEND_MANY,
+            appendManyAttributes(events.size),
+            (correlationId ?: correlationIdManager.current).toString(),
+            { results: List<AppendResult> -> results.any { !it.isSuccess } }
+        ) {
             appendManyForEventSourcesInternal(events, concurrencyScopes, correlationId)
         }
     }
@@ -447,9 +461,11 @@ open class EventSequence(
         registrationGate.awaitOpen()
         val eventType = resolveEventType(event)
 
-        return traces.span(
-            "Chronicle compensate ${eventType.id.value}",
-            appendAttributes("", eventType.id.value)
+        return traces.operation(
+            ChronicleOperation.COMPENSATE,
+            appendAttributes(eventType, null),
+            (options?.correlationId ?: correlationIdManager.current).toString(),
+            { result: AppendResult -> !result.isSuccess }
         ) {
             val correlationId = options?.correlationId ?: correlationIdManager.current
             val causationChain = causationFor(options?.causation ?: emptyList()) {
@@ -527,7 +543,12 @@ open class EventSequence(
         require(schedules.map { it.key }.toSet().size == schedules.size) { "A key can be scheduled only once in an append." }
         registrationGate.awaitOpen()
 
-        return traces.span("Chronicle appendMany", appendManyAttributes(events.size)) {
+        return traces.operation(
+            ChronicleOperation.APPEND_MANY,
+            appendManyAttributes(events.size),
+            (correlationId ?: correlationIdManager.current).toString(),
+            { result: AppendManyWithSchedulesResult -> !result.isSuccess }
+        ) {
             val committed = appendManyForEventSourcesCore(events, concurrencyScopes, correlationId, schedules)
             AppendManyWithSchedulesResult(
                 committed.results,
@@ -548,9 +569,11 @@ open class EventSequence(
         registrationGate.awaitOpen()
         val eventType = resolveEventType(event)
 
-        return traces.span(
-            "Chronicle schedule append ${eventType.id.value}",
-            appendAttributes(eventSourceId, eventType.id.value)
+        return traces.operation(
+            ChronicleOperation.SCHEDULE_APPEND,
+            appendAttributes(eventType, null),
+            (options?.correlationId ?: correlationIdManager.current).toString(),
+            { result: ScheduleAppendResult -> !result.isScheduled }
         ) {
             val correlationId = options?.correlationId ?: correlationIdManager.current
             val causationChain = causationFor(options?.causation ?: emptyList()) {
@@ -976,24 +999,15 @@ open class EventSequence(
         )
 
     /** What a reader of a trace needs to find this append: which event, where it went. */
-    private fun appendAttributes(eventSourceId: String, eventTypeId: String): Attributes = Attributes.of(
-        ChronicleTraces.EVENT_TYPE, eventTypeId,
-        ChronicleTraces.EVENT_SOURCE_ID, eventSourceId,
-        ChronicleTraces.EVENT_SEQUENCE_ID, id.value,
-        ChronicleTraces.EVENT_STORE, eventStoreName,
-        ChronicleTraces.NAMESPACE, namespace
-    )
+    private fun appendAttributes(eventType: EventTypeDescriptor, sourceType: String?): Attributes =
+        TelemetryAttributes.append(id.value, eventStoreName, namespace, eventType.id.value, eventType.generation.value, sourceType)
 
     /**
-     * The same for a batch, minus the event type and source - a batch may span many of both, and the
-     * count is what tells you whether you are looking at the batch you meant to.
+     * The same for a batch, minus the event type - a batch may span many - and the count is what tells
+     * you whether you are looking at the batch you meant to.
      */
-    private fun appendManyAttributes(eventCount: Int): Attributes = Attributes.builder()
-        .put(ChronicleTraces.EVENT_SEQUENCE_ID, id.value)
-        .put(ChronicleTraces.EVENT_STORE, eventStoreName)
-        .put(ChronicleTraces.NAMESPACE, namespace)
-        .put(ChronicleTraces.EVENT_COUNT, eventCount.toLong())
-        .build()
+    private fun appendManyAttributes(eventCount: Int): Attributes =
+        TelemetryAttributes.appendMany(id.value, eventStoreName, namespace, eventCount)
 
     /**
      * The causation chain to send: [override] when the caller supplied one, otherwise the ambient
