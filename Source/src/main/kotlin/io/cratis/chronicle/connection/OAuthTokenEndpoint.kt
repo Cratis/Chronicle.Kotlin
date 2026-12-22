@@ -20,6 +20,7 @@ import java.net.http.HttpTimeoutException
 import java.nio.channels.ClosedChannelException
 import java.nio.charset.StandardCharsets
 import javax.net.ssl.SSLException
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Builds an [HttpClient] honoring the `disableTls`/`skipTlsValidation` connection string options —
@@ -119,6 +120,8 @@ internal class OAuthTokenEndpoint(
     private fun send(request: HttpRequest): HttpResponse<String> = try {
         httpClient.send(request, HttpResponse.BodyHandlers.ofString())
     } catch (e: InterruptedException) {
+        throw e
+    } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         if (generateSequence<Throwable>(e) { it.cause }.any(::isConnectionFailure)) throw e
