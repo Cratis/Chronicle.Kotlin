@@ -72,7 +72,7 @@ store.externalServices.register("spectrum") { builder ->
 What the client registers is what the kernel reads with, so register again when
 the service changes (a client does on every connection). `withGrpcDescriptorSet(bytes)`
 takes the bytes and `withGrpcReflection()` goes back to the default. Descriptor
-sets need Chronicle 19.271.
+sets need Chronicle 19.273.
 
 ## Authentication
 

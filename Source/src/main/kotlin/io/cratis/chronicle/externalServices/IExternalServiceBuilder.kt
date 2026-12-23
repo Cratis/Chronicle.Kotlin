@@ -31,7 +31,7 @@ interface IExternalServiceBuilder {
      *
      * It is a snapshot of the `.proto` the client has: what is registered is what the kernel reads with, so register
      * again when the service changes (a client does on every connection). Building fails for an endpoint that is not
-     * gRPC. Needs Chronicle 19.271.
+     * gRPC. Needs Chronicle 19.273.
      *
      * @param descriptorSet A serialized `google.protobuf.FileDescriptorSet` of the service and every file it imports,
      * as `protoc --descriptor_set_out=spectrum.desc --include_imports spectrum.proto` writes it. It cannot be empty.
