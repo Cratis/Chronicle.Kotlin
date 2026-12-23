@@ -106,6 +106,27 @@ class EventPropertyDefaultRegistrationTests {
         )
     }
 
+    @EventType
+    private data class CatalogCurrencyChanged(val currency: String = "USD")
+
+    @Test
+    fun `a constructor default without the annotation is not proposed`() = runBlocking {
+        val stub = mockk<EventTypesGrpcKt.EventTypesCoroutineStub>()
+        val request = slot<Eventtypes.RegisterEventTypesRequest>()
+        coEvery { stub.registerEventTypes(capture(request), any()) } returns success
+
+        EventTypesService("my-store", stub).register(CatalogCurrencyChanged::class)
+
+        val registration = request.captured.typesList.single()
+        val generation = registration.generationsList.single()
+        assertTrue(generation.propertyDefaultsMap.isEmpty())
+        for (schema in listOf(registration.schema, generation.schema)) {
+            val currency = JsonParser.parseString(schema).asJsonObject.getAsJsonObject("properties")
+                .getAsJsonObject("currency")
+            assertFalse(currency.has("default"))
+        }
+    }
+
     @ParameterizedTest
     @MethodSource("singleRegistrations")
     fun `single registration sends declared defaults for the kernel to decide whether to apply`(

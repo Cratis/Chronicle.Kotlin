@@ -39,7 +39,7 @@ declare a newly added enum as nullable, use a new generation or a
 
 ## Defaults for added properties
 
-Starting with Chronicle `TODO-KERNEL-7075`, use `@PropertyDefault` to supply
+Starting with Chronicle 19.270.0, use `@PropertyDefault` to supply
 JSON for a property you add to an existing generation. The kernel records
 the default when it accepts the addition and fills it in when it reads an older
 event that lacks the property. It does not use the default on the first
