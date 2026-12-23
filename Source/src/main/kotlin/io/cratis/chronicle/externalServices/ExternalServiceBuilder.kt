@@ -17,6 +17,7 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
     private var username: String = ""
     private var password: String = ""
     private var isGrpc = false
+    private var grpcDescriptorSet: ByteArray? = null
 
     override fun http(url: String): IExternalServiceBuilder {
         type = Externalservices.ExternalServiceEndpointType.Http
@@ -29,6 +30,17 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
         type = Externalservices.ExternalServiceEndpointType.Http
         isGrpc = true
         this.url = url
+        return this
+    }
+
+    override fun withGrpcDescriptorSet(descriptorSet: ByteArray): IExternalServiceBuilder {
+        require(descriptorSet.isNotEmpty()) { "A gRPC descriptor set cannot be empty" }
+        grpcDescriptorSet = descriptorSet.copyOf()
+        return this
+    }
+
+    override fun withGrpcReflection(): IExternalServiceBuilder {
+        grpcDescriptorSet = null
         return this
     }
 
@@ -73,6 +85,10 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
      * @param name The human-readable name of the external service.
      */
     fun build(id: String, name: String): Externalservices.ExternalServiceDefinition {
+        check(grpcDescriptorSet == null || isGrpc) {
+            "The external service '$name' has a gRPC descriptor set, but it is not a gRPC endpoint"
+        }
+
         val endpointBuilder = Externalservices.ExternalServiceEndpoint.newBuilder()
         // A gRPC endpoint is configured like an HTTP one, so it keeps the HTTP configuration and only the type differs.
         endpointBuilder.setType(if (isGrpc) Externalservices.ExternalServiceEndpointType.Grpc else type)
@@ -109,6 +125,15 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
             }
 
             endpointBuilder.setHttp(httpBuilder.build())
+
+            grpcDescriptorSet?.let { descriptorSet ->
+                endpointBuilder.setSchema(
+                    Externalservices.GrpcSchema.newBuilder()
+                        .setSource(Externalservices.GrpcSchemaSource.Descriptor)
+                        .setFileDescriptorSet(com.google.protobuf.ByteString.copyFrom(descriptorSet))
+                        .build()
+                )
+            }
         } else {
             endpointBuilder.setDatabase(
                 Externalservices.DatabaseEndpointConfiguration.newBuilder()

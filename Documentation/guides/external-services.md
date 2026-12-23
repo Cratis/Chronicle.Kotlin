@@ -35,7 +35,8 @@ It takes the same authentication and headers as `http`; the headers are sent
 as call metadata. A capture on it names the method to call as its route,
 `package.Service/Method`, and the kernel reads the method's types through the
 server's reflection, so **the server must have gRPC server reflection
-enabled**. It needs a kernel with gRPC external services.
+enabled**, unless you give the service a descriptor set (below). It needs a
+kernel with gRPC external services.
 
 <!-- validate: body needs=store -->
 
@@ -49,6 +50,29 @@ store.externalServices.register("spectrum") { builder ->
         .withBearerToken(token)
 }
 ```
+
+### A server without reflection
+
+Many servers do not expose reflection. Describe the service with a protobuf
+descriptor set instead and the kernel builds the method from it, never asking
+the server for its types. Write the set with
+`protoc --descriptor_set_out=spectrum.desc --include_imports spectrum.proto`:
+
+<!-- validate: skip -->
+
+```kotlin
+store.externalServices.register("spectrum") { builder ->
+    builder
+        .grpc("https://spectrum.example.com")
+        .withGrpcDescriptorSetFile(Path.of("spectrum.desc"))
+        .withBearerToken(token)
+}
+```
+
+What the client registers is what the kernel reads with, so register again when
+the service changes (a client does on every connection). `withGrpcDescriptorSet(bytes)`
+takes the bytes and `withGrpcReflection()` goes back to the default. Descriptor
+sets need Chronicle 19.273.
 
 ## Authentication
 
