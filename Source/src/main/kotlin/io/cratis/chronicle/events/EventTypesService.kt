@@ -75,8 +75,9 @@ class EventTypesService internal constructor(
     }
 
     private fun buildRegistrations(classes: List<KClass<*>>): List<Eventtypes.EventTypeRegistration> {
-        // Without a readable version, register without markers: they are optional, the registration is not.
-        val markNullable = supportsNullableMarkers(runCatching { kernelVersion() }.getOrNull())
+        if (classes.isEmpty()) return emptyList()
+
+        val markNullable = supportsNullableMarkers(kernelVersion())
         val eventEntries = classes.mapNotNull { cls -> cls.findAnnotation<EventType>()?.let { it to cls } }
         val eventsById = eventEntries.groupBy { (ann, cls) -> ann.id.ifEmpty { cls.simpleName!! } }
 
