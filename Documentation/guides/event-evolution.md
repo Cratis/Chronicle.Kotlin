@@ -14,6 +14,7 @@ when the schema has no other format. Java schemas are unchanged. The marker
 applies to properties, including nested members, but not to list items or
 map values. Chronicle 19.226.1 is the minimum kernel version that accepts
 adding this marker to an already registered property.
+If the connection moves to an older kernel after the client builds a registration with the marker but before it sends it, that registration can be refused.
 
 An omitted property is unchanged. The client's default serializer omits
 null-valued properties. A caller that sends explicit JSON `null` for a marked

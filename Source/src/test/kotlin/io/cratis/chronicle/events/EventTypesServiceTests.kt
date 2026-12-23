@@ -57,7 +57,7 @@ class EventTypesServiceTests {
         coEvery { stub.registerEventTypes(capture(request), any()) } returns
             Eventtypes.CommandResult.newBuilder().setIsAuthorized(true).build()
 
-        EventTypesService("my-event-store", stub).register(ProductUpdated::class)
+        EventTypesService("my-event-store", stub) { "19.226.1" }.register(ProductUpdated::class)
 
         val registration = request.captured.typesList.single()
         val expected = """{"type":"object","properties":{

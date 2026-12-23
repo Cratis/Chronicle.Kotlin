@@ -43,13 +43,19 @@ class ChronicleConnection @JvmOverloads constructor(
      * channel underneath is replaced whenever the session drops.
      */
     private val channelDelegate = lazy {
-        SwappableChannel(runBlocking(Dispatchers.IO) { dial() })
+        val dialed = runBlocking(Dispatchers.IO) { dial() }
+        kernelVersion = dialed.serverVersion
+        SwappableChannel(dialed.channel)
     }
     private val channel: SwappableChannel by channelDelegate
 
     /** What the kernel advertised on the channel in use; nothing when the compatibility check was skipped. */
     @Volatile
     private var capabilities: Set<String> = emptySet()
+
+    /** The preflight version of the current channel, or unknown while replacing a lost channel. */
+    @Volatile
+    private var kernelVersion: String? = null
 
     /**
      * Whether every reactor and reducer may share one observation call when the kernel supports it. On by default;
@@ -66,6 +72,7 @@ class ChronicleConnection @JvmOverloads constructor(
     val services: ChronicleServices by lazy {
         ChronicleServices(channel).also {
             it.advertisedCapabilities = { capabilities }
+            it.kernelVersion = { kernelVersion }
             it.multiplexedObservation.advertisedCapabilities = { capabilities }
             it.multiplexedObservation.enabled = { multiplexObservation }
             it.registrant = registrant
@@ -76,7 +83,10 @@ class ChronicleConnection @JvmOverloads constructor(
         ConnectionManager(
             KeepAliveConnections(services.connection),
             refreshChannel = { rebuildChannel() }
-        ).also { it.connect() }
+        ).also {
+            it.onConnectionLost = { kernelVersion = null }
+            it.connect()
+        }
     }
     private val connectionManager: ConnectionManager by connectionManagerDelegate
 
@@ -102,7 +112,7 @@ class ChronicleConnection @JvmOverloads constructor(
      * that changes is therefore picked up on the next dial, and the OAuth token endpoint
      * follows the dialed address.
      */
-    private suspend fun dial(): ManagedChannel {
+    private suspend fun dial(): DialedChannel {
         val address = resolveAndSelect()
         val builder = Grpc.newChannelBuilderForAddress(
             address.host,
@@ -113,13 +123,16 @@ class ChronicleConnection @JvmOverloads constructor(
         builder.intercept(interceptorsFor(address))
         val managed = builder.build()
         try {
-            capabilities = if (connectionString.skipCompatibilityCheck) emptySet() else CompatibilityPreflight.verify(managed)
-            return managed
+            val preflight = if (connectionString.skipCompatibilityCheck) null else CompatibilityPreflight.verify(managed)
+            capabilities = preflight?.capabilities.orEmpty()
+            return DialedChannel(managed, preflight?.serverVersion)
         } catch (error: Throwable) {
             managed.shutdownNow()
             throw error
         }
     }
+
+    private data class DialedChannel(val channel: ManagedChannel, val serverVersion: String?)
 
     /** The interceptors every call on a channel dialed for [address] goes through. */
     internal fun interceptorsFor(address: ChronicleServerAddress): List<ClientInterceptor> = listOf(
@@ -135,7 +148,9 @@ class ChronicleConnection @JvmOverloads constructor(
      * the address it dials was pinned when it was built.
      */
     private suspend fun rebuildChannel() {
-        val previous = channel.swap(dial())
+        val dialed = dial()
+        val previous = channel.swap(dialed.channel)
+        kernelVersion = dialed.serverVersion
         // The kernel has already evicted the session that ran on it and dropped its
         // observers — nothing on the previous channel is worth draining.
         previous.shutdownNow()
@@ -199,6 +214,7 @@ class ChronicleConnection @JvmOverloads constructor(
     }
 
     fun disconnect() {
+        kernelVersion = null
         if (connectionManagerDelegate.isInitialized()) connectionManager.close()
         if (!channelDelegate.isInitialized()) return
         val managed = channel.current

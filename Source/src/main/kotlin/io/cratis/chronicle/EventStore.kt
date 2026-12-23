@@ -362,7 +362,7 @@ class EventStore internal constructor(
     }
 
     override val eventTypes: IEventTypesService by lazy {
-        EventTypesService(name, services.eventTypes)
+        EventTypesService(name, services.eventTypes) { services.kernelVersion() }
     }
 
     override val namespaces: INamespacesService by lazy {

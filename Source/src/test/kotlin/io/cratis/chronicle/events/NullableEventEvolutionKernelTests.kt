@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
 
 private const val EVENT_ID = "ProductListingRevised"
 private const val PRODUCT_REFERENCE_SCHEMA = """{"type":"object","properties":{"name":{"type":"string"}}}"""
@@ -78,11 +79,31 @@ class NullableEventEvolutionKernelTests {
             val keepsExplicitNull = keepsExplicitNull(connection)
 
             val baseline = appendAndRead(connection, store, name, property, "before", acceptsNull = false, keepsExplicitNull)
-            store.eventTypes.register(ProductListingRevised::class)
+            registerMarked(connection, name)
             val acceptsNull = property.storedDefault == null
             assertEquals(baseline, appendAndRead(connection, store, name, property, "upgraded", acceptsNull, keepsExplicitNull))
             registerPrevious(connection, name, PREVIOUS_SCHEMA)
             assertEquals(baseline, appendAndRead(connection, store, name, property, "rollback", acceptsNull, keepsExplicitNull))
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    fun `registrations in either marker order keep the same generation and retain the marker once stored`(markedFirst: Boolean) = runBlocking {
+        withStore { connection, store, name ->
+            for ((index, marked) in listOf(markedFirst, !markedFirst).withIndex()) {
+                if (marked) registerMarked(connection, name)
+                else registerPrevious(connection, name, PREVIOUS_SCHEMA)
+
+                val generations = store.eventTypes.getAllGenerationsForEventType(EVENT_ID)
+                assertEquals(listOf(1), generations.map { it.type.generation })
+                val schema = JsonParser.parseString(generations.single().schema).asJsonObject
+                val properties = schema.getAsJsonObject("properties")
+                val storedMarker = if (markedFirst || index == 1) "?" else null
+                for (key in listOf("note", "tags", "details")) {
+                    assertEquals(storedMarker, properties.getAsJsonObject(key)["format"]?.asString, schema.toString())
+                }
+            }
         }
     }
 
@@ -92,7 +113,7 @@ class NullableEventEvolutionKernelTests {
             registerPrevious(connection, name, PRODUCT_REFERENCE_SCHEMA)
             assertTrue(append(connection, name, "older", "older", """{"name":"Notebook"}""").accepted())
 
-            store.eventTypes.register(ProductListingRevised::class)
+            registerMarked(connection, name)
             val updated = ProductListingRevised("Lamp", "Last one", listOf("lighting"), ProductDetails("Oak"), 4, true)
             assertTrue(store.eventLog.append("newer", updated).isSuccess)
 
@@ -206,6 +227,11 @@ class NullableEventEvolutionKernelTests {
             assertTrue(ensured.exceptionMessagesList.isEmpty(), ensured.exceptionMessagesList.toString())
             test(connection, EventStore(name, "default", connection.services, connection.lifecycle), name)
         }
+    }
+
+    private suspend fun registerMarked(connection: ChronicleConnection, storeName: String) {
+        // Test the kernel's handling of the marker even when the test image advertises a prerelease.
+        EventTypesService(storeName, connection.services.eventTypes) { "19.226.1" }.register(ProductListingRevised::class)
     }
 
     private suspend fun registerPrevious(connection: ChronicleConnection, storeName: String, schema: String) {

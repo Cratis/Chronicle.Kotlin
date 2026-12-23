@@ -40,6 +40,8 @@ class ChronicleServices(channel: io.grpc.Channel) {
     @Volatile
     var advertisedCapabilities: () -> Set<String> = { emptySet() }
 
+    internal var kernelVersion: () -> String? = { null }
+
     val connection: ConnectionServiceGrpcKt.ConnectionServiceCoroutineStub =
         ConnectionServiceGrpcKt.ConnectionServiceCoroutineStub(channel)
     val eventStores: EventStoresGrpcKt.EventStoresCoroutineStub =

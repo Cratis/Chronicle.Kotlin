@@ -15,10 +15,13 @@ import kotlin.reflect.full.createInstance
 import kotlin.reflect.full.findAnnotation
 import kotlin.reflect.full.isSubclassOf
 
-class EventTypesService(
+class EventTypesService internal constructor(
     private val eventStoreName: String,
-    private val stub: EventTypesGrpcKt.EventTypesCoroutineStub
+    private val stub: EventTypesGrpcKt.EventTypesCoroutineStub,
+    private val kernelVersion: () -> String?
 ) : IEventTypesService {
+    constructor(eventStoreName: String, stub: EventTypesGrpcKt.EventTypesCoroutineStub) : this(eventStoreName, stub, { null })
+
     private val registeredEventTypes: MutableSet<EventTypeDescriptor> = ConcurrentHashMap.newKeySet()
 
     /**
@@ -71,6 +74,7 @@ class EventTypesService(
     }
 
     private fun buildRegistrations(classes: List<KClass<*>>): List<Eventtypes.EventTypeRegistration> {
+        val schemaFor = if (supportsNullableMarkers(kernelVersion())) JsonSchemaGenerator::generateEventType else JsonSchemaGenerator::generate
         val eventEntries = classes.mapNotNull { cls -> cls.findAnnotation<EventType>()?.let { it to cls } }
         val eventsById = eventEntries.groupBy { (ann, cls) -> ann.id.ifEmpty { cls.simpleName!! } }
 
@@ -80,19 +84,20 @@ class EventTypesService(
         val migrationsById = migrations.groupBy { it.targetEventTypeId() }
 
         val ids = (eventsById.keys + migrationsById.keys).distinct()
-        return ids.map { id -> buildRegistration(id, eventsById[id].orEmpty(), migrationsById[id].orEmpty()) }
+        return ids.map { id -> buildRegistration(id, eventsById[id].orEmpty(), migrationsById[id].orEmpty(), schemaFor) }
     }
 
     private fun buildRegistration(
         id: String,
         eventEntries: List<Pair<EventType, KClass<*>>>,
-        migrations: List<IEventTypeMigration<Any, Any>>
+        migrations: List<IEventTypeMigration<Any, Any>>,
+        schemaFor: (KClass<*>) -> String
     ): Eventtypes.EventTypeRegistration {
         val latest = eventEntries.maxByOrNull { (ann, _) -> ann.generation }
         val generation = latest?.first?.generation ?: migrations.maxOf { it.targetGeneration() }
         val tombstone = latest?.first?.tombstone ?: false
         val latestClass = latest?.second ?: migrations.maxByOrNull { it.targetGeneration() }?.targetClass
-        val schema = latestClass?.let(JsonSchemaGenerator::generateEventType) ?: "{}"
+        val schema = latestClass?.let(schemaFor) ?: "{}"
 
         val builder = Eventtypes.EventTypeRegistration.newBuilder()
             .setSchema(schema)
@@ -105,7 +110,7 @@ class EventTypesService(
             )
 
         val addedGenerations = mutableSetOf<Int>()
-        eventEntries.forEach { (ann, cls) -> builder.addGenerationIfAbsent(addedGenerations, ann.generation, cls) }
+        eventEntries.forEach { (ann, cls) -> builder.addGenerationIfAbsent(addedGenerations, ann.generation, cls, schemaFor) }
 
         migrations.forEach { migration ->
             val fromGeneration = migration.sourceGeneration()
@@ -129,22 +134,42 @@ class EventTypesService(
                     .build()
             )
 
-            builder.addGenerationIfAbsent(addedGenerations, fromGeneration, migration.sourceClass)
-            builder.addGenerationIfAbsent(addedGenerations, toGeneration, migration.targetClass)
+            builder.addGenerationIfAbsent(addedGenerations, fromGeneration, migration.sourceClass, schemaFor)
+            builder.addGenerationIfAbsent(addedGenerations, toGeneration, migration.targetClass, schemaFor)
         }
 
         return builder.build()
     }
 
-    private fun Eventtypes.EventTypeRegistration.Builder.addGenerationIfAbsent(added: MutableSet<Int>, generation: Int, cls: KClass<*>?) {
+    private fun Eventtypes.EventTypeRegistration.Builder.addGenerationIfAbsent(
+        added: MutableSet<Int>,
+        generation: Int,
+        cls: KClass<*>?,
+        schemaFor: (KClass<*>) -> String
+    ) {
         if (added.add(generation)) {
             addGenerations(
                 Eventtypes.EventTypeGenerationDefinition.newBuilder()
                     .setGeneration(generation)
-                    .setSchema(cls?.let(JsonSchemaGenerator::generateEventType) ?: "{}")
+                    .setSchema(cls?.let(schemaFor) ?: "{}")
                     .build()
             )
         }
+    }
+}
+
+// Accept a release version (optionally with build metadata), but no prerelease suffix.
+private val releaseVersion = Regex("""(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?""")
+
+private fun supportsNullableMarkers(version: String?): Boolean {
+    val (majorText, minorText, patchText) = version?.let(releaseVersion::matchEntire)?.destructured ?: return false
+    val major = majorText.toIntOrNull() ?: return false
+    val minor = minorText.toIntOrNull() ?: return false
+    val patch = patchText.toIntOrNull() ?: return false
+    return when {
+        major != 19 -> major > 19
+        minor != 226 -> minor > 226
+        else -> patch >= 1
     }
 }
 
