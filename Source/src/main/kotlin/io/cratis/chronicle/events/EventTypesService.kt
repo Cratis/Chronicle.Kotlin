@@ -74,7 +74,9 @@ class EventTypesService internal constructor(
     }
 
     private fun buildRegistrations(classes: List<KClass<*>>): List<Eventtypes.EventTypeRegistration> {
-        val schemaFor = if (supportsNullableMarkers(kernelVersion())) JsonSchemaGenerator::generateEventType else JsonSchemaGenerator::generate
+        // Without a readable version, register without markers: they are optional, the registration is not.
+        val version = runCatching { kernelVersion() }.getOrNull()
+        val schemaFor = if (supportsNullableMarkers(version)) JsonSchemaGenerator::generateEventType else JsonSchemaGenerator::generate
         val eventEntries = classes.mapNotNull { cls -> cls.findAnnotation<EventType>()?.let { it to cls } }
         val eventsById = eventEntries.groupBy { (ann, cls) -> ann.id.ifEmpty { cls.simpleName!! } }
 

@@ -3,6 +3,7 @@
 
 package io.cratis.chronicle
 
+import Cratis.Chronicle.Contracts.EventTypes.Eventtypes
 import io.cratis.chronicle.artifacts.ArtifactActivator
 import io.cratis.chronicle.artifacts.KnownClientArtifacts
 import io.cratis.chronicle.connection.ChronicleConnectionFailed
@@ -23,6 +24,8 @@ import io.grpc.Status
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
+import io.mockk.verify
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emptyFlow
 import java.io.ByteArrayOutputStream
@@ -44,6 +47,9 @@ import org.junit.jupiter.api.Test
 
 @EventType
 private data class AutoRegistrationEvent(val value: String)
+
+@EventType
+private data class ProductNoteUpdated(val note: String?)
 
 @Reactor
 private class AutoRegistrationReactor {
@@ -216,6 +222,34 @@ class EventStoreTests {
         } finally {
             lifecycle.markDisconnected()
             System.setErr(original)
+        }
+    }
+
+    @Test
+    fun `an unreadable kernel version leaves out nullable markers and still starts reactors`() = runBlocking {
+        val services = mockk<ChronicleServices>(relaxed = true)
+        val request = slot<Eventtypes.RegisterEventTypesRequest>()
+        every { services.kernelVersion } returns { throw IllegalStateException("version is not readable") }
+        coEvery { services.eventStores.ensureEventStore(any(), any()) } returns mockk(relaxed = true)
+        coEvery { services.eventTypes.registerEventTypes(capture(request), any()) } returns
+            Eventtypes.CommandResult.newBuilder().setIsAuthorized(true).build()
+        every { services.observeReactor(any()) } returns emptyFlow()
+        val lifecycle = ConnectionLifecycle()
+        val store = EventStore(
+            "my-store", "default", services, lifecycle,
+            artifacts = KnownClientArtifacts(ProductNoteUpdated::class, AutoRegistrationReactor::class),
+            autoDiscoverAndRegister = true
+        )
+        try {
+            lifecycle.markConnected(lifecycle.connectionId)
+            withTimeout(10_000) { store.awaitRegistration() }
+            assertEquals(
+                """{"type":"object","properties":{"note":{"type":"string"}}}""",
+                request.captured.typesList.single().schema
+            )
+            verify(timeout = 10_000) { services.observeReactor(any()) }
+        } finally {
+            lifecycle.markDisconnected()
         }
     }
 
