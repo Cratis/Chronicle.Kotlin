@@ -22,6 +22,7 @@ import java.util.UUID
 import kotlin.reflect.KClass
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -152,7 +153,24 @@ class EventPropertyDefaultRegistrationTests {
     @MethodSource("invalidRegistrations")
     fun `registration refuses invalid declarations without calling the kernel`(
         event: KClass<*>, property: String, guidance: String
-    ) = runBlocking {
+    ) {
+        val error = assertRegistrationRefused(event)
+        assertTrue(error.message.orEmpty().contains("'$property'"))
+        assertTrue(error.message.orEmpty().contains(guidance), error.message)
+    }
+
+    data class UnaddressableRegistration(val event: KClass<*>, val property: String, val guidance: String, val defaultValue: String)
+
+    @ParameterizedTest
+    @MethodSource("unaddressableRegistrations")
+    fun `registration refuses unaddressable defaults without revealing their values`(registration: UnaddressableRegistration) {
+        val error = assertRegistrationRefused(registration.event)
+        assertTrue(error.message.orEmpty().contains("'${registration.property}'"))
+        assertTrue(error.message.orEmpty().contains(registration.guidance), error.message)
+        assertFalse(error.message.orEmpty().contains(registration.defaultValue))
+    }
+
+    private fun assertRegistrationRefused(event: KClass<*>): IllegalArgumentException = runBlocking {
         val stub = mockk<EventTypesGrpcKt.EventTypesCoroutineStub>()
         coEvery { stub.registerEventTypes(any(), any()) } returns success
 
@@ -161,9 +179,8 @@ class EventPropertyDefaultRegistrationTests {
         }
 
         assertTrue(error.message.orEmpty().contains("'${event.simpleName}'"))
-        assertTrue(error.message.orEmpty().contains("'$property'"))
-        assertTrue(error.message.orEmpty().contains(guidance), error.message)
         coVerify(exactly = 0) { stub.registerEventTypes(any(), any()) }
+        error
     }
 
     @EventType private data class ProductCurrencySelected(@PropertyDefault("NOK") val value: String)
@@ -195,6 +212,14 @@ class EventPropertyDefaultRegistrationTests {
         val value = label
     }
 
+    private data class QuotedAmount<T>(@PropertyDefault("\"NOK\"") val value: T)
+    private data class Quoted<T>(val value: T)
+    private open class PriceFact(val price: Double)
+
+    @EventType private data class PriceRecorded(val price: QuotedAmount<Double>)
+    @EventType private data class PriceDetailsRecorded(val price: Quoted<PriceDetails>)
+    @EventType private class SupplierPriceRecorded(@PropertyDefault("19.90") price: Double) : PriceFact(price)
+
     @EventType private data class DiscountApplied(@PropertyDefault("0.1") val value: Double?)
     @EventType private data class SalePriceRecorded(@PropertyDefault("19.90") val value: BigDecimal)
     @EventType private data class StoreOpeningScheduled(@PropertyDefault("\"09:30:00\"") val value: LocalTime)
@@ -217,6 +242,13 @@ class EventPropertyDefaultRegistrationTests {
             Arguments.of(SupplierContactRecorded::class, mapOf(
                 "/properties/contact" to "\"unassigned\"", "/properties/reference" to "\"unassigned\""
             ))
+        )
+
+        @JvmStatic
+        fun unaddressableRegistrations(): List<UnaddressableRegistration> = listOf(
+            UnaddressableRegistration(PriceRecorded::class, "value", "does not support defaults", "NOK"),
+            UnaddressableRegistration(PriceDetailsRecorded::class, "PriceDetails.currency~code", "not addressable", "NOK"),
+            UnaddressableRegistration(SupplierPriceRecorded::class, "price", "primary constructor property", "19.90")
         )
 
         @JvmStatic

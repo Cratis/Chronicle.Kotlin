@@ -189,7 +189,7 @@ object JsonSchemaGenerator {
 
     /** Maps a Kotlin [KType] to its JSON schema representation. */
     private fun schemaForType(type: KType, generation: Generation): MutableMap<String, Any> {
-        val kClass = type.classifier as? KClass<*> ?: return mutableMapOf("type" to "string")
+        val kClass = type.classifier as? KClass<*> ?: return foreignSchema(null, generation)
 
         // An explicit @JsonSchemaType declaration states what a type's own Gson TypeAdapter actually
         // produces. Reflection alone cannot introspect a custom adapter, so without this the schema
@@ -234,7 +234,13 @@ object JsonSchemaGenerator {
                 generation.defaults?.rejectUnaddressable(type)
                 return foreignSchema(kClass, generation)
             }
-            else -> return generateNode(kClass, generation)
+            else -> {
+                // The object schema reflects the class without substituting its type arguments.
+                generation.defaults?.let { defaults ->
+                    type.arguments.mapNotNull { it.type }.forEach(defaults::rejectUnaddressable)
+                }
+                return generateNode(kClass, generation)
+            }
         }
         format?.let { schema["format"] = it }
         return schema
@@ -289,8 +295,9 @@ object JsonSchemaGenerator {
         return mutableMapOf("type" to "array", "items" to itemSchema)
     }
 
-    private fun foreignSchema(type: KClass<*>, generation: Generation): MutableMap<String, Any> =
-        if (generation.defaults != null && !writesText(type)) ForeignStringSchema() else mutableMapOf("type" to "string")
+    private fun foreignSchema(type: KClass<*>?, generation: Generation): MutableMap<String, Any> =
+        if (generation.defaults != null && type?.let(::writesText) != true) ForeignStringSchema()
+        else mutableMapOf("type" to "string")
 
     private fun writesText(type: KClass<*>): Boolean =
         type in unformattedTextTypes || type.java.name in sqlTextTypes || InetAddress::class.java.isAssignableFrom(type.java)

@@ -13,6 +13,7 @@ import kotlin.jvm.JvmClassMappingKt;
 import kotlinx.coroutines.BuildersKt;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -28,6 +29,32 @@ class JavaPropertyDefaultRegistrationTests {
 
     @Test
     void registration_rejects_a_default_on_a_plain_java_constructor_parameter() {
+        var error = assertRegistrationRefused(PriceRecorded.class);
+
+        assertTrue(error.getMessage().contains("'PriceRecorded'"));
+        assertTrue(error.getMessage().contains("annotate the field"));
+    }
+
+    @Test
+    void registration_rejects_a_default_on_a_java_generic_record_component() {
+        var error = assertRegistrationRefused(JavaPropertyDefaultEvents.StorePriceQuoted.class);
+
+        assertTrue(error.getMessage().contains("'StorePriceQuoted'"));
+        assertTrue(error.getMessage().contains("'value'"));
+        assertTrue(error.getMessage().contains("does not support defaults"));
+        assertFalse(error.getMessage().contains("NOK"));
+    }
+
+    @Test
+    void registration_rejects_a_default_on_a_java_superclass_constructor_parameter() {
+        var error = assertRegistrationRefused(JavaPropertyDefaultEvents.SupplierPriceRecorded.class);
+
+        assertTrue(error.getMessage().contains("'SupplierPriceRecorded'"));
+        assertTrue(error.getMessage().contains("annotate the field"));
+        assertFalse(error.getMessage().contains("19.90"));
+    }
+
+    private IllegalArgumentException assertRegistrationRefused(Class<?> event) {
         var channel = new Channel() {
             @Override
             public String authority() {
@@ -42,11 +69,8 @@ class JavaPropertyDefaultRegistrationTests {
         var service = new EventTypesService("my-store",
             new EventTypesGrpcKt.EventTypesCoroutineStub(channel, CallOptions.DEFAULT));
 
-        var error = assertThrows(IllegalArgumentException.class, () ->
+        return assertThrows(IllegalArgumentException.class, () ->
             BuildersKt.runBlocking(EmptyCoroutineContext.INSTANCE, (scope, continuation) ->
-                service.registerSingle(JvmClassMappingKt.getKotlinClass(PriceRecorded.class), continuation)));
-
-        assertTrue(error.getMessage().contains("'PriceRecorded'"));
-        assertTrue(error.getMessage().contains("annotate the field"));
+                service.registerSingle(JvmClassMappingKt.getKotlinClass(event), continuation)));
     }
 }

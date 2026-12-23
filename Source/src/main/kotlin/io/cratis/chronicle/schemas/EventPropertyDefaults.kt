@@ -11,6 +11,7 @@ import com.google.gson.Strictness
 import io.cratis.chronicle.events.PropertyDefault
 import java.lang.reflect.Constructor
 import kotlin.reflect.KClass
+import kotlin.reflect.KParameter
 import kotlin.reflect.KProperty1
 import kotlin.reflect.KType
 import kotlin.reflect.full.declaredMemberProperties
@@ -76,20 +77,28 @@ internal class EventPropertyDefaults(private val eventType: String) {
     private fun invalidJson(property: String, type: JsonObject): Nothing =
         invalid(property, "the default is not valid JSON; ${PropertyDefaultValue.example(type)}.")
 
-    fun rejectUnboundConstructorDefaults(owner: KClass<*>, properties: Collection<KProperty1<*, *>>) = ifLoadable {
-        if (owner.java.isAnnotationPresent(Metadata::class.java)) {
-            rejectUnboundKotlinDefaults(owner, properties)
-        } else {
-            rejectUnboundJavaDefaults(owner.java)
+    fun rejectUnboundConstructorDefaults(owner: KClass<*>, properties: Collection<KProperty1<*, *>>) {
+        val owners = generateSequence<Class<*>>(owner.java) { it.applicationSuperclass() }
+        for (declaringClass in owners) ifLoadable {
+            if (declaringClass.isAnnotationPresent(Metadata::class.java)) {
+                rejectUnboundKotlinDefaults(declaringClass.kotlin, properties)
+            } else {
+                rejectUnboundJavaDefaults(declaringClass)
+            }
         }
+    }
+
+    private fun Class<*>.applicationSuperclass(): Class<*>? = superclass?.takeUnless {
+        val loader = it.classLoader
+        loader == null || loader == ClassLoader.getPlatformClassLoader() || it.name.startsWith("kotlin.")
     }
 
     private fun rejectUnboundKotlinDefaults(owner: KClass<*>, properties: Collection<KProperty1<*, *>>) {
         val primary = owner.primaryConstructor
         for (constructor in owner.constructors) {
             val parameter = constructor.parameters.firstOrNull { parameter ->
-                parameter.findAnnotation<PropertyDefault>() != null &&
-                    (constructor != primary || properties.none { it.name == parameter.name })
+                val annotation = parameter.findAnnotation<PropertyDefault>() ?: return@firstOrNull false
+                constructor != primary || properties.none { it.bindsDefault(owner, parameter, annotation) }
             } ?: continue
             invalid(
                 parameter.name ?: "#${parameter.index + 1}",
@@ -98,6 +107,10 @@ internal class EventPropertyDefaults(private val eventType: String) {
             )
         }
     }
+
+    // A same-named inherited property resolves defaults against its own declaring class.
+    private fun KProperty1<*, *>.bindsDefault(owner: KClass<*>, parameter: KParameter, annotation: PropertyDefault): Boolean =
+        name == parameter.name && javaField?.declaringClass == owner.java && defaultAnnotation(owner) == annotation
 
     private fun rejectUnboundJavaDefaults(owner: Class<*>) {
         for (constructor in owner.declaredConstructors) {

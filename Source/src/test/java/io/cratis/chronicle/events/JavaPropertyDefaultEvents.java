@@ -17,6 +17,26 @@ public final class JavaPropertyDefaultEvents {
         public String currency;
     }
 
+    public record Quoted<T>(@PropertyDefault("\"NOK\"") T value) {}
+
+    @EventType
+    public record StorePriceQuoted(Quoted<Double> price) {}
+
+    public abstract static class PriceFact {
+        public final double price;
+
+        PriceFact(@PropertyDefault("19.90") double price) {
+            this.price = price;
+        }
+    }
+
+    @EventType
+    public static final class SupplierPriceRecorded extends PriceFact {
+        SupplierPriceRecorded(double price) {
+            super(price);
+        }
+    }
+
     @EventType
     public record CatalogTagsAdded(Map<String, CatalogTag> tags) {}
 
