@@ -5,6 +5,8 @@ package io.cratis.chronicle.connection
 
 import Cratis.Chronicle.Contracts.Clients.Clients
 import Cratis.Chronicle.Contracts.Clients.ConnectionServiceGrpcKt
+import Cratis.Chronicle.Contracts.EventStores.EventStoresGrpcKt
+import Cratis.Chronicle.Contracts.EventStores.Eventstores
 import Cratis.Chronicle.Contracts.EventTypes.EventTypesGrpcKt
 import Cratis.Chronicle.Contracts.EventTypes.Eventtypes
 import Cratis.Chronicle.Contracts.Sequences.EventSequencesGrpcKt
@@ -12,6 +14,7 @@ import Cratis.Chronicle.Contracts.Sequences.Sequences
 import com.google.gson.JsonParser
 import com.google.protobuf.Empty
 import io.cratis.chronicle.EventStore
+import io.cratis.chronicle.artifacts.KnownClientArtifacts
 import io.cratis.chronicle.events.EventType
 import io.grpc.Grpc
 import io.grpc.InsecureServerCredentials
@@ -53,6 +56,7 @@ class CompatibilityPreflightTests {
     @Volatile private var compatible = true
     @Volatile private var unavailable = false
     @Volatile private var contradictory = false
+    @Volatile private var refuseMarkers = false
 
     @BeforeEach
     fun establish() {
@@ -82,10 +86,18 @@ class CompatibilityPreflightTests {
                 override suspend fun connectionKeepAlive(request: Clients.ConnectionKeepAlive): Empty =
                     Empty.getDefaultInstance()
             })
+            .addService(object : EventStoresGrpcKt.EventStoresCoroutineImplBase() {
+                override suspend fun ensureEventStore(request: Eventstores.EnsureEventStoreRequest): Eventstores.CommandResult =
+                    Eventstores.CommandResult.newBuilder().setIsAuthorized(true).build()
+            })
             .addService(object : EventTypesGrpcKt.EventTypesCoroutineImplBase() {
                 override suspend fun registerEventTypes(request: Eventtypes.RegisterEventTypesRequest): Eventtypes.CommandResult {
-                    registrations.send(request.typesList.single())
-                    return Eventtypes.CommandResult.newBuilder().setIsAuthorized(true).build()
+                    val registration = request.typesList.single()
+                    registrations.send(registration)
+                    return Eventtypes.CommandResult.newBuilder().setIsAuthorized(true)
+                        .apply {
+                            if (refuseMarkers && registration.schema.contains("\"?\"")) addExceptionMessages("the schema changed")
+                        }.build()
                 }
 
                 override suspend fun registerSingleEventType(request: Eventtypes.RegisterSingleEventTypeRequest): Eventtypes.CommandResult {
@@ -191,8 +203,24 @@ class CompatibilityPreflightTests {
         }
     }
 
-    private fun assertRegistrationMarker(marker: String?) {
-        val registration = registrations.tryReceive().getOrThrow()
+    @Test
+    fun `a refused registration is sent again automatically without markers on the next connection`() = runBlocking {
+        serverVersion = "19.226.1"
+        refuseMarkers = true
+        EventStore(
+            "products", "default", connection.services, connection.lifecycle,
+            artifacts = KnownClientArtifacts(ProductDescriptionUpdated::class),
+            autoDiscoverAndRegister = true
+        )
+        assertRegistrationMarker("?")
+
+        serverVersion = "19.226.0"
+        endFirstSession.complete(Unit)
+        assertRegistrationMarker(null)
+    }
+
+    private suspend fun assertRegistrationMarker(marker: String?) {
+        val registration = withTimeout(10_000) { registrations.receive() }
         val schemas = listOf(registration.schema, registration.generationsList.single().schema)
         for (schema in schemas) {
             val note = JsonParser.parseString(schema).asJsonObject.getAsJsonObject("properties").getAsJsonObject("note")
