@@ -135,6 +135,13 @@ jobs:
 
               total = len(cases)
               passed, failures, errors, skips = counts.values()
+              expected_counts = (("tests", total), ("failures", failures), ("errors", errors), ("skipped", skips))
+              for name, expected in expected_counts:
+                  declared = suite.get(name, "")
+                  if not (declared.isascii() and declared.isdecimal()):
+                      raise SystemExit(1)
+                  if (declared.lstrip("0") or "0") != str(expected):
+                      raise SystemExit(1)
               rows.append(f"| {label} | {total} | {passed} | {failures} | {errors} | {skips} |")
               complete = complete and total > 0 and passed == total
 
