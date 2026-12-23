@@ -78,12 +78,15 @@ object JsonSchemaGenerator {
      */
     fun generate(cls: KClass<*>): String = generate(cls, markNullableProperties = false)
 
-    /** Generates a registration schema with Chronicle's Kotlin event-property nullability markers. */
-    internal fun generateEventType(cls: KClass<*>): String =
-        generate(cls, markNullableProperties = cls.java.isAnnotationPresent(Metadata::class.java))
-
-    internal fun generateEventType(cls: KClass<*>, defaults: EventPropertyDefaults): String =
-        generate(cls, markNullableProperties = cls.java.isAnnotationPresent(Metadata::class.java), defaults = defaults)
+    /**
+     * Generates an event registration schema. Kotlin nullability markers are left out when [markNullable] is false,
+     * and property defaults are collected in [defaults] when it is given.
+     */
+    internal fun generateEventType(
+        cls: KClass<*>,
+        defaults: EventPropertyDefaults? = null,
+        markNullable: Boolean = true
+    ): String = generate(cls, markNullable && cls.java.isAnnotationPresent(Metadata::class.java), defaults)
 
     private class Generation(val markNullableProperties: Boolean, val defaults: EventPropertyDefaults?) {
         val visiting = mutableSetOf<KClass<*>>()
@@ -147,11 +150,14 @@ object JsonSchemaGenerator {
         }
     }
 
-    /** Adds the event nullability marker at member declarations, not at list items. */
+    /** Marks only member declarations whose omitted values already have no kernel type default. */
     private fun schemaForMember(type: KType, generation: Generation): MutableMap<String, Any> {
         val schema = schemaForType(type, generation)
-        if (generation.markNullableProperties && type.isMarkedNullable) {
-            schema["format"] = "${schema["format"] ?: ""}?"
+        if (!generation.markNullableProperties || !type.isMarkedNullable) return schema
+        if (schema.containsKey("format")) return schema
+
+        when (schema["type"]) {
+            "string", "array", "object" -> schema["format"] = "?"
         }
         return schema
     }

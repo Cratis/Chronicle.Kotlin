@@ -26,7 +26,7 @@ class MaterializedReadModels(
             .setPageSize(paging.pageSize)
             .build()
 
-        return stub.getInstances(request).instancesList
+        return retryUnavailableRead(stub) { stub.getInstances(request) }.instancesList
             .map { chronicleGson.fromJson(it, readModelClass.java) }
             .applyLocalSlice(paging)
     }
