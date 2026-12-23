@@ -6,16 +6,15 @@ package io.cratis.chronicle.events
 import Cratis.Chronicle.Contracts.EventTypes.EventTypesGrpcKt
 import Cratis.Chronicle.Contracts.EventTypes.Eventtypes
 import com.google.gson.Gson
-import com.google.gson.JsonParser
 import io.cratis.chronicle.eventSequences.ChronicleCommandRejected
 import io.cratis.fundamentals.concepts.ConceptAs
 import io.mockk.coEvery
 import io.mockk.mockk
 import io.mockk.slot
+import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -30,10 +29,17 @@ private data class NullableEmail(val address: String) : ConceptAs<String> {
 
 private data class ProductDetails(val label: String?)
 
+private enum class ProductStatus { DRAFT, ACTIVE }
+
 @EventType
 private data class ProductUpdated(
+    val available: Boolean?,
+    val availableOn: LocalDate?,
     val name: String,
     val note: String?,
+    val price: Double?,
+    val quantity: Int?,
+    val status: ProductStatus?,
     val supplierId: UUID?,
     val email: NullableEmail?,
     val details: ProductDetails?,
@@ -45,7 +51,7 @@ private data class ProductUpdated(
 class EventTypesServiceTests {
 
     @Test
-    fun `registration marks nullable event properties without changing their types or marking list items`() = runBlocking {
+    fun `registration marks only unformatted nullable text lists and objects`() = runBlocking {
         val stub = mockk<EventTypesGrpcKt.EventTypesCoroutineStub>()
         val request = slot<Eventtypes.RegisterEventTypesRequest>()
         coEvery { stub.registerEventTypes(capture(request), any()) } returns
@@ -54,34 +60,23 @@ class EventTypesServiceTests {
         EventTypesService("my-event-store", stub).register(ProductUpdated::class)
 
         val registration = request.captured.typesList.single()
-        val properties = JsonParser.parseString(registration.schema).asJsonObject.getAsJsonObject("properties")
-        assertEquals(JsonParser.parseString(registration.schema), JsonParser.parseString(registration.generationsList.single().schema))
-        val expected = mapOf(
-            "note" to ("string" to "?"),
-            "supplierId" to ("string" to "guid?"),
-            "email" to ("string" to "?"),
-            "details" to ("object" to "?"),
-            "tags" to ("array" to "?")
-        )
-        expected.forEach { (name, typeAndFormat) ->
-            val property = properties.getAsJsonObject(name)
-            assertEquals(typeAndFormat, property["type"].asString to property["format"]?.asString, name)
-        }
-        assertFalse(properties.getAsJsonObject("name").has("format"))
-
-        val tag = properties.getAsJsonObject("tags").getAsJsonObject("items")
-        assertEquals("string", tag["type"].asString)
-        assertFalse(tag.has("format"))
-        val variant = properties.getAsJsonObject("variants").getAsJsonObject("items")
-        assertFalse(variant.has("format"))
-        listOf(properties.getAsJsonObject("details"), variant).forEach { nested ->
-            val label = nested.getAsJsonObject("properties").getAsJsonObject("label")
-            assertEquals("string", label["type"].asString)
-            assertEquals("?", label["format"].asString)
-        }
-
-        // Existing map schemas don't describe values, so their members cannot carry a marker.
-        assertEquals(JsonParser.parseString("""{"type":"string"}"""), properties["detailsByMarket"])
+        val expected = """{"type":"object","properties":{
+            |"available":{"type":"boolean"},
+            |"availableOn":{"type":"string","format":"date"},
+            |"details":{"type":"object","properties":{"label":{"type":"string","format":"?"}},"format":"?"},
+            |"detailsByMarket":{"type":"string"},
+            |"email":{"type":"string","format":"?"},
+            |"name":{"type":"string"},
+            |"note":{"type":"string","format":"?"},
+            |"price":{"type":"number","format":"double"},
+            |"quantity":{"type":"integer","format":"int32"},
+            |"status":{"type":"integer","enum":[0,1],"x-enumNames":["DRAFT","ACTIVE"]},
+            |"supplierId":{"type":"string","format":"guid"},
+            |"tags":{"type":"array","items":{"type":"string"},"format":"?"},
+            |"variants":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string","format":"?"}}}}}}
+        """.trimMargin().replace("\n", "")
+        assertEquals(expected, registration.schema)
+        assertEquals(expected, registration.generationsList.single().schema)
     }
 
     @Test

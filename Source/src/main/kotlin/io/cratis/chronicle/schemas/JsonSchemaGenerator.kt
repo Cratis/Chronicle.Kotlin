@@ -121,11 +121,14 @@ object JsonSchemaGenerator {
         }
     }
 
-    /** Adds the event nullability marker at member declarations, not at list items. */
+    /** Marks only member declarations whose omitted values already have no kernel type default. */
     private fun schemaForMember(type: KType, generation: Generation): MutableMap<String, Any> {
         val schema = schemaForType(type, generation)
-        if (generation.markNullableProperties && type.isMarkedNullable) {
-            schema["format"] = "${schema["format"] ?: ""}?"
+        if (!generation.markNullableProperties || !type.isMarkedNullable) return schema
+        if (schema.containsKey("format")) return schema
+
+        when (schema["type"]) {
+            "string", "array", "object" -> schema["format"] = "?"
         }
         return schema
     }
