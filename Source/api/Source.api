@@ -2459,6 +2459,9 @@ public final class io/cratis/chronicle/externalServices/ExternalServiceBuilder :
 	public fun postgreSql (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withBasicAuth (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withBearerToken (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withGrpcDescriptorSet ([B)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withGrpcDescriptorSetFile (Ljava/nio/file/Path;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withGrpcReflection ()Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
@@ -2479,6 +2482,9 @@ public abstract interface class io/cratis/chronicle/externalServices/IExternalSe
 	public static synthetic fun postgreSql$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withBasicAuth (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withBearerToken (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withGrpcDescriptorSet ([B)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withGrpcDescriptorSetFile (Ljava/nio/file/Path;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withGrpcReflection ()Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
@@ -2488,6 +2494,9 @@ public abstract interface class io/cratis/chronicle/externalServices/IExternalSe
 public final class io/cratis/chronicle/externalServices/IExternalServiceBuilder$DefaultImpls {
 	public static synthetic fun msSql$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public static synthetic fun postgreSql$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static fun withGrpcDescriptorSet (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;[B)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static fun withGrpcDescriptorSetFile (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/nio/file/Path;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static fun withGrpcReflection (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public static fun withOAuth (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 }
 
