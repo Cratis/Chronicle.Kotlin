@@ -5,6 +5,7 @@ package io.cratis.chronicle.identities
 
 import Cratis.Chronicle.Contracts.Identities.IdentitiesGrpcKt
 import Cratis.Chronicle.Contracts.Identities.IdentitiesOuterClass
+import io.cratis.chronicle.refuseUnsuccessful
 
 class IdentityManagerService(
     private val eventStoreName: String,
@@ -19,6 +20,13 @@ class IdentityManagerService(
             .setSubject(subject)
             .setName(name)
             .build()
-        stub.renameIdentity(request)
+        val result = stub.renameIdentity(request)
+        refuseUnsuccessful(
+            "rename identity",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
     }
 }

@@ -18,7 +18,11 @@ interface IEventTypesService {
     /** Register a single event type with the event store. */
     suspend fun registerSingle(eventClass: KClass<*>)
 
-    /** Get all known generations, and their migrations, for the given [eventTypeId]. */
+    /**
+     * Get all known generations, and their migrations, for the given [eventTypeId].
+     *
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel refuses or fails the query.
+     */
     suspend fun getAllGenerationsForEventType(eventTypeId: String): List<Eventtypes.EventTypeDetailsResponse>
 
     /**

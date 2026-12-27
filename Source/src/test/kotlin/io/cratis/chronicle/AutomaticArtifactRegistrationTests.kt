@@ -3,6 +3,7 @@
 
 package io.cratis.chronicle
 
+import Cratis.Chronicle.Contracts.EventStores.Eventstores
 import Cratis.Chronicle.Contracts.EventTypes.Eventtypes
 import Cratis.Chronicle.Contracts.Seeding.Seeding
 import io.cratis.chronicle.artifacts.ArtifactActivator
@@ -265,7 +266,8 @@ class AutomaticArtifactRegistrationTests {
         init {
             every { connection.services } returns services
             every { connection.lifecycle } returns lifecycle
-            coEvery { services.eventStores.ensureEventStore(any(), any()) } returns mockk(relaxed = true)
+            coEvery { services.eventStores.ensureEventStore(any(), any()) } returns
+                Eventstores.CommandResult.newBuilder().setIsAuthorized(true).build()
             coEvery { services.eventTypes.registerEventTypes(any(), any()) } returns registrationAccepted
             every { services.observeReactor(any()) } returns flow { throw CancellationException() }
         }

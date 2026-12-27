@@ -81,7 +81,15 @@ class ChronicleClient internal constructor(
         val request = Empty.getDefaultInstance()
         // An observable query on the kernel side: it streams the whole list again whenever it
         // changes. This asks the question once, so it takes the first answer and unsubscribes.
-        return connection.services.eventStores.allEventStores(request).dataList.map { it.name }
+        val result = connection.services.eventStores.allEventStores(request)
+        refuseUnsuccessful(
+            "get event stores",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
+        return result.dataList.map { it.name }
     }
 
     override fun evictEventStores() {

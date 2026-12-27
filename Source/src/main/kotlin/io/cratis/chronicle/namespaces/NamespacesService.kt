@@ -5,6 +5,7 @@ package io.cratis.chronicle.namespaces
 
 import Cratis.Chronicle.Contracts.Namespaces.NamespacesGrpcKt
 import Cratis.Chronicle.Contracts.Namespaces.NamespacesOuterClass
+import io.cratis.chronicle.refuseUnsuccessful
 
 class NamespacesService(
     private val eventStoreName: String,
@@ -16,7 +17,14 @@ class NamespacesService(
             .setEventStore(eventStoreName)
             .setNamespace(namespaceName)
             .build()
-        stub.ensureNamespace(request)
+        val result = stub.ensureNamespace(request)
+        refuseUnsuccessful(
+            "ensure namespace",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
     }
 
     /**
@@ -29,6 +37,14 @@ class NamespacesService(
         val request = NamespacesOuterClass.AllNamespacesRequest.newBuilder()
             .setEventStore(eventStoreName)
             .build()
-        return stub.allNamespaces(request).dataList.map { it.name }
+        val result = stub.allNamespaces(request)
+        refuseUnsuccessful(
+            "get namespaces",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
+        return result.dataList.map { it.name }
     }
 }

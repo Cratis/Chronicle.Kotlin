@@ -8,6 +8,7 @@ import Cratis.Chronicle.Contracts.EventTypes.Eventtypes
 import io.cratis.chronicle.eventSequences.ChronicleCommandRejected
 import io.cratis.chronicle.events.migrations.EventTypeMigrationBuilder
 import io.cratis.chronicle.events.migrations.IEventTypeMigration
+import io.cratis.chronicle.refuseUnsuccessful
 import io.cratis.chronicle.schemas.JsonSchemaGenerator
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.reflect.KClass
@@ -56,7 +57,15 @@ class EventTypesService(
             .setEventStore(eventStoreName)
             .setEventTypeId(eventTypeId)
             .build()
-        return stub.allEventTypeGenerations(request).dataList
+        val result = stub.allEventTypeGenerations(request)
+        refuseUnsuccessful(
+            "get event type generations",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
+        return result.dataList
     }
 
     override fun getRegisteredEventTypes(): List<EventTypeDescriptor> = registeredEventTypes.toList()

@@ -1,0 +1,307 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+package io.cratis.chronicle
+
+import Cratis.Chronicle.Contracts.Captures.CapturesGrpcKt
+import Cratis.Chronicle.Contracts.Captures.CapturesOuterClass
+import Cratis.Chronicle.Contracts.Seeding.EventSeedingGrpcKt
+import Cratis.Chronicle.Contracts.Seeding.Seeding as SeedingEnvelopes
+import Cratis.Chronicle.Contracts.EventStores.EventStoresGrpcKt
+import Cratis.Chronicle.Contracts.EventStores.Eventstores
+import Cratis.Chronicle.Contracts.EventTypes.EventTypesGrpcKt
+import Cratis.Chronicle.Contracts.EventTypes.Eventtypes
+import Cratis.Chronicle.Contracts.ExternalServices.ExternalServicesGrpcKt
+import Cratis.Chronicle.Contracts.ExternalServices.Externalservices
+import Cratis.Chronicle.Contracts.Identities.IdentitiesGrpcKt
+import Cratis.Chronicle.Contracts.Identities.IdentitiesOuterClass
+import Cratis.Chronicle.Contracts.Imports.ImportsGrpcKt
+import Cratis.Chronicle.Contracts.Imports.ImportsOuterClass
+import Cratis.Chronicle.Contracts.Jobs.JobsGrpcKt
+import Cratis.Chronicle.Contracts.Jobs.JobsOuterClass
+import Cratis.Chronicle.Contracts.Namespaces.NamespacesGrpcKt
+import Cratis.Chronicle.Contracts.Namespaces.NamespacesOuterClass
+import Cratis.Chronicle.Contracts.ReadModelExplorer.ReadModelExplorerGrpcKt
+import Cratis.Chronicle.Contracts.ReadModelExplorer.Readmodelexplorer
+import Cratis.Chronicle.Contracts.Observation.Webhooks.ObservationWebhooks
+import Cratis.Chronicle.Contracts.Observation.Webhooks.WebhooksGrpcKt
+import com.google.protobuf.Descriptors.FieldDescriptor
+import com.google.protobuf.Message
+import io.cratis.chronicle.captures.CapturesService
+import io.cratis.chronicle.connection.ChronicleServices
+import io.cratis.chronicle.connection.ConnectionLifecycle
+import io.cratis.chronicle.eventSequences.ChronicleCommandRejected
+import io.cratis.chronicle.events.EventType
+import io.cratis.chronicle.events.EventTypesService
+import io.cratis.chronicle.externalServices.ExternalServicesService
+import io.cratis.chronicle.identities.IdentityManagerService
+import io.cratis.chronicle.imports.GrpcImportCalls
+import io.cratis.chronicle.jobs.JobsService
+import io.cratis.chronicle.namespaces.NamespacesService
+import io.cratis.chronicle.readModels.ReadModelNamingPolicy
+import io.cratis.chronicle.readModels.ReadModelsService
+import io.cratis.chronicle.seeding.EventSeedingService
+import io.cratis.chronicle.seeding.ICanSeedEvents
+import io.cratis.chronicle.seeding.IEventSeedingBuilder
+import io.cratis.chronicle.webhooks.Webhook
+import io.cratis.chronicle.webhooks.WebhooksService
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
+
+@EventType
+private data class EnvelopeSeeded(val value: String)
+
+private class EnvelopeSeeder : ICanSeedEvents {
+    override fun seed(builder: IEventSeedingBuilder) {
+        builder.forEventSource("source", listOf(EnvelopeSeeded("value")))
+    }
+}
+
+@Webhook(targetUrl = "https://example.com/hook")
+private class EnvelopeWebhook
+
+enum class Refusal(val reason: String) {
+    UNAUTHORIZED("not allowed"),
+    EXCEPTION("kernel blew up"),
+    VALIDATION("value is invalid")
+}
+
+/** A kernel call, run against whatever envelope the test decides the kernel answers with. */
+class KernelCall(
+    private val name: String,
+    val response: Message,
+    val invoke: suspend (Message) -> Any?
+) {
+    override fun toString() = name
+}
+
+/** The envelope contracts repeat per proto file, so the fields are set by name. */
+private fun Message.answering(refusal: Refusal?): Message {
+    val builder = toBuilder()
+    fun field(name: String): FieldDescriptor = descriptorForType.fields.single { it.name.equals(name, ignoreCase = true) }
+    builder.setField(field("isAuthorized"), refusal != Refusal.UNAUTHORIZED)
+    when (refusal) {
+        Refusal.UNAUTHORIZED -> builder.setField(field("authorizationFailureReason"), refusal.reason)
+        Refusal.EXCEPTION -> builder.addRepeatedField(field("exceptionMessages"), refusal.reason)
+        Refusal.VALIDATION -> {
+            val results = field("validationResults")
+            val result = builder.newBuilderForField(results)
+            val message = result.descriptorForType.fields.single { it.name.equals("message", ignoreCase = true) }
+            builder.addRepeatedField(results, result.setField(message, refusal.reason).build())
+        }
+        null -> Unit
+    }
+    return builder.build()
+}
+
+private inline fun <reified T : Any> call(
+    name: String,
+    response: Message,
+    crossinline arrange: (T, Message) -> Unit,
+    crossinline act: suspend (T) -> Any?
+) = KernelCall(name, response) { answer ->
+    val stub = mockk<T>()
+    arrange(stub, answer)
+    act(stub)
+}
+
+class KernelResultEnvelopeTests {
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("refusals")
+    fun `a refused call throws with the kernel's reason`(call: KernelCall, refusal: Refusal) {
+        val error = assertThrows(ChronicleCommandRejected::class.java) {
+            runBlocking { call.invoke(call.response.answering(refusal)) }
+        }
+
+        assertTrue(error.message!!.contains(refusal.reason), error.message)
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("calls")
+    fun `a successful call without data answers empty`(call: KernelCall) = runBlocking {
+        val answer = call.invoke(call.response.answering(null))
+
+        assertTrue(answer == Unit || answer == emptyList<Any>(), "$answer")
+    }
+
+    @Test
+    fun `a capture is not saved under a new id when the captures cannot be listed`() {
+        val stub = mockk<CapturesGrpcKt.CapturesCoroutineStub>()
+        coEvery { stub.getCaptures(any(), any()) } returns
+            CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.getDefaultInstance()
+                .answering(Refusal.EXCEPTION) as CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse
+
+        assertThrows(ChronicleCommandRejected::class.java) {
+            runBlocking { CapturesService(STORE, stub).save("00112233-4455-6677-8899-aabbccddeeff", "declaration") }
+        }
+
+        coVerify(exactly = 0) { stub.saveCapture(any(), any()) }
+    }
+
+    companion object {
+        private const val STORE = "store"
+        private const val NAMESPACE = "namespace"
+        private const val JOB = "00112233-4455-6677-8899-aabbccddeeff"
+
+        @JvmStatic
+        fun refusals(): List<Arguments> = calls().flatMap { call -> Refusal.entries.map { Arguments.of(call, it) } }
+
+        @JvmStatic
+        fun calls(): List<KernelCall> = storeCalls() + observerCalls() + webhookCalls() + captureCalls()
+
+        private fun storeCalls() = listOf(
+            call<EventStoresGrpcKt.EventStoresCoroutineStub>(
+                "ensure event store",
+                Eventstores.CommandResult.getDefaultInstance(),
+                { stub, answer -> coEvery { stub.ensureEventStore(any(), any()) } returns answer as Eventstores.CommandResult },
+                { stub ->
+                    val services = mockk<ChronicleServices>(relaxed = true)
+                    every { services.eventStores } returns stub
+                    EventStore(STORE, NAMESPACE, services, ConnectionLifecycle()).registerAll()
+                }
+            ),
+            call<NamespacesGrpcKt.NamespacesCoroutineStub>(
+                "ensure namespace",
+                NamespacesOuterClass.CommandResult.getDefaultInstance(),
+                { stub, answer -> coEvery { stub.ensureNamespace(any(), any()) } returns answer as NamespacesOuterClass.CommandResult },
+                { NamespacesService(STORE, it).ensure(NAMESPACE) }
+            ),
+            call<NamespacesGrpcKt.NamespacesCoroutineStub>(
+                "get namespaces",
+                NamespacesOuterClass.QueryResult_IEnumerable_NamespaceNamesResponse.getDefaultInstance(),
+                { stub, answer ->
+                    coEvery { stub.allNamespaces(any(), any()) } returns
+                        answer as NamespacesOuterClass.QueryResult_IEnumerable_NamespaceNamesResponse
+                },
+                { NamespacesService(STORE, it).getAll() }
+            ),
+            call<ExternalServicesGrpcKt.ExternalServicesCoroutineStub>(
+                "add external service",
+                Externalservices.CommandResult.getDefaultInstance(),
+                { stub, answer -> coEvery { stub.addExternalServices(any(), any()) } returns answer as Externalservices.CommandResult },
+                { ExternalServicesService(STORE, it).register("service") {} }
+            ),
+            call<IdentitiesGrpcKt.IdentitiesCoroutineStub>(
+                "rename identity",
+                IdentitiesOuterClass.CommandResult.getDefaultInstance(),
+                { stub, answer -> coEvery { stub.renameIdentity(any(), any()) } returns answer as IdentitiesOuterClass.CommandResult },
+                { IdentityManagerService(STORE, NAMESPACE, it).rename("subject", "name") }
+            ),
+            call<EventSeedingGrpcKt.EventSeedingCoroutineStub>(
+                "seed events",
+                SeedingEnvelopes.CommandResult.getDefaultInstance(),
+                { stub, answer -> coEvery { stub.seedEvents(any(), any()) } returns answer as SeedingEnvelopes.CommandResult },
+                { EventSeedingService(STORE, NAMESPACE, it).seed(EnvelopeSeeder()) }
+            )
+        )
+
+        private fun observerCalls() = listOf(
+            call<JobsGrpcKt.JobsCoroutineStub>(
+                "get jobs",
+                JobsOuterClass.QueryResult_IEnumerable_JobSummaryResponse.getDefaultInstance(),
+                { stub, answer ->
+                    coEvery { stub.allJobs(any(), any()) } returns answer as JobsOuterClass.QueryResult_IEnumerable_JobSummaryResponse
+                },
+                { JobsService(STORE, NAMESPACE, it).getJobs() }
+            ),
+            call<JobsGrpcKt.JobsCoroutineStub>(
+                "get job steps",
+                JobsOuterClass.QueryResult_IEnumerable_JobStepSummaryResponse.getDefaultInstance(),
+                { stub, answer ->
+                    coEvery { stub.getJobSteps(any(), any()) } returns
+                        answer as JobsOuterClass.QueryResult_IEnumerable_JobStepSummaryResponse
+                },
+                { JobsService(STORE, NAMESPACE, it).getJobSteps(JOB) }
+            ),
+            call<EventTypesGrpcKt.EventTypesCoroutineStub>(
+                "get event type generations",
+                Eventtypes.QueryResult_IEnumerable_EventTypeDetailsResponse.getDefaultInstance(),
+                { stub, answer ->
+                    coEvery { stub.allEventTypeGenerations(any(), any()) } returns
+                        answer as Eventtypes.QueryResult_IEnumerable_EventTypeDetailsResponse
+                },
+                { EventTypesService(STORE, it).getAllGenerationsForEventType("type") }
+            ),
+            call<ReadModelExplorerGrpcKt.ReadModelExplorerCoroutineStub>(
+                "get snapshots",
+                Readmodelexplorer.QueryResult_IEnumerable_ReadModelSnapshotResponse.getDefaultInstance(),
+                { stub, answer ->
+                    coEvery { stub.allSnapshotsForReadModel(any(), any()) } returns
+                        answer as Readmodelexplorer.QueryResult_IEnumerable_ReadModelSnapshotResponse
+                },
+                { stub ->
+                    ReadModelsService(
+                        STORE, NAMESPACE, mockk(), mockk(), stub, mockk(), "sink", ReadModelNamingPolicy.default
+                    ).getSnapshotsById(EnvelopeSeeded::class, "key")
+                }
+            ),
+            call<ImportsGrpcKt.ImportsCoroutineStub>(
+                "observe import",
+                ImportsOuterClass.QueryResult_ImportProgressResponse.getDefaultInstance(),
+                { stub, answer ->
+                    every { stub.observeImport(any(), any()) } returns
+                        flowOf(answer as ImportsOuterClass.QueryResult_ImportProgressResponse)
+                },
+                { GrpcImportCalls(it).observe(ImportsOuterClass.ObserveImportRequest.getDefaultInstance()).toList() }
+            )
+        )
+
+        private fun webhookCalls() = listOf<Pair<String, suspend (WebhooksService) -> Unit>>(
+            "add discovered webhooks" to { it.register(EnvelopeWebhook()) },
+            "add webhook" to { it.register("id", "https://example.com/hook") {} },
+            "remove webhook" to { it.remove("id") }
+        ).map { (name, act) ->
+            call<WebhooksGrpcKt.WebhooksCoroutineStub>(
+                name,
+                ObservationWebhooks.CommandResult.getDefaultInstance(),
+                { stub, answer ->
+                    coEvery { stub.addWebhooks(any(), any()) } returns answer as ObservationWebhooks.CommandResult
+                    coEvery { stub.removeWebhooks(any(), any()) } returns answer
+                },
+                { act(WebhooksService(STORE, it)) }
+            )
+        } + call<WebhooksGrpcKt.WebhooksCoroutineStub>(
+            "get webhooks",
+            ObservationWebhooks.QueryResult_IEnumerable_WebhookDetailsResponse.getDefaultInstance(),
+            { stub, answer ->
+                coEvery { stub.getWebhooks(any(), any()) } returns
+                    answer as ObservationWebhooks.QueryResult_IEnumerable_WebhookDetailsResponse
+            },
+            { WebhooksService(STORE, it).getAll() }
+        )
+
+        private fun captureCalls() = listOf(
+            call<CapturesGrpcKt.CapturesCoroutineStub>(
+                "get captures",
+                CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.getDefaultInstance(),
+                { stub, answer ->
+                    coEvery { stub.getCaptures(any(), any()) } returns
+                        answer as CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse
+                },
+                { CapturesService(STORE, it).getAll() }
+            ),
+            call<CapturesGrpcKt.CapturesCoroutineStub>(
+                "observe captures",
+                CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.getDefaultInstance(),
+                { stub, answer ->
+                    every { stub.observeCaptures(any(), any()) } returns
+                        flowOf(answer as CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse)
+                },
+                { CapturesService(STORE, it).observeAll().first() }
+            )
+        )
+    }
+}

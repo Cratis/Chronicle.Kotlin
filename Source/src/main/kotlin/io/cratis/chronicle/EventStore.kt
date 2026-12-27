@@ -438,8 +438,15 @@ class EventStore internal constructor(
     }
 
     private suspend fun ensureEventStore() {
-        services.eventStores.ensureEventStore(
+        val result = services.eventStores.ensureEventStore(
             Eventstores.EnsureEventStoreRequest.newBuilder().setName(name).build()
+        )
+        refuseUnsuccessful(
+            "ensure event store",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
         )
     }
 

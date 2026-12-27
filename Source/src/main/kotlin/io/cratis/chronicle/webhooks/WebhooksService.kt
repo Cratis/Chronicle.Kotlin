@@ -6,6 +6,7 @@ package io.cratis.chronicle.webhooks
 import Cratis.Chronicle.Contracts.Observation.Webhooks.ObservationWebhooks
 import Cratis.Chronicle.Contracts.Observation.Webhooks.WebhooksGrpcKt
 import kotlin.reflect.full.findAnnotation
+import io.cratis.chronicle.refuseUnsuccessful
 
 class WebhooksService(
     private val eventStoreName: String,
@@ -30,7 +31,14 @@ class WebhooksService(
             .addAllWebhooks(definitions)
             .build()
 
-        stub.addWebhooks(request)
+        val result = stub.addWebhooks(request)
+        refuseUnsuccessful(
+            "add webhooks",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
     }
 
     override suspend fun register(id: String, targetUrl: String, configure: (IWebhookDefinitionBuilder) -> Unit) {
@@ -43,7 +51,14 @@ class WebhooksService(
             .addWebhooks(definition)
             .build()
 
-        stub.addWebhooks(request)
+        val result = stub.addWebhooks(request)
+        refuseUnsuccessful(
+            "add webhooks",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
     }
 
     override suspend fun getAll(): List<ObservationWebhooks.WebhookDefinition> {
@@ -51,7 +66,15 @@ class WebhooksService(
             .setEventStore(eventStoreName)
             .build()
 
-        return stub.getWebhooks(request).dataList.map { it.toDefinition() }
+        val result = stub.getWebhooks(request)
+        refuseUnsuccessful(
+            "get webhooks",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
+        return result.dataList.map { it.toDefinition() }
     }
 
     override suspend fun remove(id: String) {
@@ -60,7 +83,14 @@ class WebhooksService(
             .addWebhooks(id)
             .build()
 
-        stub.removeWebhooks(request)
+        val result = stub.removeWebhooks(request)
+        refuseUnsuccessful(
+            "remove webhook",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
     }
 }
 

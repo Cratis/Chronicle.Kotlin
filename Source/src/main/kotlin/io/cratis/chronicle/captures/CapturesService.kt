@@ -6,6 +6,7 @@ package io.cratis.chronicle.captures
 import Cratis.Chronicle.Contracts.Captures.CapturesGrpcKt
 import Cratis.Chronicle.Contracts.Captures.CapturesOuterClass
 import bcl.Bcl
+import io.cratis.chronicle.refuseUnsuccessful
 import io.cratis.chronicle.toBclGuid
 import io.cratis.chronicle.toTransposedUuid
 import java.util.UUID
@@ -27,14 +28,15 @@ class CapturesService(
     private val logger = System.getLogger(CapturesService::class.java.name)
     private val reportedLegacyIds = ConcurrentHashMap.newKeySet<UUID>()
 
-    override suspend fun getAll(): List<Capture> =
-        stub.getCaptures(getRequest()).dataList.map { it.toClient() }
+    override suspend fun getAll(): List<Capture> = listCaptures().map { it.toClient() }
 
     override fun observeAll(): Flow<List<Capture>> {
         val request = CapturesOuterClass.ObserveCapturesRequest.newBuilder()
             .setEventStore(eventStoreName)
             .build()
-        return stub.observeCaptures(request).map { response -> response.dataList.map { it.toClient() } }
+        return stub.observeCaptures(request).map { response ->
+            response.ensureSuccess("observe captures").map { it.toClient() }
+        }
     }
 
     override suspend fun save(id: String, declaration: String): CaptureDeclarationResult {
@@ -108,7 +110,7 @@ class CapturesService(
         val legacy = correct.toTransposedUuid()
         if (legacy == correct) return correct.toBclGuid()
 
-        val held = stub.getCaptures(getRequest()).dataList.mapNotNull { runCatching { UUID.fromString(it.id) }.getOrNull() }.toSet()
+        val held = listCaptures().mapNotNull { runCatching { UUID.fromString(it.id) }.getOrNull() }.toSet()
         if (correct in held || legacy !in held) return correct.toBclGuid()
 
         if (reportedLegacyIds.add(correct)) {
@@ -120,10 +122,12 @@ class CapturesService(
         return legacy.toBclGuid()
     }
 
-    private fun getRequest(): CapturesOuterClass.GetCapturesRequest =
-        CapturesOuterClass.GetCapturesRequest.newBuilder()
+    private suspend fun listCaptures(): List<CapturesOuterClass.CaptureDetailsResponse> {
+        val request = CapturesOuterClass.GetCapturesRequest.newBuilder()
             .setEventStore(eventStoreName)
             .build()
+        return stub.getCaptures(request).ensureSuccess("get captures")
+    }
 
     private fun CapturesOuterClass.CaptureDetailsResponse.toClient() = Capture(
         id = id,
@@ -137,6 +141,19 @@ class CapturesService(
 
     private fun CapturesOuterClass.CaptureValidationMessage.toClient() =
         CaptureValidationMessage(message, line, column)
+}
+
+private fun CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.ensureSuccess(
+    operation: String
+): List<CapturesOuterClass.CaptureDetailsResponse> {
+    refuseUnsuccessful(
+        operation,
+        isAuthorized,
+        authorizationFailureReason,
+        exceptionMessagesList,
+        validationResultsList.map { it.message }
+    )
+    return dataList
 }
 
 private fun ensureSuccessMessage(operation: String, isAuthorized: Boolean, exceptionMessages: List<String>) {

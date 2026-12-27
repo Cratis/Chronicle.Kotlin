@@ -23,6 +23,7 @@ interface IChronicleClient : AutoCloseable {
      * Lists all event stores known to the kernel — not just the ones cached locally by this client.
      *
      * @return The names of all event stores.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel refuses or fails the query.
      */
     suspend fun getEventStores(): List<String>
 
