@@ -9,6 +9,7 @@ import io.cratis.chronicle.captures.ICapture
 import io.cratis.chronicle.eventSources.IEventSources
 import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.projections.IProjectionFor
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.sync.Mutex
@@ -107,8 +108,9 @@ class ArtifactRegistrations(
             try {
                 eventStore.reactors.register(activator.activate(reactor))
                 startedReactors += reactor
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                e.rethrowRegistrationCancellation()
                 failures += ObserverStartFailure(reactor.qualifiedName ?: reactor.toString(), e)
             }
         }
@@ -117,8 +119,9 @@ class ArtifactRegistrations(
             try {
                 eventStore.reducers.register(activator.activate(reducer))
                 startedReducers += reducer
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                e.rethrowRegistrationCancellation()
                 failures += ObserverStartFailure(reducer.qualifiedName ?: reducer.toString(), e)
             }
         }

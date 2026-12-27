@@ -4,7 +4,6 @@
 package io.cratis.chronicle.artifacts
 
 import io.grpc.Status
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -20,18 +19,15 @@ internal suspend fun retryAutomaticRegistration(register: suspend () -> Unit): B
             currentCoroutineContext().ensureActive()
             return true
         } catch (failure: Exception) {
+            // Only a cancellation of this coroutine stops the retry quietly. One from inside the pass, such as
+            // a timeout in an observer, is a failure like any other and has to be reported.
             currentCoroutineContext().ensureActive()
-            failure.rethrowRegistrationCancellation()
             failure.reportRegistrationFailure()
             if (!failure.isTemporaryRegistrationFailure()) return false
         }
         delay(wait)
         wait = (wait * 2).coerceAtMost(30.seconds)
     }
-}
-
-internal fun Throwable.rethrowRegistrationCancellation() {
-    generateSequence(this) { it.cause }.filterIsInstance<CancellationException>().firstOrNull()?.let { throw it }
 }
 
 private fun Exception.isTemporaryRegistrationFailure(): Boolean = when (this) {

@@ -230,6 +230,28 @@ class AutomaticArtifactRegistrationTests {
         }
     }
 
+    @Test
+    fun `an observer that fails because of its own timeout does not stop the other observers`() = runTest {
+        val kernel = Kernel()
+        val starts = mutableListOf<String>()
+        val options = ChronicleOptions.development().copy(
+            artifacts = KnownClientArtifacts(RegistrationEvent::class, ReadyReactor::class, DelayedReactor::class),
+            artifactActivator = { type ->
+                starts += checkNotNull(type.simpleName)
+                if (starts.size == 1) throw IllegalStateException("cannot start", CancellationException("timed out"))
+                ArtifactActivator.activate(type)
+            }
+        )
+
+        clientFor(kernel, options).use { client ->
+            client.getEventStore("orders")
+            kernel.connect()
+            runCurrent()
+
+            assertEquals(setOf("ReadyReactor", "DelayedReactor"), starts.toSet())
+        }
+    }
+
     private fun TestScope.clientFor(
         kernel: Kernel,
         options: ChronicleOptions = ChronicleOptions.development().copy(artifacts = KnownClientArtifacts(RegistrationEvent::class))
