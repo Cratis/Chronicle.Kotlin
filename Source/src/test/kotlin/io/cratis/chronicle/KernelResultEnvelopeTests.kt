@@ -43,7 +43,7 @@ import io.cratis.chronicle.identities.IdentityManagerService
 import io.cratis.chronicle.imports.GrpcImportCalls
 import io.cratis.chronicle.jobs.JobsService
 import io.cratis.chronicle.namespaces.NamespacesService
-import io.cratis.chronicle.readModels.ReadModelNamingPolicy
+import io.cratis.chronicle.readModels.DefaultReadModelNamingPolicy
 import io.cratis.chronicle.readModels.ReadModelsService
 import io.cratis.chronicle.seeding.EventSeedingService
 import io.cratis.chronicle.seeding.ICanSeedEvents
@@ -261,7 +261,7 @@ class KernelResultEnvelopeTests {
                 },
                 { stub ->
                     ReadModelsService(
-                        STORE, NAMESPACE, mockk(), mockk(), stub, mockk(), "sink", ReadModelNamingPolicy.default
+                        STORE, NAMESPACE, mockk(), mockk(), stub, mockk(), "sink", DefaultReadModelNamingPolicy
                     ).getSnapshotsById(EnvelopeSeeded::class, "key")
                 }
             ),
