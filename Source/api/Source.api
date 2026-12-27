@@ -69,6 +69,7 @@ public final class io/cratis/chronicle/EventStore : io/cratis/chronicle/IEventSt
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/connection/ChronicleServices;Lio/cratis/chronicle/connection/ConnectionLifecycle;Ljava/lang/String;Lio/cratis/chronicle/artifacts/IClientArtifacts;Lio/cratis/chronicle/artifacts/IArtifactActivator;ZLio/cratis/chronicle/diagnostics/ChronicleTraces;Lio/cratis/chronicle/readModels/ReadModelNamingPolicy;)V
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/connection/ChronicleServices;Lio/cratis/chronicle/connection/ConnectionLifecycle;Ljava/lang/String;Lio/cratis/chronicle/artifacts/IClientArtifacts;Lio/cratis/chronicle/artifacts/IArtifactActivator;ZLio/cratis/chronicle/diagnostics/ChronicleTraces;Lio/cratis/chronicle/readModels/ReadModelNamingPolicy;Ljava/lang/String;)V
 	public fun awaitRegistration (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getAutomaticRegistrationCompleted ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun getBranches ()Lio/cratis/chronicle/branches/IBranches;
 	public fun getCaptures ()Lio/cratis/chronicle/captures/ICapturesService;
 	public fun getCompliance ()Lio/cratis/chronicle/compliance/IComplianceService;

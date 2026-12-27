@@ -6,11 +6,11 @@ package io.cratis.chronicle
 import Cratis.Chronicle.Contracts.EventStores.Eventstores
 import io.cratis.chronicle.artifacts.ArtifactActivator
 import io.cratis.chronicle.artifacts.ArtifactRegistrations
-import io.cratis.chronicle.artifacts.ArtifactRegistrationFailed
 import io.cratis.chronicle.artifacts.IArtifactActivator
 import io.cratis.chronicle.artifacts.IClientArtifacts
 import io.cratis.chronicle.artifacts.IRegistrationGate
 import io.cratis.chronicle.artifacts.KnownClientArtifacts
+import io.cratis.chronicle.artifacts.retryAutomaticRegistration
 import io.cratis.chronicle.branches.BranchName
 import io.cratis.chronicle.branches.Branches
 import io.cratis.chronicle.branches.IBranches
@@ -81,14 +81,17 @@ import io.cratis.chronicle.readModels.ReadModelsService
 import io.cratis.chronicle.seeding.EventSeedingService
 import io.cratis.chronicle.seeding.IEventSeedingService
 import io.cratis.chronicle.transactions.UnitOfWorkManager
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -116,6 +119,7 @@ import java.util.concurrent.ConcurrentHashMap
  *   [ChronicleOptions.observerDeliveryScopes].
  * @param appendOutcomeObservers The observers that see the outcome of every append before it returns, from
  *   [ChronicleOptions.appendOutcomeObservers].
+ * @param registrationScope Owns the automatic registration coroutine.
  */
 class EventStore internal constructor(
     override val name: String,
@@ -131,7 +135,8 @@ class EventStore internal constructor(
     private val defaultGraphSinkTypeId: String,
     private val runsInBranch: BranchName?,
     private val observerDeliveryScopes: List<IObserverDeliveryScope> = emptyList(),
-    private val appendOutcomeObservers: List<IAppendOutcomeObserver> = emptyList()
+    private val appendOutcomeObservers: List<IAppendOutcomeObserver> = emptyList(),
+    registrationScope: CoroutineScope = CoroutineScope(Dispatchers.IO)
 ) : IEventStore, IEventSourcesCapability, IPatternsCapability, IBranchesCapability {
     /** Creates an event store that is not opened as a branch. */
     constructor(
@@ -391,26 +396,39 @@ class EventStore internal constructor(
 
     private val eventSequences = ConcurrentHashMap<EventSequenceId, IEventSequence>()
 
+    private val automaticRegistrationState = MutableStateFlow(false)
+
+    /**
+     * Whether automatic artifact registration has succeeded on the current connection. Starts false and
+     * resets on disconnect or client disposal. It stays false while registration is disabled, pending,
+     * retrying or unsuccessful. Unlike [awaitRegistration], it requires a successful pass, not merely an attempt.
+     * Manual calls to [registerAll] do not change this state.
+     */
+    val automaticRegistrationCompleted: StateFlow<Boolean> = automaticRegistrationState.asStateFlow()
+
     init {
         if (autoDiscoverAndRegister) {
-            // Registration is redone on every connection, not just the first. A kernel that restarted
-            // has forgotten every declaration made to it, and the client is expected to state them again.
-            CoroutineScope(Dispatchers.IO).launch {
-                lifecycle.connections().collect {
-                    try {
-                        ensureEventStore()
-                        registrations.registerAll()
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: ArtifactRegistrationFailed) {
-                        e.failures.forEach { failure ->
-                            System.err.println("[EventStore] Automatic registration of '${failure.name}' failed: ${failure.cause.message}")
+            registrationScope.launch {
+                try {
+                    lifecycle.state.collectLatest { connection ->
+                        automaticRegistrationState.value = false
+                        if (connection.isConnected) {
+                            automaticRegistrationState.value = retryAutomaticRegistration { registerAutomatically() }
                         }
-                    } catch (e: Exception) {
-                        System.err.println("[EventStore] Automatic registration of artifacts failed: ${e.message}")
                     }
+                } finally {
+                    automaticRegistrationState.value = false
                 }
             }
+        }
+    }
+
+    private suspend fun registerAutomatically() {
+        try {
+            registerAll()
+        } finally {
+            // Ensuring the store is part of the attempt, even if it fails before any artifact is registered.
+            registrations.completeInitialAttempt()
         }
     }
 

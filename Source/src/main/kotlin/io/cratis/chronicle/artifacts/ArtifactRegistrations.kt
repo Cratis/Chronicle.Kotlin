@@ -9,7 +9,6 @@ import io.cratis.chronicle.captures.ICapture
 import io.cratis.chronicle.eventSources.IEventSources
 import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.projections.IProjectionFor
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.sync.Mutex
@@ -56,16 +55,19 @@ class ArtifactRegistrations(
     /** Completes once the first full registration pass has finished. */
     val completed: Deferred<Unit> get() = initial
 
+    internal fun completeInitialAttempt() {
+        initial.complete(Unit)
+    }
+
     /** Registers everything with the kernel. */
     suspend fun registerAll() = mutex.withLock {
         try {
             register()
         } finally {
             // Even a pass that threw counts as attempted. Anything waiting on the first one - the
-            // first append, awaitRegistration() - has to be let through either way: registration is
-            // retried on the next connect, and an append that fails loudly beats one that hangs
-            // forever behind a kernel that never came up.
-            initial.complete(Unit)
+            // first append, awaitRegistration() - has to be let through either way, without waiting
+            // for a later retry or reconnect.
+            completeInitialAttempt()
         }
     }
 
@@ -105,9 +107,8 @@ class ArtifactRegistrations(
             try {
                 eventStore.reactors.register(activator.activate(reactor))
                 startedReactors += reactor
-            } catch (e: CancellationException) {
-                throw e
             } catch (e: Exception) {
+                e.rethrowRegistrationCancellation()
                 failures += ObserverStartFailure(reactor.qualifiedName ?: reactor.toString(), e)
             }
         }
@@ -116,9 +117,8 @@ class ArtifactRegistrations(
             try {
                 eventStore.reducers.register(activator.activate(reducer))
                 startedReducers += reducer
-            } catch (e: CancellationException) {
-                throw e
             } catch (e: Exception) {
+                e.rethrowRegistrationCancellation()
                 failures += ObserverStartFailure(reducer.qualifiedName ?: reducer.toString(), e)
             }
         }
