@@ -70,7 +70,7 @@ class WebhooksService(
         refuseUnsuccessful(
             "get webhooks",
             result.isAuthorized,
-            result.authorizationFailureReason,
+            "",
             result.exceptionMessagesList,
             result.validationResultsList.map { it.message }
         )

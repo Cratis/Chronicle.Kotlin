@@ -441,13 +441,15 @@ class EventStore internal constructor(
         val result = services.eventStores.ensureEventStore(
             Eventstores.EnsureEventStoreRequest.newBuilder().setName(name).build()
         )
-        refuseUnsuccessful(
-            "ensure event store",
-            result.isAuthorized,
-            result.authorizationFailureReason,
-            result.exceptionMessagesList,
-            result.validationResultsList.map { it.message }
-        )
+        warnIfRefused {
+            refuseUnsuccessful(
+                "ensure event store",
+                result.isAuthorized,
+                result.authorizationFailureReason,
+                result.exceptionMessagesList,
+                result.validationResultsList.map { it.message }
+            )
+        }
     }
 
     override suspend fun awaitRegistration() {

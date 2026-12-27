@@ -85,7 +85,7 @@ class ChronicleClient internal constructor(
         refuseUnsuccessful(
             "get event stores",
             result.isAuthorized,
-            result.authorizationFailureReason,
+            "",
             result.exceptionMessagesList,
             result.validationResultsList.map { it.message }
         )

@@ -71,7 +71,7 @@ class JobsService(
         refuseUnsuccessful(
             "get jobs",
             result.isAuthorized,
-            result.authorizationFailureReason,
+            "",
             result.exceptionMessagesList,
             result.validationResultsList.map { it.message }
         )
@@ -89,7 +89,7 @@ class JobsService(
         refuseUnsuccessful(
             "get job steps",
             result.isAuthorized,
-            result.authorizationFailureReason,
+            "",
             result.exceptionMessagesList,
             result.validationResultsList.map { it.message }
         )

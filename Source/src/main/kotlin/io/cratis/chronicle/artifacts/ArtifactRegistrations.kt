@@ -6,6 +6,9 @@ package io.cratis.chronicle.artifacts
 import io.cratis.chronicle.IEventStore
 import io.cratis.chronicle.eventSources
 import io.cratis.chronicle.captures.ICapture
+import io.cratis.chronicle.warnIfRefused
+import io.cratis.chronicle.warnRefused
+import io.cratis.chronicle.eventSequences.ChronicleCommandRejected
 import io.cratis.chronicle.eventSources.IEventSources
 import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.projections.IProjectionFor
@@ -100,7 +103,7 @@ class ArtifactRegistrations(
         val projections: List<Any> = instancesOf(artifacts.projections) + artifacts.modelBoundProjections +
             artifacts.graphElements + instancesOf(artifacts.graphProjections) + artifacts.graphViews
         eventStore.projections.register(*projections.toTypedArray())
-        eventStore.webhooks.register(*instancesOf(artifacts.webhooks).toTypedArray())
+        warnIfRefused { eventStore.webhooks.register(*instancesOf(artifacts.webhooks).toTypedArray()) }
 
         val failures = mutableListOf<ObserverStartFailure>()
         for (reactor in artifacts.reactors) {
@@ -132,7 +135,7 @@ class ArtifactRegistrations(
 
         // Seeded events are appended by the kernel the moment the seed lands, so every observer that
         // should see them has to be registered by now.
-        eventStore.seeding.seed(*instancesOf(artifacts.eventSeeders).toTypedArray())
+        warnIfRefused { eventStore.seeding.seed(*instancesOf(artifacts.eventSeeders).toTypedArray()) }
         if (failures.isNotEmpty()) throw ArtifactRegistrationFailed(failures)
     }
 
@@ -147,16 +150,26 @@ class ArtifactRegistrations(
         for (captureClass in artifacts.captures) {
             val capture = activator.activate(captureClass) as ICapture
 
-            when (val result = eventStore.captures.save(capture.id, capture.declaration)) {
-                is io.cratis.chronicle.captures.CaptureDeclarationResult.Rejected ->
-                    System.err.println(
-                        "[ArtifactRegistrations] Capture '${capture.id}' was rejected: " +
-                            result.messages.joinToString("; ")
-                    )
-
-                is io.cratis.chronicle.captures.CaptureDeclarationResult.Accepted ->
-                    if (capture.startOnRegistration) startCapture(capture.id)
+            try {
+                saveCapture(capture)
+            } catch (refused: ChronicleCommandRejected) {
+                // Only a refused listing is tolerated here; a refused save or start still stops the pass.
+                if (!refused.message.orEmpty().startsWith("Chronicle rejected 'get captures'")) throw refused
+                warnRefused(refused)
             }
+        }
+    }
+
+    private suspend fun saveCapture(capture: ICapture) {
+        when (val result = eventStore.captures.save(capture.id, capture.declaration)) {
+            is io.cratis.chronicle.captures.CaptureDeclarationResult.Rejected ->
+                System.err.println(
+                    "[ArtifactRegistrations] Capture '${capture.id}' was rejected: " +
+                        result.messages.joinToString("; ")
+                )
+
+            is io.cratis.chronicle.captures.CaptureDeclarationResult.Accepted ->
+                if (capture.startOnRegistration) startCapture(capture.id)
         }
     }
 

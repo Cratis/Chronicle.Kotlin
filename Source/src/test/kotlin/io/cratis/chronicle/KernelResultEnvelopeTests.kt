@@ -7,8 +7,8 @@ import Cratis.Chronicle.Contracts.Captures.CapturesGrpcKt
 import Cratis.Chronicle.Contracts.Captures.CapturesOuterClass
 import Cratis.Chronicle.Contracts.Seeding.EventSeedingGrpcKt
 import Cratis.Chronicle.Contracts.Seeding.Seeding as SeedingEnvelopes
-import Cratis.Chronicle.Contracts.EventStores.EventStoresGrpcKt
-import Cratis.Chronicle.Contracts.EventStores.Eventstores
+import Cratis.Chronicle.Contracts.Sequences.EventSequencesGrpcKt
+import Cratis.Chronicle.Contracts.Sequences.Sequences
 import Cratis.Chronicle.Contracts.EventTypes.EventTypesGrpcKt
 import Cratis.Chronicle.Contracts.EventTypes.Eventtypes
 import Cratis.Chronicle.Contracts.ExternalServices.ExternalServicesGrpcKt
@@ -28,9 +28,14 @@ import Cratis.Chronicle.Contracts.Observation.Webhooks.WebhooksGrpcKt
 import com.google.protobuf.Descriptors.FieldDescriptor
 import com.google.protobuf.Message
 import io.cratis.chronicle.captures.CapturesService
-import io.cratis.chronicle.connection.ChronicleServices
-import io.cratis.chronicle.connection.ConnectionLifecycle
 import io.cratis.chronicle.eventSequences.ChronicleCommandRejected
+import io.cratis.chronicle.eventSequences.EventLog
+import io.cratis.chronicle.eventSequences.EventSequenceNumber
+import io.cratis.chronicle.eventSequences.RedactionReason
+import io.cratis.chronicle.artifacts.IRegistrationGate
+import io.cratis.chronicle.diagnostics.ChronicleTraces
+import io.cratis.chronicle.webhooks.IWebhookDefiner
+import io.cratis.chronicle.webhooks.IWebhookDefinitionBuilder
 import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.events.EventTypesService
 import io.cratis.chronicle.externalServices.ExternalServicesService
@@ -71,7 +76,9 @@ private class EnvelopeSeeder : ICanSeedEvents {
 }
 
 @Webhook(targetUrl = "https://example.com/hook")
-private class EnvelopeWebhook
+private class EnvelopeWebhook : IWebhookDefiner {
+    override fun define(builder: IWebhookDefinitionBuilder) = Unit
+}
 
 enum class Refusal(val reason: String) {
     UNAUTHORIZED("not allowed"),
@@ -91,10 +98,12 @@ class KernelCall(
 /** The envelope contracts repeat per proto file, so the fields are set by name. */
 private fun Message.answering(refusal: Refusal?): Message {
     val builder = toBuilder()
-    fun field(name: String): FieldDescriptor = descriptorForType.fields.single { it.name.equals(name, ignoreCase = true) }
+    fun find(name: String): FieldDescriptor? = descriptorForType.fields.singleOrNull { it.name.equals(name, ignoreCase = true) }
+    fun field(name: String): FieldDescriptor = checkNotNull(find(name))
     builder.setField(field("isAuthorized"), refusal != Refusal.UNAUTHORIZED)
     when (refusal) {
-        Refusal.UNAUTHORIZED -> builder.setField(field("authorizationFailureReason"), refusal.reason)
+        // Query envelopes carry no reason.
+        Refusal.UNAUTHORIZED -> find("authorizationFailureReason")?.let { builder.setField(it, refusal.reason) }
         Refusal.EXCEPTION -> builder.addRepeatedField(field("exceptionMessages"), refusal.reason)
         Refusal.VALIDATION -> {
             val results = field("validationResults")
@@ -126,7 +135,9 @@ class KernelResultEnvelopeTests {
             runBlocking { call.invoke(call.response.answering(refusal)) }
         }
 
-        assertTrue(error.message!!.contains(refusal.reason), error.message)
+        val carriesReason = refusal != Refusal.UNAUTHORIZED ||
+            call.response.descriptorForType.fields.any { it.name.equals("authorizationFailureReason", ignoreCase = true) }
+        assertTrue(error.message!!.contains(if (carriesReason) refusal.reason else "not authorized"), error.message)
     }
 
     @ParameterizedTest(name = "{0}")
@@ -160,19 +171,25 @@ class KernelResultEnvelopeTests {
         fun refusals(): List<Arguments> = calls().flatMap { call -> Refusal.entries.map { Arguments.of(call, it) } }
 
         @JvmStatic
-        fun calls(): List<KernelCall> = storeCalls() + observerCalls() + webhookCalls() + captureCalls()
+        fun calls(): List<KernelCall> =
+            storeCalls() + observerCalls() + webhookCalls() + captureCalls() + redactionCalls()
+
+        private fun redactionCalls() = listOf<Pair<String, suspend (EventLog) -> Unit>>(
+            "redact" to { it.redact(EventSequenceNumber(1), RedactionReason("reason")) },
+            "redact for event source" to { it.redactForEventSource("source", RedactionReason("reason")) }
+        ).map { (name, act) ->
+            call<EventSequencesGrpcKt.EventSequencesCoroutineStub>(
+                name,
+                Sequences.CommandResult.getDefaultInstance(),
+                { stub, answer ->
+                    coEvery { stub.redact(any(), any()) } returns answer as Sequences.CommandResult
+                    coEvery { stub.redactForEventSource(any(), any()) } returns answer
+                },
+                { act(EventLog(STORE, NAMESPACE, it, mockk(relaxed = true), ChronicleTraces.default, IRegistrationGate.open)) }
+            )
+        }
 
         private fun storeCalls() = listOf(
-            call<EventStoresGrpcKt.EventStoresCoroutineStub>(
-                "ensure event store",
-                Eventstores.CommandResult.getDefaultInstance(),
-                { stub, answer -> coEvery { stub.ensureEventStore(any(), any()) } returns answer as Eventstores.CommandResult },
-                { stub ->
-                    val services = mockk<ChronicleServices>(relaxed = true)
-                    every { services.eventStores } returns stub
-                    EventStore(STORE, NAMESPACE, services, ConnectionLifecycle()).registerAll()
-                }
-            ),
             call<NamespacesGrpcKt.NamespacesCoroutineStub>(
                 "ensure namespace",
                 NamespacesOuterClass.CommandResult.getDefaultInstance(),

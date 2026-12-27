@@ -149,7 +149,7 @@ private fun CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.en
     refuseUnsuccessful(
         operation,
         isAuthorized,
-        authorizationFailureReason,
+        "",
         exceptionMessagesList,
         validationResultsList.map { it.message }
     )

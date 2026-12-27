@@ -61,7 +61,7 @@ class EventTypesService(
         refuseUnsuccessful(
             "get event type generations",
             result.isAuthorized,
-            result.authorizationFailureReason,
+            "",
             result.exceptionMessagesList,
             result.validationResultsList.map { it.message }
         )

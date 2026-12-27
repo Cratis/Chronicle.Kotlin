@@ -366,8 +366,9 @@ sequence number. `redactForEventSource` does the same for every event of a
 given event source, optionally narrowed to specific event types (an empty
 list, the default, redacts every event type for that source). **Both are
 destructive, irreversible content rewrites — not a soft delete or a field
-mask.** Once either call returns, the original content is gone from the
-event store for good. Use them only for a confirmed compliance/erasure
+mask.** A normal return means Chronicle accepted the request; it erases the
+content afterwards, in the background, and the original content cannot be
+recovered. Use them only for a confirmed compliance/erasure
 request (e.g. GDPR "right to be forgotten"), typically alongside
 [`IComplianceService.deleteEncryptionKey`](#icomplianceservice) rather than
 instead of it — deleting the encryption key is non-destructive to event

@@ -41,7 +41,7 @@ class NamespacesService(
         refuseUnsuccessful(
             "get namespaces",
             result.isAuthorized,
-            result.authorizationFailureReason,
+            "",
             result.exceptionMessagesList,
             result.validationResultsList.map { it.message }
         )

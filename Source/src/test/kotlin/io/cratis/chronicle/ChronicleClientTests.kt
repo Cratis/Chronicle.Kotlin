@@ -86,7 +86,7 @@ class ChronicleClientTests {
         val answer = Eventstores.QueryResult_IEnumerable_EventStoreNamesResponse.newBuilder()
             .setIsAuthorized(refusal != Refusal.UNAUTHORIZED)
         when (refusal) {
-            Refusal.UNAUTHORIZED -> answer.setAuthorizationFailureReason(refusal.reason)
+            Refusal.UNAUTHORIZED -> Unit
             Refusal.EXCEPTION -> answer.addExceptionMessages(refusal.reason)
             Refusal.VALIDATION ->
                 answer.addValidationResults(Eventstores.ValidationResult.newBuilder().setMessage(refusal.reason))
@@ -98,7 +98,8 @@ class ChronicleClientTests {
 
         val error = assertThrows(ChronicleCommandRejected::class.java) { runBlocking { client.getEventStores() } }
 
-        assertTrue(error.message!!.contains(refusal.reason), error.message)
+        val reason = if (refusal == Refusal.UNAUTHORIZED) "not authorized" else refusal.reason
+        assertTrue(error.message!!.contains(reason), error.message)
     }
 
     @Test

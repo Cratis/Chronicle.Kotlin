@@ -87,7 +87,6 @@ interface IEventStore {
      * [io.cratis.chronicle.ChronicleOptions.autoDiscoverAndRegister] is turned off. Calling it
      * yourself is safe at any time: it registers the same artifacts again, and never starts a second
      * set of reactor or reducer observations.
-     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel refuses or fails ensuring the event store or a registration.
      */
     suspend fun registerAll()
 

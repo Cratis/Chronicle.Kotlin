@@ -17,6 +17,7 @@ import io.cratis.chronicle.seeding.ICanSeedEvents
 import io.cratis.chronicle.seeding.IEventSeedingBuilder
 import io.grpc.Status
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CancellationException
@@ -27,6 +28,12 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import io.cratis.chronicle.captures.ICapture
+import io.cratis.chronicle.webhooks.IWebhookDefiner
+import io.cratis.chronicle.webhooks.IWebhookDefinitionBuilder
+import io.cratis.chronicle.webhooks.Webhook
+import Cratis.Chronicle.Contracts.Captures.CapturesOuterClass
+import Cratis.Chronicle.Contracts.Observation.Webhooks.ObservationWebhooks
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -52,6 +59,17 @@ private class RegistrationSeeder : ICanSeedEvents {
     override fun seed(builder: IEventSeedingBuilder) {
         builder.forEventSource("order-1", listOf(RegistrationEvent("placed")))
     }
+}
+
+@Webhook(targetUrl = "https://example.com/hook")
+private class RegistrationWebhook : IWebhookDefiner {
+    override fun define(builder: IWebhookDefinitionBuilder) = Unit
+}
+
+// Listed before it is saved: this id reads differently with the earlier client's byte order.
+private class RegistrationCapture : ICapture {
+    override val id = "00112233-4455-6677-8899-aabbccddeeff"
+    override val declaration = "declaration"
 }
 
 private val registrationAccepted = Eventtypes.CommandResult.newBuilder().setIsAuthorized(true).build()
@@ -168,6 +186,38 @@ class AutomaticArtifactRegistrationTests {
             advanceTimeBy(30_000)
             runCurrent()
             assertEquals(listOf(first, second), attempts)
+        }
+    }
+
+    @Test
+    fun `refusals of work done while starting do not stop what comes after them`() = runTest {
+        val kernel = Kernel()
+        val options = ChronicleOptions.development().copy(
+            artifacts = KnownClientArtifacts(
+                RegistrationEvent::class,
+                RegistrationWebhook::class,
+                RegistrationCapture::class,
+                RegistrationSeeder::class
+            )
+        )
+        coEvery { kernel.services.eventStores.ensureEventStore(any(), any()) } returns
+            Eventstores.CommandResult.getDefaultInstance()
+        coEvery { kernel.services.webhooks.addWebhooks(any(), any()) } returns
+            ObservationWebhooks.CommandResult.getDefaultInstance()
+        coEvery { kernel.services.captures.getCaptures(any(), any()) } returns
+            CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.getDefaultInstance()
+        coEvery { kernel.services.eventSeeding.seedEvents(any(), any()) } returns Seeding.CommandResult.getDefaultInstance()
+
+        clientFor(kernel, options).use { client ->
+            val store = client.getEventStore("orders")
+            kernel.connect()
+            runCurrent()
+            store.awaitRegistration()
+
+            coVerify(exactly = 1) { kernel.services.webhooks.addWebhooks(any(), any()) }
+            coVerify(exactly = 0) { kernel.services.captures.saveCapture(any(), any()) }
+            coVerify(exactly = 1) { kernel.services.eventSeeding.seedEvents(any(), any()) }
+            assertTrue(store.automaticRegistrationCompleted.value)
         }
     }
 

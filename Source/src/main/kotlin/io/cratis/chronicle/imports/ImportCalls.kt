@@ -77,7 +77,7 @@ internal class GrpcImportCalls(private val stub: ImportsGrpcKt.ImportsCoroutineS
                 refuseUnsuccessful(
                     "observe import",
                     result.isAuthorized,
-                    result.authorizationFailureReason,
+                    "",
                     result.exceptionMessagesList,
                     result.validationResultsList.map { it.message }
                 )
