@@ -120,8 +120,8 @@ object EventLogJavaBridge {
      * Permanently redacts a specific event instance, identified by its raw sequence number (as
      * returned by [AppendedEvent.getContext] via [io.cratis.chronicle.events.EventContext.getSequenceNumber]).
      *
-     * This is a destructive content rewrite, not a field mask — the original content is gone once
-     * this returns.
+     * This is a destructive content rewrite, not a field mask. A normal return means Chronicle accepted
+     * the request; it erases the content afterwards, in the background.
      */
     @JvmStatic
     fun redact(eventLog: IEventLog, sequenceNumber: Long, reason: String) {

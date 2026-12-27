@@ -25,6 +25,7 @@ interface IReadModelsService {
      * @param readModelClass The read model type.
      * @param key The read model key to get snapshots for.
      * @return The matching [ReadModelSnapshot]s, with their read model instance deserialized into [T].
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel refuses or fails the query.
      */
     suspend fun <T : Any> getSnapshotsById(readModelClass: KClass<T>, key: String): List<ReadModelSnapshot<T>>
 

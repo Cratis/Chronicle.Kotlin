@@ -30,6 +30,7 @@ interface ICapturesService {
      * Every capture the event store holds, running or not.
      *
      * @return The captures, in whatever order the kernel returns them.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel refuses or fails the query.
      */
     suspend fun getAll(): List<Capture>
 
@@ -39,6 +40,7 @@ interface ICapturesService {
      * Use this rather than polling [getAll] to keep a view of what is running up to date.
      *
      * @return A flow emitting the full set on every change.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel refuses or fails the query; the flow fails with it.
      */
     fun observeAll(): Flow<List<Capture>>
 

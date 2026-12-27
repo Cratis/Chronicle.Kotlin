@@ -6,6 +6,7 @@ package io.cratis.chronicle.jobs
 import Cratis.Chronicle.Contracts.Jobs.JobsGrpcKt
 import Cratis.Chronicle.Contracts.Jobs.JobsOuterClass
 import bcl.Bcl
+import io.cratis.chronicle.refuseUnsuccessful
 import io.cratis.chronicle.toBclGuid
 import java.util.UUID
 
@@ -66,7 +67,15 @@ class JobsService(
             .setNamespace(namespace)
             .build()
 
-        return stub.allJobs(request).dataList
+        val result = stub.allJobs(request)
+        refuseUnsuccessful(
+            "get jobs",
+            result.isAuthorized,
+            "",
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
+        return result.dataList
     }
 
     override suspend fun getJobSteps(jobId: String): List<JobsOuterClass.JobStepSummaryResponse> {
@@ -76,7 +85,15 @@ class JobsService(
             .setJobId(jobId.toContractsGuid())
             .build()
 
-        return stub.getJobSteps(request).dataList
+        val result = stub.getJobSteps(request)
+        refuseUnsuccessful(
+            "get job steps",
+            result.isAuthorized,
+            "",
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
+        return result.dataList
     }
 }
 

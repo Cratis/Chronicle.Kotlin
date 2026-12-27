@@ -9,6 +9,7 @@ interface IIdentityManagerService {
      *
      * @param subject The unique identifier (subject) of the identity to rename.
      * @param name The new human-readable name for the identity.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel refuses or fails the rename.
      */
     suspend fun rename(subject: String, name: String)
 }

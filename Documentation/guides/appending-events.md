@@ -226,8 +226,9 @@ with `withAppendOutcomeObservers`.
 
 `redact` and `redactForEventSource` permanently rewrite event content — a
 destructive, irreversible operation, not a soft delete or a field mask.
-Once either call returns, the original content is gone from the event
-store for good. Use them only for a confirmed compliance/erasure request:
+A normal return means Chronicle accepted the request; it erases the
+content afterwards, in the background, and the original content cannot be
+recovered. Use them only for a confirmed compliance/erasure request:
 
 <!-- validate: body needs=store -->
 

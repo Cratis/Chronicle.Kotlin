@@ -9,6 +9,7 @@ interface IExternalServicesService {
      *
      * @param name The name of the external service. The name is also used as its identifier.
      * @param configure The callback for configuring the external service.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel refuses or fails the registration.
      */
     suspend fun register(name: String, configure: (IExternalServiceBuilder) -> Unit)
 }

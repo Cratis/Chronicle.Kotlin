@@ -4,5 +4,6 @@
 package io.cratis.chronicle.seeding
 
 interface IEventSeedingService {
+    /** @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel refuses or fails the seeding. */
     suspend fun seed(vararg seeders: Any)
 }

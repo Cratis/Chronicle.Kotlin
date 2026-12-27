@@ -5,6 +5,7 @@ package io.cratis.chronicle.externalServices
 
 import Cratis.Chronicle.Contracts.ExternalServices.ExternalServicesGrpcKt
 import Cratis.Chronicle.Contracts.ExternalServices.Externalservices
+import io.cratis.chronicle.refuseUnsuccessful
 
 class ExternalServicesService(
     private val eventStoreName: String,
@@ -21,6 +22,13 @@ class ExternalServicesService(
             .addExternalServices(definition)
             .build()
 
-        stub.addExternalServices(request)
+        val result = stub.addExternalServices(request)
+        refuseUnsuccessful(
+            "add external services",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
     }
 }

@@ -164,8 +164,9 @@ interface IEventSequence {
     /**
      * Redacts a specific event instance, permanently rewriting its content.
      *
-     * This is a destructive content rewrite, not a field mask - the original content is gone
-     * once this returns. Use it for compliance-driven removal of a single event's payload.
+     * This is a destructive content rewrite, not a field mask. A normal return means Chronicle accepted
+     * the request; it erases the content afterwards, in the background. Use it for compliance-driven
+     * removal of a single event's payload.
      *
      * @param sequenceNumber The [EventSequenceNumber] of the event to redact.
      * @param reason The [RedactionReason] for redacting.
@@ -174,6 +175,9 @@ interface IEventSequence {
 
     /**
      * Redacts all events for a specific event source, optionally filtered to specific event types.
+     *
+     * A normal return means Chronicle accepted the request; it erases the content afterwards, in the
+     * background.
      *
      * @param eventSourceId The event source identifier to redact events for.
      * @param reason The [RedactionReason] for redacting.
