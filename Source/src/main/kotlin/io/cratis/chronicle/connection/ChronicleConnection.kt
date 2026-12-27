@@ -9,6 +9,7 @@ import io.grpc.Grpc
 import io.grpc.ManagedChannel
 import io.opentelemetry.api.GlobalOpenTelemetry
 import io.opentelemetry.api.OpenTelemetry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.TimeUnit
@@ -36,6 +37,8 @@ class ChronicleConnection @JvmOverloads constructor(
     private val tls = ChronicleTls.load(connectionString)
     private val srvResolver = SrvResolver()
     private val loadBalancerStrategy = LoadBalancerStrategy.forConnectionString(connectionString, tls)
+
+    private val dialedChannels = DialedChannels()
 
     /**
      * The channel every stub holds. The [SwappableChannel] indirection is what makes
@@ -112,11 +115,12 @@ class ChronicleConnection @JvmOverloads constructor(
         maxReceiveMessageSize?.let { builder.maxInboundMessageSize(it) }
         builder.intercept(interceptorsFor(address))
         val managed = builder.build()
+        dialedChannels.hold(managed)
         try {
             capabilities = if (connectionString.skipCompatibilityCheck) emptySet() else CompatibilityPreflight.verify(managed)
             return managed
         } catch (error: Throwable) {
-            managed.shutdownNow()
+            dialedChannels.drop(managed)
             throw error
         }
     }
@@ -132,13 +136,19 @@ class ChronicleConnection @JvmOverloads constructor(
      *
      * Called by [ConnectionManager] before every reconnect attempt: the session that ran
      * on the previous channel is gone, and retrying on it could fail identically forever —
-     * the address it dials was pinned when it was built.
+     * the address it dials was pinned when it was built. A closed connection ends the
+     * reconnect loop instead of being reported as another lost connection.
      */
     private suspend fun rebuildChannel() {
-        val previous = channel.swap(dial())
+        val replacement = try {
+            dial()
+        } catch (closed: ChronicleConnectionClosed) {
+            throw CancellationException("The connection is closed", closed)
+        }
+        val previous = channel.swap(replacement)
         // The kernel has already evicted the session that ran on it and dropped its
         // observers — nothing on the previous channel is worth draining.
-        previous.shutdownNow()
+        dialedChannels.drop(previous)
     }
 
     private suspend fun resolveAndSelect(): ChronicleServerAddress {
@@ -198,14 +208,19 @@ class ChronicleConnection @JvmOverloads constructor(
         }
     }
 
+    /**
+     * Stops reconnecting and closes every channel, also one that is still being dialed. In-flight calls get up
+     * to five seconds to finish. The connection cannot be used again.
+     */
     fun disconnect() {
         if (connectionManagerDelegate.isInitialized()) connectionManager.close()
-        if (!channelDelegate.isInitialized()) return
-        val managed = channel.current
-        if (!managed.isShutdown) {
-            managed.shutdown()
-            if (!managed.awaitTermination(5, TimeUnit.SECONDS)) {
-                managed.shutdownNow()
+        val open = dialedChannels.close()
+        val inUse = if (channelDelegate.isInitialized()) channel.current else null
+        open.filter { it !== inUse }.forEach { it.shutdownNow() }
+        if (inUse != null && !inUse.isShutdown) {
+            inUse.shutdown()
+            if (!inUse.awaitTermination(5, TimeUnit.SECONDS)) {
+                inUse.shutdownNow()
             }
         }
     }
