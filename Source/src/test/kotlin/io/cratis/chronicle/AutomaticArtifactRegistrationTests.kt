@@ -215,7 +215,8 @@ class AutomaticArtifactRegistrationTests {
             store.awaitRegistration()
 
             coVerify(exactly = 1) { kernel.services.webhooks.addWebhooks(any(), any()) }
-            coVerify(exactly = 0) { kernel.services.captures.saveCapture(any(), any()) }
+            val captures = kernel.services.captures
+            coVerify(exactly = 0) { captures.saveCapture(any(), any()) }
             coVerify(exactly = 1) { kernel.services.eventSeeding.seedEvents(any(), any()) }
             assertTrue(store.automaticRegistrationCompleted.value)
         }

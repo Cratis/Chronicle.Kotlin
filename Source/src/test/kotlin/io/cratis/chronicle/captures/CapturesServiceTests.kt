@@ -48,7 +48,7 @@ class CapturesServiceTests {
 
     // What the kernel lists when asked what it holds: one capture per id, shown as the .NET Guid string.
     private fun holding(stub: CapturesGrpcKt.CapturesCoroutineStub, vararg ids: String) {
-        val response = CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.newBuilder()
+        val response = CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.newBuilder().setIsAuthorized(true)
         ids.forEach { response.addData(capture(CapturesOuterClass.CaptureStatus.Started).toBuilder().setId(it).build()) }
         coEvery { stub.getCaptures(any(), any()) } returns response.build()
     }
@@ -78,7 +78,7 @@ class CapturesServiceTests {
     fun `every capture the store holds comes back`() = runBlocking {
         val stub = mockk<CapturesGrpcKt.CapturesCoroutineStub>()
         coEvery { stub.getCaptures(any(), any()) } returns
-            CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.newBuilder()
+            CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.newBuilder().setIsAuthorized(true)
                 .addData(capture(CapturesOuterClass.CaptureStatus.Started))
                 .build()
 
@@ -95,7 +95,7 @@ class CapturesServiceTests {
     fun `a stopped capture reads as stopped`() = runBlocking {
         val stub = mockk<CapturesGrpcKt.CapturesCoroutineStub>()
         coEvery { stub.getCaptures(any(), any()) } returns
-            CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.newBuilder()
+            CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.newBuilder().setIsAuthorized(true)
                 .addData(capture(CapturesOuterClass.CaptureStatus.Stopped))
                 .build()
 
@@ -106,10 +106,10 @@ class CapturesServiceTests {
     fun `observing re-emits the whole set on every change`() = runBlocking {
         val stub = mockk<CapturesGrpcKt.CapturesCoroutineStub>()
         every { stub.observeCaptures(any(), any()) } returns flowOf(
-            CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.newBuilder()
+            CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.newBuilder().setIsAuthorized(true)
                 .addData(capture(CapturesOuterClass.CaptureStatus.Stopped))
                 .build(),
-            CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.newBuilder()
+            CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.newBuilder().setIsAuthorized(true)
                 .addData(capture(CapturesOuterClass.CaptureStatus.Started))
                 .build()
         )
