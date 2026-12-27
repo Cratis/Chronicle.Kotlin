@@ -58,6 +58,7 @@ public record ParkingPermit(String id, String zone) {
 | --- | --- |
 | Unannotated | The caller, by name (case-insensitive) |
 | `@FromServices` | The Spring container |
+| `@CallerIdentity(CallerIdentityPart.ID)` or `USER_NAME` (non-null `String`) | The verified principal (`sub`, or `preferred_username` then the principal name); not a client argument, so a request value is discarded and a caller without the claim gets 403 |
 | `QueryRequest` | The request: `getArguments()`, `getPaging()`, `getSorting()` |
 | `QueryContext` | The execution context: principal, tenant, correlation |
 | Spring Data `Pageable` / `Sort` | The request's paging and sorting; see `cratis-arc-page-query` (where installed) |
@@ -78,7 +79,7 @@ public record ParkingPermit(String id, String zone) {
 | `CompletionStage<T>` | Awaited, then treated as the inner shape |
 | `QueryPage<T>` or Spring Data `Page<T>` | A page the store already cut |
 | `Flow.Publisher<T>` / `Flow.Publisher<List<T>>` | A live query |
-| RxJava 3 `Observable<T>`, `ObservableSource<T>`, `Subject<T>` | A live query; needs the optional `arc-rxjava3` artifact |
+| RxJava 3 `Observable<T>`, `ObservableSource<T>`, `Subject<T>` | A live query; needs the optional `io.cratis:arc-rxjava3` artifact (Maven Central from 7.28.0) |
 
 For a store page, return `new QueryPage<>(items, page, pageSize, totalMatches)` after filtering, counting, sorting and fetching only the requested rows. Do not wrap a Spring Data page in an observable return. RxJava `Observable` has no backpressure: overflow of the 64-value bridge buffer fails the stream.
 
