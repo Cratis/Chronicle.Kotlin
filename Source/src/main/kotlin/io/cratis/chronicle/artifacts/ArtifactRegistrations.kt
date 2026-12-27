@@ -56,16 +56,19 @@ class ArtifactRegistrations(
     /** Completes once the first full registration pass has finished. */
     val completed: Deferred<Unit> get() = initial
 
+    internal fun completeInitialAttempt() {
+        initial.complete(Unit)
+    }
+
     /** Registers everything with the kernel. */
     suspend fun registerAll() = mutex.withLock {
         try {
             register()
         } finally {
             // Even a pass that threw counts as attempted. Anything waiting on the first one - the
-            // first append, awaitRegistration() - has to be let through either way: registration is
-            // retried on the next connect, and an append that fails loudly beats one that hangs
-            // forever behind a kernel that never came up.
-            initial.complete(Unit)
+            // first append, awaitRegistration() - has to be let through either way, without waiting
+            // for a later retry or reconnect.
+            completeInitialAttempt()
         }
     }
 
