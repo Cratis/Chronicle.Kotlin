@@ -40,8 +40,9 @@ class ClosingDuringDialTests {
             .addTransportFilter(object : ServerTransportFilter() {
                 override fun transportTerminated(transportAttrs: Attributes?) = transportClosed.countDown()
             }).build().start()
+        // Without authentication the dialed channel is the only transport; a token request would add another.
         connection = ChronicleConnection(ChronicleConnectionString.parse(
-            "chronicle://127.0.0.1:${server.port}?disableTls=true&skipKeepAlive=true"))
+            "chronicle://127.0.0.1:${server.port}?disableTls=true&skipKeepAlive=true&auth=none"))
     }
 
     @AfterEach
@@ -60,6 +61,7 @@ class ClosingDuringDialTests {
         connecting.join(10_000)
 
         assertTrue(transportClosed.await(5, TimeUnit.SECONDS), "The dialed channel is still open")
+        assertFalse(connection.lifecycle.isConnected)
     }
 
     @Test
