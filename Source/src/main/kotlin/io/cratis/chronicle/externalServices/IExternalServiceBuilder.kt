@@ -134,4 +134,75 @@ interface IExternalServiceBuilder {
      * @param value The option value.
      */
     fun withOption(key: String, value: String): IExternalServiceBuilder
+
+    /**
+     * Allows Chronicle to write to the service. Without it, the service can only be read, by captures. A read model
+     * stored in the service with [io.cratis.chronicle.sinks.ExternalServiceSink] needs it.
+     */
+    fun allowWrites(): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support writes")
+
+    /**
+     * Declares the HTTP operation that creates or replaces an instance. For an HTTP service only.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param method The HTTP method: GET, PUT, POST, PATCH or DELETE.
+     * @param route The route relative to the base URL, with `{key}` where the key of the instance goes.
+     * @param configure Configures the headers and body of the operation.
+     */
+    fun httpUpsert(name: String, method: String, route: String, configure: (IHttpOperationBuilder) -> Unit = {}): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support operations")
+
+    /**
+     * Declares the HTTP operation that removes an instance. For an HTTP service only. Without one, removals are refused.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param method The HTTP method.
+     * @param route The route relative to the base URL, with `{key}` where the key of the instance goes.
+     * @param configure Configures the headers and body of the operation.
+     */
+    fun httpRemove(name: String, method: String, route: String, configure: (IHttpOperationBuilder) -> Unit = {}): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support operations")
+
+    /**
+     * Declares the HTTP operation that reads an instance back. For an HTTP service only. A sink needs one.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param method The HTTP method.
+     * @param route The route relative to the base URL, with `{key}` where the key of the instance goes.
+     * @param configure Configures the headers and body of the operation.
+     */
+    fun httpRead(name: String, method: String, route: String, configure: (IHttpOperationBuilder) -> Unit = {}): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support operations")
+
+    /**
+     * Declares the unary gRPC method that creates or replaces an instance. For a gRPC service only.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param method The method, `package.Service/Method`.
+     * @param keyField The field of the request the key of the instance goes in.
+     * @param bodyField The field of the request the read model goes in. Empty when the read model is the request message.
+     */
+    fun grpcUpsert(name: String, method: String, keyField: String, bodyField: String = ""): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support operations")
+
+    /**
+     * Declares the unary gRPC method that removes an instance. For a gRPC service only. Without one, removals are refused.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param method The method, `package.Service/Method`.
+     * @param keyField The field of the request the key of the instance goes in.
+     */
+    fun grpcRemove(name: String, method: String, keyField: String): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support operations")
+
+    /**
+     * Declares the unary gRPC method that reads an instance back. For a gRPC service only. A sink needs one.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param method The method, `package.Service/Method`.
+     * @param keyField The field of the request the key of the instance goes in.
+     */
+    fun grpcRead(name: String, method: String, keyField: String): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support operations")
 }
