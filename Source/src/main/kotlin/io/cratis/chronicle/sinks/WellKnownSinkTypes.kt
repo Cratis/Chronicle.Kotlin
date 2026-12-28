@@ -23,6 +23,9 @@ object WellKnownSinkTypes {
     /** In-memory sink — read models are not persisted across restarts. */
     const val IN_MEMORY = "InMemory"
 
+    /** External service sink — the state is stored in an external HTTP or gRPC service, see [ExternalServiceSink]. */
+    const val EXTERNAL_SERVICE = "ExternalService"
+
     /** Neo4j graph sink — the default for graph projections, which project events onto a property graph. */
     const val NEO4J = "Neo4j"
 
