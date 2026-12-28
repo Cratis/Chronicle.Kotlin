@@ -135,6 +135,77 @@ builder
     .withOption("Encrypt", "true")
 ```
 
+## Storing a read model in an external service
+
+An HTTP or gRPC external service can also be the **storage** of a read model, projected or reduced. Nothing is
+materialized in Chronicle: the service holds the state, in the shape the service expects, and Chronicle reads the
+previous state back from it. See [External service sink](/chronicle/sinks/external-service/) for the concept, the
+echo protection and the idempotency keys every call carries.
+
+Doing it takes two steps: register the service with its write operations, then point the read model at them. Writing
+needs a kernel with external service sinks.
+
+### Declare the write operations
+
+`allowWrites()` lets Chronicle write to the service, and the operations are named so a sink refers to them. Each has a
+role: `upsert` creates or replaces an instance, `remove` removes one, `read` reads one back. The HTTP and gRPC shapes
+are separate, and an operation of the wrong shape is refused when the service is built.
+
+An HTTP operation is a verb (`GET`, `PUT`, `POST`, `PATCH` or `DELETE`) and a route relative to the base URL, with
+`{key}` where the key of the instance goes. The body is the read model as JSON; `withoutBody()` sends none:
+
+<!-- validate: body needs=store -->
+
+```kotlin
+store.externalServices.register("customers-api") { builder ->
+    builder
+        .http("https://customers.example.com/api")
+        .allowWrites()
+        .httpUpsert("PutCustomer", "PUT", "/customers/{key}") { it.withHeader("X-Source", "chronicle") }
+        .httpRemove("DeleteCustomer", "DELETE", "/customers/{key}") { it.withoutBody() }
+        .httpRead("GetCustomer", "GET", "/customers/{key}")
+}
+```
+
+A gRPC operation is a unary method, `package.Service/Method`, and the field of the request the key goes in. An upsert
+can also name the field the read model goes in; without it the read model is the request message:
+
+<!-- validate: body needs=store -->
+
+```kotlin
+store.externalServices.register("customers-grpc") { builder ->
+    builder
+        .grpc("https://customers.example.com")
+        .allowWrites()
+        .grpcUpsert("PutCustomer", "customers.Customers/Put", keyField = "id", bodyField = "customer")
+        .grpcRemove("DeleteCustomer", "customers.Customers/Delete", keyField = "id")
+        .grpcRead("GetCustomer", "customers.Customers/Get", keyField = "id")
+}
+```
+
+### Point the read model at the operations
+
+`@ExternalServiceSink` on the read model names the service and its operations. The read operation is required, because
+the previous state is read back from the service; without a remove operation, removals are refused. The same
+annotation works for a projection's read model and a reducer's:
+
+<!-- validate: skip -->
+
+```kotlin
+@ExternalServiceSink(
+    service = "customers-api",
+    upsert = "PutCustomer",
+    read = "GetCustomer",
+    remove = "DeleteCustomer",
+    replay = ExternalServiceReplay.Allowed,
+)
+data class Customer(val id: String, val name: String)
+```
+
+`replay` is `Allowed` by default: a replay sends the state again with the same idempotency keys. `Disallowed` makes
+the observer that produces the read model non-replayable. A `@Passive` read model has no
+observer writing it, so it ignores the annotation.
+
 ## Best practices
 
 - Register external services once at startup, next to your event type and
