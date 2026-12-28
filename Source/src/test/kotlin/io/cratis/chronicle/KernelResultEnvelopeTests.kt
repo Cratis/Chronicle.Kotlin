@@ -30,10 +30,12 @@ import Cratis.Chronicle.Contracts.Observation.Webhooks.WebhooksGrpcKt
 import com.google.protobuf.Descriptors.FieldDescriptor
 import com.google.protobuf.Message
 import io.cratis.chronicle.captures.CapturesService
+import io.cratis.chronicle.captures.ICapture
 import io.cratis.chronicle.eventSequences.ChronicleCommandRejected
 import io.cratis.chronicle.eventSequences.EventLog
 import io.cratis.chronicle.eventSequences.EventSequenceNumber
 import io.cratis.chronicle.eventSequences.RedactionReason
+import io.cratis.chronicle.artifacts.ArtifactRegistrations
 import io.cratis.chronicle.artifacts.IRegistrationGate
 import io.cratis.chronicle.diagnostics.ChronicleTraces
 import io.cratis.chronicle.webhooks.IWebhookDefiner
@@ -52,6 +54,7 @@ import io.cratis.chronicle.readModels.DefaultReadModelNamingPolicy
 import io.cratis.chronicle.readModels.ReadModelsService
 import io.cratis.chronicle.seeding.EventSeedingService
 import io.cratis.chronicle.seeding.ICanSeedEvents
+import io.cratis.chronicle.seeding.IEventSeedingService
 import io.cratis.chronicle.seeding.IEventSeedingBuilder
 import io.cratis.chronicle.webhooks.Webhook
 import io.cratis.chronicle.webhooks.WebhooksService
@@ -69,6 +72,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.MethodSource
 
 @EventType
@@ -81,6 +85,16 @@ private class EnvelopeSeeder : ICanSeedEvents {
     override fun seed(builder: IEventSeedingBuilder) {
         builder.forEventSource("source", listOf(EnvelopeSeeded("value")))
     }
+}
+
+private class EmptyCapture : ICapture {
+    override val id = "00112233-4455-6677-8899-aabbccddeeff"
+    override val declaration = ""
+}
+
+private class NextCapture : ICapture {
+    override val id = "10112233-4455-6677-8899-aabbccddeeff"
+    override val declaration = "capture Next"
 }
 
 @Webhook(targetUrl = "https://example.com/hook")
@@ -169,6 +183,47 @@ class KernelResultEnvelopeTests {
 
         coVerify(exactly = 0) { stub.saveCapture(any(), any()) }
     }
+
+    @Test
+    fun `a declared capture the kernel finds invalid does not stop registration`() {
+        val stub = capturesAnswering(Refusal.VALIDATION)
+        val eventStore = eventStoreWith(stub)
+
+        runBlocking { registrationsIn(eventStore).registerAll() }
+
+        coVerify(exactly = 2) { stub.saveCapture(any(), any()) }
+        coVerify(exactly = 1) { eventStore.seeding.seed(*anyVararg()) }
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(Refusal::class, names = ["VALIDATION"], mode = EnumSource.Mode.EXCLUDE)
+    fun `a declared capture refused for another reason stops registration`(refusal: Refusal) {
+        val eventStore = eventStoreWith(capturesAnswering(refusal))
+
+        assertThrows(ChronicleCommandRejected::class.java) {
+            runBlocking { registrationsIn(eventStore).registerAll() }
+        }
+
+        coVerify(exactly = 0) { eventStore.seeding.seed(*anyVararg()) }
+    }
+
+    private fun capturesAnswering(refusal: Refusal) = mockk<CapturesGrpcKt.CapturesCoroutineStub>().also { stub ->
+        coEvery { stub.getCaptures(any(), any()) } returns
+            CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.getDefaultInstance()
+                .answering(null) as CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse
+        coEvery { stub.saveCapture(any(), any()) } returns
+            CapturesOuterClass.CommandResult_SaveCaptureResponse.getDefaultInstance()
+                .answering(refusal) as CapturesOuterClass.CommandResult_SaveCaptureResponse
+    }
+
+    private fun eventStoreWith(stub: CapturesGrpcKt.CapturesCoroutineStub) = mockk<IEventStore>(relaxed = true).also {
+        val seeding = mockk<IEventSeedingService>(relaxed = true)
+        every { it.seeding } returns seeding
+        every { it.captures } returns CapturesService(STORE, stub)
+    }
+
+    private fun registrationsIn(eventStore: IEventStore) =
+        ArtifactRegistrations(eventStore, KnownClientArtifacts(EmptyCapture::class, NextCapture::class))
 
     companion object {
         private const val STORE = "store"
