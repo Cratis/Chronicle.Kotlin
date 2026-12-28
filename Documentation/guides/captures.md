@@ -52,8 +52,9 @@ environment where the source is not reachable, or one where starting it is an
 operator's decision.
 
 A declaration the kernel cannot parse is reported to standard error naming the
-capture, the line and the column. One bad capture does not take the rest of
-your application's registration down with it.
+capture, the line and the column. A capture the kernel finds invalid for another
+reason, such as an empty declaration, is reported there with the reason. One bad
+capture does not take the rest of your application's registration down with it.
 
 ## When the declaration is not known at build time
 
@@ -91,6 +92,11 @@ and every message names a line and column.
 Messages do not by themselves mean rejection — a declaration can be accepted
 with something worth telling you. `isSuccess`, or the shape of the result, is
 what says whether it took.
+
+A call the kernel refuses outright throws `ChronicleCommandRejected` with the
+kernel's reason: an empty declaration, for example, or a `stop` or `delete` of a
+capture the store does not hold. Cleanup code that may run more than once can
+look in `getAll()` first, or catch the exception.
 
 ## What stopping does not undo
 

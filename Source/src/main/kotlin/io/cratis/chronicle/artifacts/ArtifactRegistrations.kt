@@ -142,8 +142,8 @@ class ArtifactRegistrations(
     /**
      * Saves every declared capture, and starts the ones that asked to be started.
      *
-     * A rejected declaration is reported rather than thrown: one capture the kernel cannot parse
-     * must not take the rest of the application's registration down with it, and the messages name
+     * A rejected declaration is reported rather than thrown: one capture the kernel cannot parse or finds
+     * invalid must not take the rest of the application's registration down with it, and the messages name
      * the line and column so the cause is obvious.
      */
     private suspend fun saveCaptures() {
@@ -153,9 +153,14 @@ class ArtifactRegistrations(
             try {
                 saveCapture(capture)
             } catch (refused: ChronicleCommandRejected) {
-                // Only a refused listing is tolerated here; a refused save or start still stops the pass.
-                if (!refused.message.orEmpty().startsWith("Chronicle rejected 'get captures'")) throw refused
-                warnRefused(refused)
+                // A refused listing and an invalid capture are tolerated here; any other refused save or start
+                // still stops the pass.
+                when {
+                    refused.message.orEmpty().startsWith("Chronicle rejected 'get captures'") -> warnRefused(refused)
+                    refused.isInvalidRequest ->
+                        System.err.println("[ArtifactRegistrations] Capture '${capture.id}': ${refused.message}")
+                    else -> throw refused
+                }
             }
         }
     }
