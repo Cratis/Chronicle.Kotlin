@@ -54,6 +54,7 @@ interface ICapturesService {
      * @param id The identifier to hold the capture under.
      * @param declaration The Capture Declaration Language document.
      * @return The capture as saved, or what is wrong with the declaration.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel rejects the call, for example because [declaration] is empty.
      */
     suspend fun save(id: String, declaration: String): CaptureDeclarationResult
 
@@ -64,6 +65,7 @@ interface ICapturesService {
      *
      * @param declaration The document to check.
      * @return Empty when the kernel is happy with it; otherwise what is wrong, with line and column.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel rejects the call, for example because [declaration] is empty.
      */
     suspend fun validate(declaration: String): List<CaptureValidationMessage>
 
@@ -72,6 +74,7 @@ interface ICapturesService {
      *
      * @param id The capture to start.
      * @return Empty when it started; otherwise why it could not.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel rejects the call, for example because it holds no such capture.
      */
     suspend fun start(id: String): List<CaptureValidationMessage>
 
@@ -79,6 +82,7 @@ interface ICapturesService {
      * Stops the capture held under [id]. It stays saved, and can be started again.
      *
      * @param id The capture to stop.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel rejects the call, for example because it holds no such capture.
      */
     suspend fun stop(id: String)
 
@@ -88,6 +92,7 @@ interface ICapturesService {
      * Events it already appended are facts and stay exactly where they are.
      *
      * @param id The capture to delete.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel rejects the call, for example because it holds no such capture.
      */
     suspend fun delete(id: String)
 }

@@ -7,7 +7,7 @@ import Cratis.Chronicle.Contracts.EventSources.EventSourcesGrpcKt
 import Cratis.Chronicle.Contracts.EventSources.Eventsources
 import io.cratis.chronicle.artifacts.IClientArtifacts
 import io.cratis.chronicle.artifacts.eventSources
-import io.cratis.chronicle.eventSequences.ChronicleCommandRejected
+import io.cratis.chronicle.refuseUnsuccessful
 import kotlin.reflect.KClass
 import kotlin.reflect.full.findAnnotation
 
@@ -45,15 +45,13 @@ class EventSources(
             .build()
 
         val result = service.registerEventSources(request)
-        if (!result.isAuthorized) {
-            throw ChronicleCommandRejected(
-                "register event sources",
-                result.authorizationFailureReason.ifEmpty { "not authorized" }
-            )
-        }
-        if (result.exceptionMessagesCount > 0) {
-            throw ChronicleCommandRejected("register event sources", result.exceptionMessagesList.joinToString("; "))
-        }
+        refuseUnsuccessful(
+            "register event sources",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
     }
 
     private fun discover(): Discovered {

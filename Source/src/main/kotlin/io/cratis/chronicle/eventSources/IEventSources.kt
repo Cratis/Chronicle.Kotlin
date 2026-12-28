@@ -34,6 +34,8 @@ interface IEventSources {
     /**
      * Registers every discovered definition with the kernel. Registration is an upsert; definitions
      * the client no longer declares are retained by the kernel. Does nothing when there are none.
+     *
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel rejects the registration.
      */
     suspend fun register()
 
