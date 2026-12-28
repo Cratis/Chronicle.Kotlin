@@ -150,6 +150,8 @@ private inline fun <reified T : Any> call(
 }
 
 class KernelResultEnvelopeTests {
+    private val seeding = mockk<IEventSeedingService>(relaxed = true)
+
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("refusals")
     fun `a refused call throws with the kernel's reason`(call: KernelCall, refusal: Refusal) {
@@ -187,24 +189,23 @@ class KernelResultEnvelopeTests {
     @Test
     fun `a declared capture the kernel finds invalid does not stop registration`() {
         val stub = capturesAnswering(Refusal.VALIDATION)
-        val eventStore = eventStoreWith(stub)
 
-        runBlocking { registrationsIn(eventStore).registerAll() }
+        runBlocking { registrationsWith(stub).registerAll() }
 
         coVerify(exactly = 2) { stub.saveCapture(any(), any()) }
-        coVerify(exactly = 1) { eventStore.seeding.seed(*anyVararg()) }
+        coVerify(exactly = 1) { seeding.seed(*anyVararg()) }
     }
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(Refusal::class, names = ["VALIDATION"], mode = EnumSource.Mode.EXCLUDE)
     fun `a declared capture refused for another reason stops registration`(refusal: Refusal) {
-        val eventStore = eventStoreWith(capturesAnswering(refusal))
+        val registrations = registrationsWith(capturesAnswering(refusal))
 
         assertThrows(ChronicleCommandRejected::class.java) {
-            runBlocking { registrationsIn(eventStore).registerAll() }
+            runBlocking { registrations.registerAll() }
         }
 
-        coVerify(exactly = 0) { eventStore.seeding.seed(*anyVararg()) }
+        coVerify(exactly = 0) { seeding.seed(*anyVararg()) }
     }
 
     private fun capturesAnswering(refusal: Refusal) = mockk<CapturesGrpcKt.CapturesCoroutineStub>().also { stub ->
@@ -216,14 +217,12 @@ class KernelResultEnvelopeTests {
                 .answering(refusal) as CapturesOuterClass.CommandResult_SaveCaptureResponse
     }
 
-    private fun eventStoreWith(stub: CapturesGrpcKt.CapturesCoroutineStub) = mockk<IEventStore>(relaxed = true).also {
-        val seeding = mockk<IEventSeedingService>(relaxed = true)
-        every { it.seeding } returns seeding
-        every { it.captures } returns CapturesService(STORE, stub)
+    private fun registrationsWith(stub: CapturesGrpcKt.CapturesCoroutineStub): ArtifactRegistrations {
+        val eventStore = mockk<IEventStore>(relaxed = true)
+        every { eventStore.seeding } returns seeding
+        every { eventStore.captures } returns CapturesService(STORE, stub)
+        return ArtifactRegistrations(eventStore, KnownClientArtifacts(EmptyCapture::class, NextCapture::class))
     }
-
-    private fun registrationsIn(eventStore: IEventStore) =
-        ArtifactRegistrations(eventStore, KnownClientArtifacts(EmptyCapture::class, NextCapture::class))
 
     companion object {
         private const val STORE = "store"
