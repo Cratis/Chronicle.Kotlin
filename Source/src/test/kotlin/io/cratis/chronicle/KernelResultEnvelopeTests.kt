@@ -9,6 +9,8 @@ import Cratis.Chronicle.Contracts.Seeding.EventSeedingGrpcKt
 import Cratis.Chronicle.Contracts.Seeding.Seeding as SeedingEnvelopes
 import Cratis.Chronicle.Contracts.Sequences.EventSequencesGrpcKt
 import Cratis.Chronicle.Contracts.Sequences.Sequences
+import Cratis.Chronicle.Contracts.EventSources.EventSourcesGrpcKt
+import Cratis.Chronicle.Contracts.EventSources.Eventsources
 import Cratis.Chronicle.Contracts.EventTypes.EventTypesGrpcKt
 import Cratis.Chronicle.Contracts.EventTypes.Eventtypes
 import Cratis.Chronicle.Contracts.ExternalServices.ExternalServicesGrpcKt
@@ -36,6 +38,9 @@ import io.cratis.chronicle.artifacts.IRegistrationGate
 import io.cratis.chronicle.diagnostics.ChronicleTraces
 import io.cratis.chronicle.webhooks.IWebhookDefiner
 import io.cratis.chronicle.webhooks.IWebhookDefinitionBuilder
+import io.cratis.chronicle.artifacts.KnownClientArtifacts
+import io.cratis.chronicle.eventSources.EventSource
+import io.cratis.chronicle.eventSources.EventSources
 import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.events.EventTypesService
 import io.cratis.chronicle.externalServices.ExternalServicesService
@@ -68,6 +73,9 @@ import org.junit.jupiter.params.provider.MethodSource
 
 @EventType
 private data class EnvelopeSeeded(val value: String)
+
+@EventSource
+private class EnvelopeEventSource
 
 private class EnvelopeSeeder : ICanSeedEvents {
     override fun seed(builder: IEventSeedingBuilder) {
@@ -166,10 +174,11 @@ class KernelResultEnvelopeTests {
         private const val STORE = "store"
         private const val NAMESPACE = "namespace"
         private const val JOB = "00112233-4455-6677-8899-aabbccddeeff"
+        private const val CAPTURE = "00112233-4455-6677-8899-aabbccddeeff"
 
         @JvmStatic
         fun refusals(): List<Arguments> =
-            (calls() + importCalls()).flatMap { call -> Refusal.entries.map { Arguments.of(call, it) } }
+            (calls() + importCalls() + registrationCalls() + captureCommandCalls()).flatMap { call -> Refusal.entries.map { Arguments.of(call, it) } }
 
         @JvmStatic
         fun calls(): List<KernelCall> =
@@ -320,6 +329,60 @@ class KernelResultEnvelopeTests {
                 { GrpcImportCalls(it).get(ImportsOuterClass.GetImportRequest.getDefaultInstance()) }
             )
         )
+
+        private fun registrationCalls() = listOf(
+            call<EventTypesGrpcKt.EventTypesCoroutineStub>(
+                "register event types",
+                Eventtypes.CommandResult.getDefaultInstance(),
+                { stub, answer -> coEvery { stub.registerEventTypes(any(), any()) } returns answer as Eventtypes.CommandResult },
+                { EventTypesService(STORE, it).register(EnvelopeSeeded::class) }
+            ),
+            call<EventTypesGrpcKt.EventTypesCoroutineStub>(
+                "register event type",
+                Eventtypes.CommandResult.getDefaultInstance(),
+                { stub, answer -> coEvery { stub.registerSingleEventType(any(), any()) } returns answer as Eventtypes.CommandResult },
+                { EventTypesService(STORE, it).registerSingle(EnvelopeSeeded::class) }
+            ),
+            call<EventSourcesGrpcKt.EventSourcesCoroutineStub>(
+                "register event sources",
+                Eventsources.CommandResult.getDefaultInstance(),
+                { stub, answer -> coEvery { stub.registerEventSources(any(), any()) } returns answer as Eventsources.CommandResult },
+                { EventSources(STORE, it, KnownClientArtifacts(EnvelopeEventSource::class)).register() }
+            )
+        )
+
+        private fun captureCommandCalls() = listOf<Triple<String, Message, suspend (CapturesService) -> Any?>>(
+            Triple("save capture", CapturesOuterClass.CommandResult_SaveCaptureResponse.getDefaultInstance()) { it.save(CAPTURE, "declaration") },
+            Triple("validate capture", CapturesOuterClass.CommandResult_ValidateCaptureDeclarationResponse.getDefaultInstance()) {
+                it.validate("declaration")
+            },
+            Triple("start capture", CapturesOuterClass.CommandResult_StartCaptureResponse.getDefaultInstance()) { it.start(CAPTURE) },
+            Triple("stop capture", CapturesOuterClass.CommandResult.getDefaultInstance()) { it.stop(CAPTURE) },
+            Triple("delete capture", CapturesOuterClass.CommandResult.getDefaultInstance()) { it.delete(CAPTURE) }
+        ).map { (name, response, act) ->
+            call<CapturesGrpcKt.CapturesCoroutineStub>(
+                name,
+                response,
+                { stub, answer ->
+                    coEvery { stub.getCaptures(any(), any()) } returns
+                        CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.getDefaultInstance()
+                            .answering(null) as CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse
+                    when (answer) {
+                        is CapturesOuterClass.CommandResult_SaveCaptureResponse ->
+                            coEvery { stub.saveCapture(any(), any()) } returns answer
+                        is CapturesOuterClass.CommandResult_ValidateCaptureDeclarationResponse ->
+                            coEvery { stub.validateCaptureDeclaration(any(), any()) } returns answer
+                        is CapturesOuterClass.CommandResult_StartCaptureResponse ->
+                            coEvery { stub.startCapture(any(), any()) } returns answer
+                        is CapturesOuterClass.CommandResult -> {
+                            coEvery { stub.stopCapture(any(), any()) } returns answer
+                            coEvery { stub.deleteCapture(any(), any()) } returns answer
+                        }
+                    }
+                },
+                { act(CapturesService(STORE, it)) }
+            )
+        }
 
         private fun webhookCalls() = listOf<Pair<String, suspend (WebhooksService) -> Unit>>(
             "add discovered webhooks" to { it.register(EnvelopeWebhook()) },
