@@ -35,6 +35,7 @@ interface IEventImport {
      * @param events The events, in the order they are to be committed.
      * @throws ImportWasAbandoned The import was abandoned, before or while adding.
      * @throws ImportChunkRefused The kernel refused a chunk sent earlier.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected The kernel rejected the call that sent an earlier chunk.
      */
     suspend fun add(events: Flow<EventForEventSourceId>)
 
@@ -59,6 +60,7 @@ interface IEventImport {
      * @return The [ImportResult], once committed unless [ImportOptions.waitForCommit] is `false`.
      * @throws ImportWasAbandoned The import was abandoned.
      * @throws ImportChunkRefused The kernel refused a chunk.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected The kernel rejected a call.
      */
     suspend fun complete(): ImportResult
 
@@ -70,6 +72,7 @@ interface IEventImport {
      * Chunks already handed to the kernel are waited for, so none is staged after the import is abandoned.
      *
      * @return The [ImportResult].
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected The kernel rejected the call.
      */
     suspend fun abandon(): ImportResult
 
