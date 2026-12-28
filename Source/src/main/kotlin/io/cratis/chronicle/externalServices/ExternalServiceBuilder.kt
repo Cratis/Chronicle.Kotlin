@@ -18,6 +18,10 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
     private var password: String = ""
     private var isGrpc = false
     private var grpcDescriptorSet: ByteArray? = null
+    private var allowWrites = false
+    private val operations = linkedMapOf<String, Externalservices.ExternalServiceOperation>()
+    private val httpOperations = linkedSetOf<String>()
+    private val grpcOperations = linkedSetOf<String>()
 
     override fun http(url: String): IExternalServiceBuilder {
         type = Externalservices.ExternalServiceEndpointType.Http
@@ -43,6 +47,29 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
         grpcDescriptorSet = null
         return this
     }
+
+    override fun allowWrites(): IExternalServiceBuilder {
+        allowWrites = true
+        return this
+    }
+
+    override fun httpUpsert(name: String, method: String, route: String, configure: (IHttpOperationBuilder) -> Unit) =
+        addHttp(name, Externalservices.ExternalServiceOperationRole.Upsert, method, route, configure)
+
+    override fun httpRemove(name: String, method: String, route: String, configure: (IHttpOperationBuilder) -> Unit) =
+        addHttp(name, Externalservices.ExternalServiceOperationRole.Remove, method, route, configure)
+
+    override fun httpRead(name: String, method: String, route: String, configure: (IHttpOperationBuilder) -> Unit) =
+        addHttp(name, Externalservices.ExternalServiceOperationRole.Read, method, route, configure)
+
+    override fun grpcUpsert(name: String, method: String, keyField: String, bodyField: String) =
+        addGrpc(name, Externalservices.ExternalServiceOperationRole.Upsert, method, keyField, bodyField)
+
+    override fun grpcRemove(name: String, method: String, keyField: String) =
+        addGrpc(name, Externalservices.ExternalServiceOperationRole.Remove, method, keyField, "")
+
+    override fun grpcRead(name: String, method: String, keyField: String) =
+        addGrpc(name, Externalservices.ExternalServiceOperationRole.Read, method, keyField, "")
 
     override fun withBasicAuth(username: String, password: String): IExternalServiceBuilder {
         authorization = Authorization.Basic(username, password)
@@ -88,6 +115,8 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
         check(grpcDescriptorSet == null || isGrpc) {
             "The external service '$name' has a gRPC descriptor set, but it is not a gRPC endpoint"
         }
+
+        validateOperations(name)
 
         val endpointBuilder = Externalservices.ExternalServiceEndpoint.newBuilder()
         // A gRPC endpoint is configured like an HTTP one, so it keeps the HTTP configuration and only the type differs.
@@ -147,11 +176,79 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
             )
         }
 
+        if (allowWrites || operations.isNotEmpty()) {
+            endpointBuilder.setWrites(
+                Externalservices.ExternalServiceWrites.newBuilder()
+                    .setAllowWrites(allowWrites)
+                    .putAllOperations(operations)
+                    .build()
+            )
+        }
+
         return Externalservices.ExternalServiceDefinition.newBuilder()
             .setId(id)
             .setName(name)
             .setEndpoint(endpointBuilder.build())
             .build()
+    }
+
+    private fun addHttp(
+        name: String,
+        role: Externalservices.ExternalServiceOperationRole,
+        method: String,
+        route: String,
+        configure: (IHttpOperationBuilder) -> Unit
+    ): IExternalServiceBuilder {
+        require(name.isNotBlank()) { "An operation needs a name" }
+        require(method.isNotBlank()) { "The operation '$name' needs an HTTP method" }
+        require(route.isNotBlank()) { "The operation '$name' needs a route" }
+        val builder = HttpOperationBuilder(role, method.trim().uppercase(), route)
+        configure(builder)
+        operations[name] = builder.build()
+        httpOperations.add(name)
+        grpcOperations.remove(name)
+        return this
+    }
+
+    private fun addGrpc(
+        name: String,
+        role: Externalservices.ExternalServiceOperationRole,
+        method: String,
+        keyField: String,
+        bodyField: String
+    ): IExternalServiceBuilder {
+        require(name.isNotBlank()) { "An operation needs a name" }
+        require(method.isNotBlank()) { "The operation '$name' needs a method" }
+        require(keyField.isNotBlank()) { "The operation '$name' needs the request field the key of the instance goes in" }
+        operations[name] = Externalservices.ExternalServiceOperation.newBuilder()
+            .setRole(role)
+            .setMethod(method)
+            .setKeyField(keyField)
+            .setBodyField(bodyField)
+            .build()
+        grpcOperations.add(name)
+        httpOperations.remove(name)
+        return this
+    }
+
+    private fun validateOperations(serviceName: String) {
+        check(httpOperations.isEmpty() || (type == Externalservices.ExternalServiceEndpointType.Http && !isGrpc)) {
+            "The external service '$serviceName' declares HTTP operations (${httpOperations.joinToString()}), but it is not an HTTP endpoint"
+        }
+        check(grpcOperations.isEmpty() || isGrpc) {
+            "The external service '$serviceName' declares gRPC operations (${grpcOperations.joinToString()}), but it is not a gRPC endpoint"
+        }
+        httpOperations.firstOrNull { !operations.getValue(it).route.contains("{key}") }?.let {
+            error("The route of operation '$it' of the external service '$serviceName' must contain '{key}' where the key of the instance goes")
+        }
+        grpcOperations.firstOrNull { !isServiceMethod(operations.getValue(it).method) }?.let {
+            error("The method of operation '$it' of the external service '$serviceName' must be 'package.Service/Method'")
+        }
+    }
+
+    private fun isServiceMethod(method: String): Boolean {
+        val slash = method.indexOf('/')
+        return slash > 0 && slash < method.length - 1 && method.indexOf('/', slash + 1) < 0
     }
 
     private fun configureDatabase(
