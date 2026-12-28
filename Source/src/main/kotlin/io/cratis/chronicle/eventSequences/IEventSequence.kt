@@ -339,6 +339,7 @@ interface IEventSequence {
      * @param onProgress Receives the progress the kernel reports while the import runs.
      * @return The [ImportResult]: [ImportResult.isSuccess] when everything that was not rejected is committed.
      * @throws ImportsNotSupported if this event sequence, or the kernel, cannot import.
+     * @throws ChronicleCommandRejected if the kernel rejects one of the calls the import makes.
      */
     suspend fun import(
         events: Flow<EventForEventSourceId>,
@@ -355,6 +356,7 @@ interface IEventSequence {
      * @param onProgress Receives the progress the kernel reports while the import runs.
      * @return The [ImportResult].
      * @throws ImportsNotSupported if this event sequence, or the kernel, cannot import.
+     * @throws ChronicleCommandRejected if the kernel rejects one of the calls the import makes.
      */
     suspend fun import(
         events: Sequence<EventForEventSourceId>,
@@ -370,6 +372,7 @@ interface IEventSequence {
      * @return The session.
      * @throws ImportsNotSupported if this event sequence, or the kernel, cannot import.
      * @throws io.cratis.chronicle.imports.ImportCouldNotBegin if the kernel refuses to begin it.
+     * @throws ChronicleCommandRejected if the kernel rejects the call.
      */
     suspend fun beginImport(options: ImportOptions = ImportOptions.default): IEventImport = throw ImportsNotSupported()
 
@@ -382,6 +385,7 @@ interface IEventSequence {
      * @return The session.
      * @throws ImportsNotSupported if this event sequence, or the kernel, cannot import.
      * @throws io.cratis.chronicle.imports.ImportCouldNotBegin if the import does not exist or imports into another sequence.
+     * @throws ChronicleCommandRejected if the kernel rejects the call.
      */
     suspend fun beginImport(importId: ImportId, options: ImportOptions = ImportOptions.default): IEventImport =
         throw ImportsNotSupported()

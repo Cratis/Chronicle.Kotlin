@@ -178,6 +178,41 @@ class JavaTimeTypeAdapterTests {
     }
 
     @Test
+    fun `a local date sent as a date and time without an offset keeps its date`() {
+        for (text in listOf("1990-01-02T12:00:00", "1990-01-02T00:00:00", "1990-01-02T23:59:59.9999999")) {
+            assertEquals(LocalDate.of(1990, 1, 2), chronicleGson.fromJson("\"$text\"", LocalDate::class.java))
+        }
+    }
+
+    @Test
+    fun `a local time sent as a date and time without an offset keeps its time`() {
+        assertEquals(LocalTime.of(10, 15, 30), chronicleGson.fromJson("\"0001-01-01T10:15:30\"", LocalTime::class.java))
+        assertEquals(
+            LocalTime.of(10, 15, 30, 123_456_700),
+            chronicleGson.fromJson("\"0001-01-01T10:15:30.1234567\"", LocalTime::class.java)
+        )
+    }
+
+    @Test
+    fun `an object with a local date and a local time sent as dates and times is read and written in the short form`() {
+        val timeline = chronicleGson.fromJson(
+            """{"localDate":"1990-01-02T12:00:00","localTime":"0001-01-01T10:15:30"}""",
+            Timeline::class.java
+        )
+        assertEquals(Timeline(localDate = LocalDate.of(1990, 1, 2), localTime = LocalTime.of(10, 15, 30)), timeline)
+        assertEquals("""{"localDate":"1990-01-02","localTime":"10:15:30"}""", chronicleGson.toJson(timeline))
+    }
+
+    @Test
+    fun `a local date or local time sent with an offset is rejected`() {
+        for (text in listOf("1990-01-02T12:00:00Z", "1990-01-02T12:00:00+02:00")) {
+            for (type in listOf(LocalDate::class.java, LocalTime::class.java)) {
+                assertThrows(JsonParseException::class.java) { chronicleGson.fromJson("\"$text\"", type) }
+            }
+        }
+    }
+
+    @Test
     fun `text that is not a valid value is rejected with a parse exception naming the type`() {
         val exception = assertThrows(JsonParseException::class.java) {
             chronicleGson.fromJson("\"yesterday\"", Instant::class.java)

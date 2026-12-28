@@ -156,25 +156,20 @@ private fun CapturesOuterClass.QueryResult_IEnumerable_CaptureDetailsResponse.en
     return dataList
 }
 
-private fun ensureSuccessMessage(operation: String, isAuthorized: Boolean, exceptionMessages: List<String>) {
-    if (!isAuthorized) throw io.cratis.chronicle.eventSequences.ChronicleCommandRejected(operation, "not authorized")
-    if (exceptionMessages.isNotEmpty()) throw io.cratis.chronicle.eventSequences.ChronicleCommandRejected(operation, exceptionMessages.joinToString("; "))
-}
-
 private fun CapturesOuterClass.CommandResult.ensureSuccess(operation: String) =
-    ensureSuccessMessage(operation, isAuthorized, exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList, validationResultsList.map { it.message })
 
 private fun CapturesOuterClass.CommandResult_SaveCaptureResponse.ensureSuccess(operation: String): CapturesOuterClass.SaveCaptureResponse {
-    ensureSuccessMessage(operation, isAuthorized, exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList, validationResultsList.map { it.message })
     return response
 }
 
 private fun CapturesOuterClass.CommandResult_StartCaptureResponse.ensureSuccess(operation: String): CapturesOuterClass.StartCaptureResponse {
-    ensureSuccessMessage(operation, isAuthorized, exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList, validationResultsList.map { it.message })
     return response
 }
 
 private fun CapturesOuterClass.CommandResult_ValidateCaptureDeclarationResponse.ensureSuccess(operation: String): CapturesOuterClass.ValidateCaptureDeclarationResponse {
-    ensureSuccessMessage(operation, isAuthorized, exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList, validationResultsList.map { it.message })
     return response
 }

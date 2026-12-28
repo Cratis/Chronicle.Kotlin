@@ -43,31 +43,61 @@ internal class GrpcImportCalls(private val stub: ImportsGrpcKt.ImportsCoroutineS
             if (statusCodeOf(e) == Status.Code.UNIMPLEMENTED) throw ImportsNotSupported("The kernel does not support importing events.")
             throw e
         }
-        ensureSuccess("begin import", result.isAuthorized, result.authorizationFailureReason, result.exceptionMessagesList)
+        refuseUnsuccessful(
+            "begin import",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
         return result.response
     }
 
     override suspend fun addChunk(request: Contracts.AddImportChunkRequest): Contracts.AddImportChunkResponse {
         val result = stub.addImportChunk(request)
-        ensureSuccess("add import chunk", result.isAuthorized, result.authorizationFailureReason, result.exceptionMessagesList)
+        refuseUnsuccessful(
+            "add import chunk",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
         return result.response
     }
 
     override suspend fun complete(request: Contracts.CompleteImportRequest): Contracts.AbandonImportResponse {
         val result = stub.completeImport(request)
-        ensureSuccess("complete import", result.isAuthorized, result.authorizationFailureReason, result.exceptionMessagesList)
+        refuseUnsuccessful(
+            "complete import",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
         return result.response
     }
 
     override suspend fun abandon(request: Contracts.AbandonImportRequest): Contracts.AbandonImportResponse {
         val result = stub.abandonImport(request)
-        ensureSuccess("abandon import", result.isAuthorized, result.authorizationFailureReason, result.exceptionMessagesList)
+        refuseUnsuccessful(
+            "abandon import",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
         return result.response
     }
 
     override suspend fun get(request: Contracts.GetImportRequest): Contracts.ImportProgressResponse? {
         val result = stub.getImport(request)
-        ensureSuccess("get import", result.isAuthorized, "", result.exceptionMessagesList)
+        refuseUnsuccessful(
+            "get import",
+            result.isAuthorized,
+            "",
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
         return if (result.hasData()) result.data else null
     }
 
@@ -84,11 +114,6 @@ internal class GrpcImportCalls(private val stub: ImportsGrpcKt.ImportsCoroutineS
             }
             .filter { it.hasData() }
             .map { it.data }
-
-    private fun ensureSuccess(operation: String, isAuthorized: Boolean, authorizationFailureReason: String, exceptionMessages: List<String>) {
-        if (!isAuthorized) throw ChronicleCommandRejected(operation, authorizationFailureReason.ifEmpty { "not authorized" })
-        if (exceptionMessages.isNotEmpty()) throw ChronicleCommandRejected(operation, exceptionMessages.joinToString("; "))
-    }
 }
 
 /** The gRPC status code of [error], or `null` when it is not a gRPC failure. */

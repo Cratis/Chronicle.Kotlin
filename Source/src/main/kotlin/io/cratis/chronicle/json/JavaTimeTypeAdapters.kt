@@ -15,6 +15,7 @@ import java.time.OffsetDateTime
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import java.time.temporal.TemporalAccessor
 
 /**
  * A [TypeAdapter] that puts a `java.time` value on the wire as a single ISO-8601 string.
@@ -70,7 +71,9 @@ internal class JavaTimeTypeAdapter<T : Any>(
  * - [LocalDateTime] is written without an offset (`2024-05-01T10:00:00`); an offset in incoming text is
  *   ignored, not converted.
  * - [LocalDate] is written as `2024-05-01` and [LocalTime] as `10:00:00` (with fractional seconds only when
- *   non-zero).
+ *   non-zero). Both are also read from a date and time without an offset (`2024-05-01T12:00:00`,
+ *   `0001-01-01T10:00:00`), because the kernel sends them that way in some read models. Text with an offset
+ *   is rejected: it is a moment, and its local date and time depend on the zone.
  */
 internal object JavaTimeTypeAdapters {
 
@@ -101,12 +104,16 @@ internal object JavaTimeTypeAdapters {
         LocalDate::class.java to JavaTimeTypeAdapter<LocalDate>(
             "local date",
             { DateTimeFormatter.ISO_LOCAL_DATE.format(it) },
-            { LocalDate.parse(it, DateTimeFormatter.ISO_LOCAL_DATE) }
+            { LocalDate.from(parseLocal(it, DateTimeFormatter.ISO_LOCAL_DATE)) }
         ).nullSafe(),
         LocalTime::class.java to JavaTimeTypeAdapter<LocalTime>(
             "local time",
             { DateTimeFormatter.ISO_LOCAL_TIME.format(it) },
-            { LocalTime.parse(it, DateTimeFormatter.ISO_LOCAL_TIME) }
+            { LocalTime.from(parseLocal(it, DateTimeFormatter.ISO_LOCAL_TIME)) }
         ).nullSafe()
     )
+
+    /** Parses [text] in its [short] form, or as a date and time without an offset when it has both parts. */
+    private fun parseLocal(text: String, short: DateTimeFormatter): TemporalAccessor =
+        if (text.contains('T')) LocalDateTime.parse(text, DateTimeFormatter.ISO_LOCAL_DATE_TIME) else short.parse(text)
 }

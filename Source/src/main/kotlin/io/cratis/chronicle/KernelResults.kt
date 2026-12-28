@@ -33,5 +33,9 @@ internal fun refuseUnsuccessful(
 ) {
     if (!isAuthorized) throw ChronicleCommandRejected(operation, authorizationFailureReason.ifEmpty { "not authorized" })
     val messages = exceptionMessages + validationMessages
-    if (messages.isNotEmpty()) throw ChronicleCommandRejected(operation, messages.joinToString("; "))
+    if (messages.isNotEmpty()) {
+        throw ChronicleCommandRejected(operation, messages.joinToString("; ")).apply {
+            isInvalidRequest = exceptionMessages.isEmpty()
+        }
+    }
 }
