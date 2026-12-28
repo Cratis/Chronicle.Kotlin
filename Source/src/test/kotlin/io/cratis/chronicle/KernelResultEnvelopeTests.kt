@@ -168,7 +168,8 @@ class KernelResultEnvelopeTests {
         private const val JOB = "00112233-4455-6677-8899-aabbccddeeff"
 
         @JvmStatic
-        fun refusals(): List<Arguments> = calls().flatMap { call -> Refusal.entries.map { Arguments.of(call, it) } }
+        fun refusals(): List<Arguments> =
+            (calls() + importCalls()).flatMap { call -> Refusal.entries.map { Arguments.of(call, it) } }
 
         @JvmStatic
         fun calls(): List<KernelCall> =
@@ -273,6 +274,50 @@ class KernelResultEnvelopeTests {
                         flowOf(answer as ImportsOuterClass.QueryResult_ImportProgressResponse)
                 },
                 { GrpcImportCalls(it).observe(ImportsOuterClass.ObserveImportRequest.getDefaultInstance()).toList() }
+            )
+        )
+
+        /** Import calls answer with a message of their own, so they are not among the calls that answer empty. */
+        private fun importCalls() = listOf(
+            call<ImportsGrpcKt.ImportsCoroutineStub>(
+                "begin import",
+                ImportsOuterClass.CommandResult_BeginImportResponse.getDefaultInstance(),
+                { stub, answer ->
+                    coEvery { stub.beginImport(any(), any()) } returns answer as ImportsOuterClass.CommandResult_BeginImportResponse
+                },
+                { GrpcImportCalls(it).begin(ImportsOuterClass.BeginImportRequest.getDefaultInstance()) }
+            ),
+            call<ImportsGrpcKt.ImportsCoroutineStub>(
+                "add import chunk",
+                ImportsOuterClass.CommandResult_AddImportChunkResponse.getDefaultInstance(),
+                { stub, answer ->
+                    coEvery { stub.addImportChunk(any(), any()) } returns answer as ImportsOuterClass.CommandResult_AddImportChunkResponse
+                },
+                { GrpcImportCalls(it).addChunk(ImportsOuterClass.AddImportChunkRequest.getDefaultInstance()) }
+            ),
+            call<ImportsGrpcKt.ImportsCoroutineStub>(
+                "complete import",
+                ImportsOuterClass.CommandResult_AbandonImportResponse.getDefaultInstance(),
+                { stub, answer ->
+                    coEvery { stub.completeImport(any(), any()) } returns answer as ImportsOuterClass.CommandResult_AbandonImportResponse
+                },
+                { GrpcImportCalls(it).complete(ImportsOuterClass.CompleteImportRequest.getDefaultInstance()) }
+            ),
+            call<ImportsGrpcKt.ImportsCoroutineStub>(
+                "abandon import",
+                ImportsOuterClass.CommandResult_AbandonImportResponse.getDefaultInstance(),
+                { stub, answer ->
+                    coEvery { stub.abandonImport(any(), any()) } returns answer as ImportsOuterClass.CommandResult_AbandonImportResponse
+                },
+                { GrpcImportCalls(it).abandon(ImportsOuterClass.AbandonImportRequest.getDefaultInstance()) }
+            ),
+            call<ImportsGrpcKt.ImportsCoroutineStub>(
+                "get import",
+                ImportsOuterClass.QueryResult_ImportProgressResponse.getDefaultInstance(),
+                { stub, answer ->
+                    coEvery { stub.getImport(any(), any()) } returns answer as ImportsOuterClass.QueryResult_ImportProgressResponse
+                },
+                { GrpcImportCalls(it).get(ImportsOuterClass.GetImportRequest.getDefaultInstance()) }
             )
         )
 
