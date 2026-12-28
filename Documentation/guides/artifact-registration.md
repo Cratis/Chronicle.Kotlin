@@ -182,12 +182,17 @@ The failed observer is tried again on the next registration pass; one that
 started is never started twice. Cancellation stops the pass rather than
 becoming an observer failure.
 
-Earlier steps (event types, event source definitions, read models, constraints,
-projections and webhooks) stop the pass when they throw. A capture the kernel
-finds invalid is reported to standard error, and the pass goes on. Any other
-capture failure, or a seeder failure, also stops the pass, before collected
-observer failures can be reported. Automatic registration writes such a failure
-to standard error in this form:
+Earlier steps (event types, event source definitions, read models, constraints
+and projections) stop the pass when they throw. Nothing after the step
+that failed is registered in that pass.
+
+A capture the kernel finds invalid is reported to standard error, and the pass
+goes on. If the kernel refuses the webhooks, the seeded events, or a request to
+list the captures it holds, the client logs a warning and goes on as well. Any
+other exception from a webhook, a capture or a seeder stops the pass, before
+collected observer failures can be reported.
+Automatic registration writes a failure that stopped the pass to standard error
+in this form:
 
 ```text
 [EventStore] Automatic registration of artifacts failed: <message>
