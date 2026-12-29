@@ -52,7 +52,7 @@ class ReactorStartAtTailKernelTests {
 
     private val connectionString: String? = System.getenv("CHRONICLE_INTEGRATION_CONNECTION_STRING")
 
-    private suspend fun eventually(timeoutMs: Long = 30_000, accept: () -> Boolean) {
+    private suspend fun eventually(timeoutMs: Long = 30_000, accept: suspend () -> Boolean) {
         withTimeout(timeoutMs) {
             while (!accept()) {
                 delay(100)
@@ -89,6 +89,13 @@ class ReactorStartAtTailKernelTests {
 
             // The control proves the history was deliverable, so the tail reactor's silence is not vacuous.
             eventually { fromTheBeginning.size == 3 }
+
+            // The tail is where the log ends when the kernel subscribes the reactor. An event appended before that is history.
+            eventually {
+                reader.observers.getAll().any {
+                    it.id == "start-at-tail-reactor" && it.runningState == ObserverRunningState.Active
+                }
+            }
 
             reader.eventLog.append(UUID.randomUUID().toString(), SomethingHappenedBeforeRegistration("after"))
             eventually { fromTheTail.size == 1 && fromTheBeginning.size == 4 }

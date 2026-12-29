@@ -55,12 +55,13 @@ class JsonEngineSchemaComparisonTests {
     }
 
     @Test
-    fun `the original schema describes a map and nullable string as strings despite object and null output`() {
-        val schema = JsonSchemaGenerator.generate(JsonEngineComparisonEvent::class)
+    fun `the event schema allows null for the optional string but still describes the map as a string`() {
+        val schema = JsonSchemaGenerator.generateEventType(JsonEngineComparisonEvent::class)
         println("[json-engine-schema] complex: $schema")
         val properties = JsonParser.parseString(schema).asJsonObject.getAsJsonObject("properties")
         assertEquals("string", properties.getAsJsonObject("counts").get("type").asString)
         assertEquals("string", properties.getAsJsonObject("optional").get("type").asString)
+        assertEquals("?", properties.getAsJsonObject("optional").get("format").asString)
         val payloads = linkedMapOf("gson" to chronicleGson.toJson(ComparisonFixtures.event))
         comparisonMappers.forEach { (name, mapper) -> payloads[name] = mapper.writeValueAsString(ComparisonFixtures.event) }
         payloads.forEach { (name, json) ->
@@ -76,7 +77,7 @@ class JsonEngineSchemaComparisonTests {
 
     @Test
     fun `the separate simple event has representative schema types and matching engine payloads`() {
-        val schema = JsonSchemaGenerator.generate(JsonEngineComparisonSimpleEvent::class)
+        val schema = JsonSchemaGenerator.generateEventType(JsonEngineComparisonSimpleEvent::class)
         println("[json-engine-schema] simple: $schema")
         val properties = JsonParser.parseString(schema).asJsonObject.getAsJsonObject("properties")
         val types = properties.entrySet().associate { (name, property) -> name to property.asJsonObject.get("type").asString }

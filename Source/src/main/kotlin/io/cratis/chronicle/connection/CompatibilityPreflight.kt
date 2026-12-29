@@ -11,8 +11,10 @@ import java.util.concurrent.TimeUnit
 
 /** Verifies a newly dialed channel before any application stub can use it. */
 internal object CompatibilityPreflight {
-    /** Verifies the server and returns the capabilities it advertises. */
-    suspend fun verify(channel: Channel): Set<String> {
+    data class Result(val serverVersion: String?, val capabilities: Set<String>)
+
+    /** Verifies the server and returns the version and capabilities it advertises. */
+    suspend fun verify(channel: Channel): Result {
         val descriptor = ConnectionServiceGrpcKt::class.java.getResourceAsStream("/chronicle/chronicle.desc")
             ?.use { it.readBytes() }
             ?.takeIf { it.isNotEmpty() }
@@ -31,6 +33,6 @@ internal object CompatibilityPreflight {
                 "Chronicle server ${response.serverVersion} is incompatible: ${response.incompatibilitiesList.joinToString("; ")}. No operations were sent."
             )
         }
-        return response.capabilitiesList.toSet()
+        return Result(response.serverVersion.ifEmpty { null }, response.capabilitiesList.toSet())
     }
 }

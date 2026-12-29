@@ -20,6 +20,7 @@ import kotlin.reflect.KClass
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -59,7 +60,7 @@ internal fun AppendResult.hasSchemaValidationViolation(vararg evidence: String):
 /** CI's existing kernel lane owns this evidence; local runs must skip, never start a kernel. */
 class JsonEngineKernelComparisonTests {
     @Test
-    fun `the original complex event is rejected for the existing schema limitations`(reporter: TestReporter) = runBlocking {
+    fun `the complex event is rejected for the map but not for the nullable string`(reporter: TestReporter) = runBlocking {
         ChronicleClient(optionsFor(JsonEngineComparisonEvent::class)).use { client ->
             val store = client.getEventStore("JsonComparison${UUID.randomUUID().toString().replace("-", "").take(12)}")
             store.awaitRegistration()
@@ -74,8 +75,8 @@ class JsonEngineKernelComparisonTests {
                 assertEquals(false, result.isSuccess, "$name: $result")
                 assertTrue(result.hasSchemaValidationViolation("counts", "string", "object"), "$name: $result")
             } }.toMutableList()
-            // These additional violations were observed in CI; they do not establish broader null behavior.
-            checks.add(Executable { assertTrue(results.getValue("fundamentals").hasSchemaValidationViolation("optional", "string", "null"), results.getValue("fundamentals").toString()) })
+            val explicitNull = results.getValue("fundamentals")
+            checks.add(Executable { assertFalse(explicitNull.hasSchemaValidationViolation("optional", "string", "null"), explicitNull.toString()) })
             checks.add(Executable { assertTrue(results.getValue("negative").hasSchemaValidationViolation("count", "integer", "string"), results.getValue("negative").toString()) })
             val stored = store.eventLog.getFromSequenceNumber(EventSequenceNumber.first)
             observe(reporter, "complex.stored", stored.size.toString())

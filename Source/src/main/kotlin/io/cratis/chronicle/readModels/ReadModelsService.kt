@@ -25,6 +25,7 @@ import io.cratis.chronicle.observation.ReducerFold
 import io.cratis.chronicle.observation.ReducerRegistration
 import io.cratis.chronicle.observation.unwrapReflectionFailure
 import io.cratis.chronicle.schemas.JsonSchemaGenerator
+import io.cratis.chronicle.schemas.rejectReadModelPropertyDefaults
 import io.cratis.chronicle.sinks.ExternalServiceReplay
 import io.cratis.chronicle.sinks.ExternalServiceSink
 import io.cratis.chronicle.sinks.WellKnownSinkTypes
@@ -128,6 +129,7 @@ class ReadModelsService(
         observerIdentifier: String,
         passive: Boolean = false
     ) {
+        rejectReadModelPropertyDefaults(cls)
         val ann = cls.findAnnotation<ReadModel>()
         val identifier = cls.readModelIdentifier()
         val displayName = ann?.displayName?.ifEmpty { cls.simpleName!! } ?: cls.simpleName!!

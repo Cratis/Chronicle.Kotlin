@@ -77,6 +77,9 @@ class ConnectionManager internal constructor(
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private var connectJob: Job? = null
 
+    /** Clears channel metadata before publishing the disconnect. Set before connecting. */
+    internal var onConnectionLost: () -> Unit = {}
+
     /** Establishes the connection and keeps re-establishing it for as long as the client lives. */
     fun connect() {
         if (connectJob?.isActive == true) return
@@ -87,6 +90,11 @@ class ConnectionManager internal constructor(
     fun disconnect() {
         connectJob?.cancel()
         connectJob = null
+        markDisconnected()
+    }
+
+    private fun markDisconnected() {
+        onConnectionLost()
         lifecycle.markDisconnected()
     }
 
@@ -125,7 +133,7 @@ class ConnectionManager internal constructor(
             // A session that stayed up long enough worked, so the wait starts over. One the kernel
             // dropped right away keeps backing off, however it ended.
             if (currentTimeMillis() - startedAt >= HEALTHY_SESSION_MS) attempt = 0
-            lifecycle.markDisconnected()
+            markDisconnected()
             attempt++
             delay(backoffFor(attempt))
         }

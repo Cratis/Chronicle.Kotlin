@@ -7,9 +7,12 @@ import Cratis.Chronicle.Contracts.EventTypes.EventTypesGrpcKt
 import Cratis.Chronicle.Contracts.EventTypes.Eventtypes
 import com.google.gson.Gson
 import io.cratis.chronicle.eventSequences.ChronicleCommandRejected
+import io.cratis.fundamentals.concepts.ConceptAs
 import io.mockk.coEvery
 import io.mockk.mockk
 import io.mockk.slot
+import java.time.LocalDate
+import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -20,7 +23,61 @@ import org.junit.jupiter.api.Test
 @EventType
 private data class ProductRegistered(val name: String, val price: Double)
 
+private data class NullableEmail(val address: String) : ConceptAs<String> {
+    override fun value(): String = address
+}
+
+private data class ProductDetails(val label: String?)
+
+private enum class ProductStatus { DRAFT, ACTIVE }
+
+@EventType
+private data class ProductUpdated(
+    val available: Boolean?,
+    val availableOn: LocalDate?,
+    val name: String,
+    val note: String?,
+    val price: Double?,
+    val quantity: Int?,
+    val status: ProductStatus?,
+    val supplierId: UUID?,
+    val email: NullableEmail?,
+    val details: ProductDetails?,
+    val tags: List<String?>?,
+    val variants: List<ProductDetails?>,
+    val detailsByMarket: Map<String, ProductDetails?>
+)
+
 class EventTypesServiceTests {
+
+    @Test
+    fun `registration marks only unformatted nullable text lists and objects`() = runBlocking {
+        val stub = mockk<EventTypesGrpcKt.EventTypesCoroutineStub>()
+        val request = slot<Eventtypes.RegisterEventTypesRequest>()
+        coEvery { stub.registerEventTypes(capture(request), any()) } returns
+            Eventtypes.CommandResult.newBuilder().setIsAuthorized(true).build()
+
+        EventTypesService("my-event-store", stub) { "19.226.1" }.register(ProductUpdated::class)
+
+        val registration = request.captured.typesList.single()
+        val expected = """{"type":"object","properties":{
+            |"available":{"type":"boolean"},
+            |"availableOn":{"type":"string","format":"date"},
+            |"details":{"type":"object","properties":{"label":{"type":"string","format":"?"}},"format":"?"},
+            |"detailsByMarket":{"type":"string"},
+            |"email":{"type":"string","format":"?"},
+            |"name":{"type":"string"},
+            |"note":{"type":"string","format":"?"},
+            |"price":{"type":"number","format":"double"},
+            |"quantity":{"type":"integer","format":"int32"},
+            |"status":{"type":"integer","enum":[0,1],"x-enumNames":["DRAFT","ACTIVE"]},
+            |"supplierId":{"type":"string","format":"guid"},
+            |"tags":{"type":"array","items":{"type":"string"},"format":"?"},
+            |"variants":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string","format":"?"}}}}}}
+        """.trimMargin().replace("\n", "")
+        assertEquals(expected, registration.schema)
+        assertEquals(expected, registration.generationsList.single().schema)
+    }
 
     @Test
     fun `register sends a real schema reflecting the event class's properties, not an empty object`() = runBlocking {
