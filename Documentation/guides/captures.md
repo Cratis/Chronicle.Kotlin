@@ -78,11 +78,18 @@ when (val result = store.captures.save("exchange-rates", declaration)) {
 | --- | --- |
 | `getAll()` | Every capture the store holds, running or not |
 | `observeAll()` | The same, re-emitted on every change |
+| `register(id, declaration, start)` | Makes the kernel hold the declaration and, by default, run it; safe to repeat |
 | `save(id, declaration)` | Saves under an id, replacing what was there |
 | `validate(declaration)` | Checks a declaration without saving anything |
 | `start(id)` | Starts it appending |
 | `stop(id)` | Stops it. It stays saved |
 | `delete(id)` | Removes it entirely |
+| `capturedEvents(name, maxEvents)` | The events the capture appended, most recent first |
+
+`register` is what discovery calls for an `ICapture` on every connect, so it is safe to
+repeat: a capture the kernel already holds with the same declaration is left alone, and
+started if it should run and is not. One whose declaration changed is stopped first, because
+the kernel refuses to change a started capture, then saved and started again.
 
 A declaration is a piece of text, so the first thing that can go wrong is that
 the kernel cannot make sense of it. That is an ordinary outcome of writing in a

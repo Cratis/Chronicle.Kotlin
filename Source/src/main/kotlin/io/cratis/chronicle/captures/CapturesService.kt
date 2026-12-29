@@ -22,7 +22,8 @@ import kotlinx.coroutines.flow.map
  */
 class CapturesService(
     private val eventStoreName: String,
-    private val stub: CapturesGrpcKt.CapturesCoroutineStub
+    private val stub: CapturesGrpcKt.CapturesCoroutineStub,
+    private val namespace: String = ""
 ) : ICapturesService {
 
     private val logger = System.getLogger(CapturesService::class.java.name)
@@ -38,6 +39,61 @@ class CapturesService(
             response.ensureSuccess("observe captures").map { it.toClient() }
         }
     }
+
+    override suspend fun capturedEvents(captureName: String, maxEvents: Int): List<CapturedEvent> {
+        val request = CapturesOuterClass.CapturedEventsRequest.newBuilder()
+            .setEventStore(eventStoreName)
+            .setCaptureName(captureName)
+            .setNamespace(namespace)
+            .setMaxEvents(maxEvents)
+            .build()
+
+        val result = stub.capturedEvents(request)
+        refuseUnsuccessful(
+            "read captured events",
+            result.isAuthorized,
+            "",
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
+        return result.dataList.map {
+            CapturedEvent(
+                id = it.id,
+                content = it.content,
+                eventTypeId = it.context.eventType.id,
+                eventSourceId = it.context.eventSourceId,
+                sequenceNumber = it.context.sequenceNumber,
+                occurred = it.context.occurred.value
+            )
+        }
+    }
+
+    override suspend fun register(id: String, declaration: String, start: Boolean): CaptureDeclarationResult {
+        val held = resolve(id).let { wire -> listCaptures().firstOrNull { it.id.matches(wire) }?.toClient() }
+
+        if (held != null && held.declaration == declaration) {
+            if (start && !held.isStarted) {
+                val messages = start(id)
+                if (messages.isNotEmpty()) return CaptureDeclarationResult.Rejected(messages)
+            }
+            return CaptureDeclarationResult.Accepted(held)
+        }
+
+        if (held != null && held.isStarted) {
+            logger.log(System.Logger.Level.WARNING, "Capture $id changed while started; stopping it to save the new declaration.")
+            stop(id)
+        }
+
+        val saved = save(id, declaration)
+        if (saved is CaptureDeclarationResult.Accepted && start) {
+            val messages = start(id)
+            if (messages.isNotEmpty()) return CaptureDeclarationResult.Rejected(messages)
+        }
+        return saved
+    }
+
+    private fun String.matches(wire: Bcl.Guid): Boolean =
+        runCatching { UUID.fromString(this).toBclGuid() == wire }.getOrDefault(false)
 
     override suspend fun save(id: String, declaration: String): CaptureDeclarationResult {
         val request = CapturesOuterClass.SaveCaptureRequest.newBuilder()
