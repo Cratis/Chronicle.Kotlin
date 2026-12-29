@@ -45,6 +45,30 @@ interface ICapturesService {
     fun observeAll(): Flow<List<Capture>>
 
     /**
+     * The events the capture named [captureName] has appended, most recent first.
+     *
+     * @param captureName The name of the capture, as its declaration names it.
+     * @param maxEvents How many events to return at most; zero leaves it to the kernel, which returns 200.
+     * @return The captured events, most recent first.
+     */
+    suspend fun capturedEvents(captureName: String, maxEvents: Int = 0): List<CapturedEvent>
+
+    /**
+     * Makes the kernel hold [declaration] under [id], and run it when [start] is set.
+     *
+     * This is what discovery does for an [ICapture] on every connect, and it is safe to repeat: a
+     * capture the kernel already holds with the same declaration is left alone (and started if it should
+     * be running and is not). One whose declaration changed is stopped first, because the kernel refuses
+     * to change a started capture, then saved and, when [start] is set, started again.
+     *
+     * @param id The identifier to hold the capture under.
+     * @param declaration The Capture Declaration Language document.
+     * @param start Whether the capture should be running afterwards.
+     * @return Whether the kernel accepted it, and what it had to say.
+     */
+    suspend fun register(id: String, declaration: String, start: Boolean = true): CaptureDeclarationResult
+
+    /**
      * Saves [declaration] under [id], replacing whatever was held there.
      *
      * Saving does not start the capture. A rejected declaration changes nothing.

@@ -32,6 +32,7 @@ import io.cratis.chronicle.observation.IReducersService
 import io.cratis.chronicle.captures.Capture
 import io.cratis.chronicle.captures.CaptureDeclarationResult
 import io.cratis.chronicle.captures.CaptureValidationMessage
+import io.cratis.chronicle.captures.CapturedEvent
 import io.cratis.chronicle.captures.ICapturesService
 import io.cratis.chronicle.eventSequences.EventSequenceId
 import io.cratis.chronicle.observation.FailedPartition
@@ -514,6 +515,16 @@ object CapturesServiceJavaBridge {
     fun delete(service: ICapturesService, id: String) {
         runBlocking { service.delete(id) }
     }
+
+    /** The events the named capture has appended, most recent first. Zero for [maxEvents] leaves it to the kernel. */
+    @JvmStatic
+    fun capturedEvents(service: ICapturesService, captureName: String, maxEvents: Int): List<CapturedEvent> =
+        runBlocking { service.capturedEvents(captureName, maxEvents) }
+
+    /** Makes the kernel hold a declaration under an identifier and, when [start] is set, run it. Safe to repeat. */
+    @JvmStatic
+    fun register(service: ICapturesService, id: String, declaration: String, start: Boolean): CaptureDeclarationResult =
+        runBlocking { service.register(id, declaration, start) }
 }
 
 /**

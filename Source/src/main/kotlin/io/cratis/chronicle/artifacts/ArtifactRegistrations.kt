@@ -166,24 +166,11 @@ class ArtifactRegistrations(
     }
 
     private suspend fun saveCapture(capture: ICapture) {
-        when (val result = eventStore.captures.save(capture.id, capture.declaration)) {
-            is io.cratis.chronicle.captures.CaptureDeclarationResult.Rejected ->
-                System.err.println(
-                    "[ArtifactRegistrations] Capture '${capture.id}' was rejected: " +
-                        result.messages.joinToString("; ")
-                )
-
-            is io.cratis.chronicle.captures.CaptureDeclarationResult.Accepted ->
-                if (capture.startOnRegistration) startCapture(capture.id)
-        }
-    }
-
-    private suspend fun startCapture(id: String) {
-        val messages = eventStore.captures.start(id)
-        if (messages.isNotEmpty()) {
+        val result = eventStore.captures.register(capture.id, capture.declaration, capture.startOnRegistration)
+        if (result is io.cratis.chronicle.captures.CaptureDeclarationResult.Rejected) {
             System.err.println(
-                "[ArtifactRegistrations] Capture '$id' could not be started: " +
-                    messages.joinToString("; ")
+                "[ArtifactRegistrations] Capture '${capture.id}' was rejected: " +
+                    result.messages.joinToString("; ")
             )
         }
     }

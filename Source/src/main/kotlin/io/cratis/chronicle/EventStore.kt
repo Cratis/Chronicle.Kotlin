@@ -323,7 +323,7 @@ class EventStore internal constructor(
         }
 
     override val captures: ICapturesService by lazy {
-        CapturesService(name, services.captures)
+        CapturesService(name, services.captures, namespace)
     }
 
     override val failedPartitions: IFailedPartitions by lazy {

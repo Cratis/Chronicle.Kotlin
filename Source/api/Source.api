@@ -614,11 +614,35 @@ public final class io/cratis/chronicle/captures/CaptureValidationMessage {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class io/cratis/chronicle/captures/CapturedEvent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()J
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;)Lio/cratis/chronicle/captures/CapturedEvent;
+	public static synthetic fun copy$default (Lio/cratis/chronicle/captures/CapturedEvent;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;ILjava/lang/Object;)Lio/cratis/chronicle/captures/CapturedEvent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Ljava/lang/String;
+	public final fun getEventSourceId ()Ljava/lang/String;
+	public final fun getEventTypeId ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getOccurred ()Ljava/lang/String;
+	public final fun getSequenceNumber ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class io/cratis/chronicle/captures/CapturesService : io/cratis/chronicle/captures/ICapturesService {
-	public fun <init> (Ljava/lang/String;LCratis/Chronicle/Contracts/Captures/CapturesGrpcKt$CapturesCoroutineStub;)V
+	public fun <init> (Ljava/lang/String;LCratis/Chronicle/Contracts/Captures/CapturesGrpcKt$CapturesCoroutineStub;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;LCratis/Chronicle/Contracts/Captures/CapturesGrpcKt$CapturesCoroutineStub;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun capturedEvents (Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun delete (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getAll (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun observeAll ()Lkotlinx/coroutines/flow/Flow;
+	public fun register (Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun save (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun start (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun stop (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -636,13 +660,22 @@ public final class io/cratis/chronicle/captures/ICapture$DefaultImpls {
 }
 
 public abstract interface class io/cratis/chronicle/captures/ICapturesService {
+	public abstract fun capturedEvents (Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun capturedEvents$default (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun delete (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getAll (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun observeAll ()Lkotlinx/coroutines/flow/Flow;
+	public abstract fun register (Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun register$default (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun save (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun start (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun stop (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun validate (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class io/cratis/chronicle/captures/ICapturesService$DefaultImpls {
+	public static synthetic fun capturedEvents$default (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun register$default (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class io/cratis/chronicle/compliance/ComplianceService : io/cratis/chronicle/compliance/IComplianceService {
@@ -3052,8 +3085,10 @@ public final class io/cratis/chronicle/java/BlockingUnitOfWork : java/lang/AutoC
 
 public final class io/cratis/chronicle/java/CapturesServiceJavaBridge {
 	public static final field INSTANCE Lio/cratis/chronicle/java/CapturesServiceJavaBridge;
+	public static final fun capturedEvents (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;I)Ljava/util/List;
 	public static final fun delete (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;)V
 	public static final fun getAll (Lio/cratis/chronicle/captures/ICapturesService;)Ljava/util/List;
+	public static final fun register (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;Ljava/lang/String;Z)Lio/cratis/chronicle/captures/CaptureDeclarationResult;
 	public static final fun save (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/captures/CaptureDeclarationResult;
 	public static final fun start (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;)Ljava/util/List;
 	public static final fun stop (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;)V
