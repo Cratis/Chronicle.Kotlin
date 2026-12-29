@@ -150,28 +150,30 @@ class NullableEventEvolutionKernelTests {
             val readable = JsonParser.parseString(
                 """{"city":"Oslo","fullName":"Ada Berg","nicknames":["Addie"],"doorCode":"4711"}"""
             )
+            // Deleting a key reaches every event store on the kernel, so the subjects must be unique to this run.
+            val (before, after, missing) = listOf("before", "after", "missing").map { "$name-$it" }
             registerPrevious(connection, name, unmarked, RECIPIENT_EVENT_ID)
-            assertTrue(append(connection, name, "before", "before", readable.toString(), RECIPIENT_EVENT_ID).accepted())
+            assertTrue(append(connection, name, before, before, readable.toString(), RECIPIENT_EVENT_ID).accepted())
 
             registerMarked(connection, name, RecipientRegistered::class)
-            assertTrue(append(connection, name, "after", "after", readable.toString(), RECIPIENT_EVENT_ID).accepted())
-            val missing = """{"city":null,"fullName":null,"nicknames":null,"doorCode":null}"""
-            assertTrue(append(connection, name, "missing", "missing", missing, RECIPIENT_EVENT_ID).accepted())
+            assertTrue(append(connection, name, after, after, readable.toString(), RECIPIENT_EVENT_ID).accepted())
+            val nulls = """{"city":null,"fullName":null,"nicknames":null,"doorCode":null}"""
+            assertTrue(append(connection, name, missing, missing, nulls, RECIPIENT_EVENT_ID).accepted())
 
             val stored = storedContent(store)
-            assertEquals(readable, stored["before"])
-            assertEquals(readable, stored["after"])
+            assertEquals(readable, stored[before])
+            assertEquals(readable, stored[after])
             assertEquals(
                 RecipientRegistered(null, null, null, null),
-                chronicleGson.fromJson(stored["missing"], RecipientRegistered::class.java)
+                chronicleGson.fromJson(stored[missing], RecipientRegistered::class.java)
             )
 
             // Personal data stored under the subject's key becomes unreadable when the key is deleted.
             // Encrypted properties use another key, which this operation leaves in place.
             val compliance = ComplianceService(name, "default", connection.services.compliance)
-            listOf("before", "after").forEach { compliance.deleteEncryptionKey(it) }
+            listOf(before, after).forEach { compliance.deleteEncryptionKey(it) }
             val erased = JsonParser.parseString("""{"city":"Oslo","fullName":"","nicknames":[],"doorCode":"4711"}""")
-            assertEquals(listOf(erased, erased), storedContent(store).let { listOf(it["before"], it["after"]) })
+            assertEquals(listOf(erased, erased), storedContent(store).let { listOf(it[before], it[after]) })
         }
     }
 
