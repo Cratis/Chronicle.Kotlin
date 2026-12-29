@@ -264,4 +264,42 @@ class ExternalServiceBuilderTests {
     fun `an http operation without a route is refused`() {
         assertThrows<IllegalArgumentException> { ExternalServiceBuilder().http("https://api.example.com").httpRead("Get", "GET", " ") }
     }
+
+    @Test
+    fun `a route can use the parts of a composite key and an operation can shape its request`() {
+        val definition = ExternalServiceBuilder()
+            .http("https://api.example.com")
+            .allowWrites()
+            .httpUpsert("PatchMember", "patch", "/groups/{group}/members/{member}") {
+                it.withPatchBody()
+                    .renameProperty("display_name", "DisplayName")
+                    .omitProperty("Id")
+                    .withValue("source", "chronicle")
+                    .withEnvironmentValue("password", "MEMBER_PASSWORD")
+            }
+            .httpRead("ListMembers", "get", "/groups/{group}/members") {
+                it.selectFromResponse("items").matchResponse("id", "{member}")
+            }
+            .httpRemove("MergeMember", "patch", "/m/{key}") { it.withMergePatchBody() }
+            .let { (it as ExternalServiceBuilder).build("groups", "groups") }
+
+        val operations = definition.endpoint.writes.operationsMap
+        val patch = operations.getValue("PatchMember")
+        assertEquals(Externalservices.ExternalServiceOperationBody.Patch, patch.body)
+        assertEquals(mapOf("display_name" to "DisplayName"), patch.bodyMapMap)
+        assertEquals(listOf("Id"), patch.bodyOmitList)
+        assertEquals(mapOf("source" to "chronicle", "password" to "{env:MEMBER_PASSWORD}"), patch.bodyValuesMap)
+        val list = operations.getValue("ListMembers")
+        assertEquals("items", list.responsePath)
+        assertEquals(mapOf("id" to "{member}"), list.responseMatchMap)
+        assertEquals(Externalservices.ExternalServiceOperationBody.MergePatch, operations.getValue("MergeMember").body)
+    }
+
+    @Test
+    fun `a route without any placeholder is refused`() {
+        assertThrows<IllegalStateException> {
+            (ExternalServiceBuilder().http("https://api.example.com").allowWrites().httpUpsert("P", "put", "/c") {}
+                as ExternalServiceBuilder).build("svc", "svc")
+        }
+    }
 }

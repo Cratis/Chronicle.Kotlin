@@ -157,7 +157,8 @@ are separate, and an operation of the wrong shape is refused when the service is
 built.
 
 An HTTP operation is a verb (`GET`, `PUT`, `POST`, `PATCH` or `DELETE`) and a
-route relative to the base URL, with `{key}` where the key of the instance goes.
+route relative to the base URL, with `{key}`, or a placeholder such as `{group}`
+for a part of a composite key, where the instance goes.
 The body is the read model as JSON; `withoutBody()` sends none:
 
 <!-- validate: body needs=store -->
@@ -176,6 +177,36 @@ store.externalServices.register("customers-api") { builder ->
         .httpRead("GetCustomer", "GET", "/customers/{key}")
 }
 ```
+
+A resource addressed by several values uses a placeholder for each part of the
+composite key, in the path and in the query string. An operation can also shape
+its request and say where the instance is in the response:
+
+<!-- validate: body needs=store -->
+
+```kotlin
+store.externalServices.register("groups-api") { builder ->
+    builder
+        .http("https://groups.example.com/api")
+        .allowWrites()
+        .httpUpsert("PatchMember", "PATCH", "/groups/{group}/users/{user}") {
+            it.withPatchBody()
+                .renameProperty("display_name", "DisplayName")
+                .omitProperty("Id")
+                .withEnvironmentValue("password", "MEMBER_PASSWORD")
+        }
+        .httpRead("ListMembers", "GET", "/groups/{group}/users") {
+            it.selectFromResponse("items").matchResponse("id", "{user}")
+        }
+}
+```
+
+`withMergePatchBody()` sends a JSON Merge Patch and `withValue` adds a fixed
+value. A patch is computed from what differs between the state the service holds
+and the desired state, over the top level properties. `withEnvironmentValue`
+names an environment variable of the Chronicle server that the value is read
+from when the request is built, so a secret is neither stored in the
+registration nor recorded in an event.
 
 A gRPC operation is a unary method, `package.Service/Method`, and the field of
 the request the key goes in. An upsert can also name the field the read model
@@ -225,6 +256,31 @@ data class Customer(val id: String, val name: String)
 idempotency keys. `Disallowed` makes the observer that produces the read model
 non-replayable. A `@Passive` read model has no observer writing it, so it
 ignores the annotation.
+
+To write the same state to more than one service in a declared order, name the
+further services in `then` with `@ExternalServiceSinkThen`. A removal goes the
+other way, the last service first, so a resource that depends on another is
+removed before the one it depends on. Every service needs a read operation and a
+service can be named only once:
+
+<!-- validate: skip -->
+
+```kotlin
+@ExternalServiceSink(
+    service = "directory-api",
+    upsert = "PutUser",
+    read = "GetUser",
+    then = [
+        ExternalServiceSinkThen(
+            service = "groups-api",
+            upsert = "PutMembership",
+            read = "GetMembership",
+            remove = "DeleteMembership",
+        ),
+    ],
+)
+data class User(val id: String)
+```
 
 ## Best practices
 

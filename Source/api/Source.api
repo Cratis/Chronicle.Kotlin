@@ -2521,7 +2521,15 @@ public final class io/cratis/chronicle/externalServices/ExternalServicesService 
 public final class io/cratis/chronicle/externalServices/HttpOperationBuilder : io/cratis/chronicle/externalServices/IHttpOperationBuilder {
 	public fun <init> (LCratis/Chronicle/Contracts/ExternalServices/Externalservices$ExternalServiceOperationRole;Ljava/lang/String;Ljava/lang/String;)V
 	public final fun build ()LCratis/Chronicle/Contracts/ExternalServices/Externalservices$ExternalServiceOperation;
+	public fun matchResponse (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public fun omitProperty (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public fun renameProperty (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public fun selectFromResponse (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public fun withEnvironmentValue (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public fun withMergePatchBody ()Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public fun withPatchBody ()Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public fun withValue (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public fun withoutBody ()Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 }
 
@@ -2579,7 +2587,15 @@ public abstract interface class io/cratis/chronicle/externalServices/IExternalSe
 }
 
 public abstract interface class io/cratis/chronicle/externalServices/IHttpOperationBuilder {
+	public abstract fun matchResponse (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public abstract fun omitProperty (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public abstract fun renameProperty (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public abstract fun selectFromResponse (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public abstract fun withEnvironmentValue (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public abstract fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public abstract fun withMergePatchBody ()Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public abstract fun withPatchBody ()Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public abstract fun withValue (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public abstract fun withoutBody ()Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 }
 
@@ -5760,6 +5776,14 @@ public abstract interface annotation class io/cratis/chronicle/sinks/ExternalSer
 	public abstract fun read ()Ljava/lang/String;
 	public abstract fun remove ()Ljava/lang/String;
 	public abstract fun replay ()Lio/cratis/chronicle/sinks/ExternalServiceReplay;
+	public abstract fun service ()Ljava/lang/String;
+	public abstract fun then ()[Lio/cratis/chronicle/sinks/ExternalServiceSinkThen;
+	public abstract fun upsert ()Ljava/lang/String;
+}
+
+public abstract interface annotation class io/cratis/chronicle/sinks/ExternalServiceSinkThen : java/lang/annotation/Annotation {
+	public abstract fun read ()Ljava/lang/String;
+	public abstract fun remove ()Ljava/lang/String;
 	public abstract fun service ()Ljava/lang/String;
 	public abstract fun upsert ()Ljava/lang/String;
 }

@@ -18,6 +18,8 @@ package io.cratis.chronicle.sinks
  * @property read The name of the operation that reads an instance back.
  * @property remove The name of the operation that removes an instance. Without it, removals are refused.
  * @property replay Whether the state can be replayed. When it cannot, the observer is not replayable.
+ * @property then Further services the same state is written to, in order after the first. A removal goes the other
+ * way, the last service first, so a resource that depends on another is removed before the one it depends on.
  */
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)
@@ -26,5 +28,24 @@ annotation class ExternalServiceSink(
     val upsert: String,
     val read: String,
     val remove: String = "",
-    val replay: ExternalServiceReplay = ExternalServiceReplay.Allowed
+    val replay: ExternalServiceReplay = ExternalServiceReplay.Allowed,
+    val then: Array<ExternalServiceSinkThen> = []
+)
+
+/**
+ * A further external service a read model is written to, after the one named by [ExternalServiceSink]. Every service
+ * needs a read operation and a service can be named only once.
+ *
+ * @property service The name of the registered external service.
+ * @property upsert The name of the operation that creates or replaces an instance.
+ * @property read The name of the operation that reads an instance back.
+ * @property remove The name of the operation that removes an instance. Without it, removals are refused.
+ */
+@Target(AnnotationTarget.CLASS)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class ExternalServiceSinkThen(
+    val service: String,
+    val upsert: String,
+    val read: String,
+    val remove: String = ""
 )
