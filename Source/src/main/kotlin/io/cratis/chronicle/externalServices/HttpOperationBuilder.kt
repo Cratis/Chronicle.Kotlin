@@ -10,7 +10,7 @@ import Cratis.Chronicle.Contracts.ExternalServices.Externalservices
  *
  * @param role The role of the operation.
  * @param method The HTTP method.
- * @param route The route relative to the base address of the service, with `{key}` where the key goes.
+ * @param route The route relative to the base address of the service,, with `{key}`, or a placeholder such as `{group}` for a part of a composite key, where the key goes.
  */
 class HttpOperationBuilder(
     private val role: Externalservices.ExternalServiceOperationRole,
@@ -18,7 +18,12 @@ class HttpOperationBuilder(
     private val route: String
 ) : IHttpOperationBuilder {
     private val headers = mutableMapOf<String, String>()
-    private var withoutBody = false
+    private var body = Externalservices.ExternalServiceOperationBody.ReadModel
+    private val bodyMap = linkedMapOf<String, String>()
+    private val bodyOmit = mutableListOf<String>()
+    private val bodyValues = linkedMapOf<String, String>()
+    private var responsePath = ""
+    private val responseMatch = linkedMapOf<String, String>()
 
     override fun withHeader(key: String, value: String): IHttpOperationBuilder {
         headers[key] = value
@@ -26,7 +31,45 @@ class HttpOperationBuilder(
     }
 
     override fun withoutBody(): IHttpOperationBuilder {
-        withoutBody = true
+        body = Externalservices.ExternalServiceOperationBody.Empty
+        return this
+    }
+
+    override fun withPatchBody(): IHttpOperationBuilder {
+        body = Externalservices.ExternalServiceOperationBody.Patch
+        return this
+    }
+
+    override fun withMergePatchBody(): IHttpOperationBuilder {
+        body = Externalservices.ExternalServiceOperationBody.MergePatch
+        return this
+    }
+
+    override fun renameProperty(serviceName: String, readModelProperty: String): IHttpOperationBuilder {
+        bodyMap[serviceName] = readModelProperty
+        return this
+    }
+
+    override fun omitProperty(readModelProperty: String): IHttpOperationBuilder {
+        bodyOmit.add(readModelProperty)
+        return this
+    }
+
+    override fun withValue(serviceName: String, value: String): IHttpOperationBuilder {
+        bodyValues[serviceName] = value
+        return this
+    }
+
+    override fun withEnvironmentValue(serviceName: String, environmentVariable: String): IHttpOperationBuilder =
+        withValue(serviceName, "{env:$environmentVariable}")
+
+    override fun selectFromResponse(path: String): IHttpOperationBuilder {
+        responsePath = path
+        return this
+    }
+
+    override fun matchResponse(responseProperty: String, valueOrPlaceholder: String): IHttpOperationBuilder {
+        responseMatch[responseProperty] = valueOrPlaceholder
         return this
     }
 
@@ -37,9 +80,11 @@ class HttpOperationBuilder(
             .setMethod(method)
             .setRoute(route)
             .putAllHeaders(headers)
-            .setBody(
-                if (withoutBody) Externalservices.ExternalServiceOperationBody.Empty
-                else Externalservices.ExternalServiceOperationBody.ReadModel
-            )
+            .setBody(body)
+            .putAllBodyMap(bodyMap)
+            .addAllBodyOmit(bodyOmit)
+            .putAllBodyValues(bodyValues)
+            .setResponsePath(responsePath)
+            .putAllResponseMatch(responseMatch)
             .build()
 }

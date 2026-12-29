@@ -34,6 +34,7 @@ import io.cratis.chronicle.observation.FilterEventsByTag
 import io.cratis.chronicle.observation.ReducersService
 import io.cratis.chronicle.sinks.ExternalServiceReplay
 import io.cratis.chronicle.sinks.ExternalServiceSink
+import io.cratis.chronicle.sinks.ExternalServiceSinkThen
 import io.cratis.chronicle.sinks.WellKnownSinkTypes
 import io.cratis.chronicle.toBclGuid
 import io.mockk.coEvery
@@ -64,6 +65,21 @@ private data class PassiveEmployee(val name: String = "")
 
 @ExternalServiceSink("employees-api", upsert = "PutEmployee", read = "GetEmployee", remove = "DeleteEmployee")
 private data class ExternallyStoredEmployee(val name: String = "")
+
+@ExternalServiceSink(
+    "employees-api", upsert = "PutEmployee", read = "GetEmployee",
+    then = [
+        ExternalServiceSinkThen("mailbox-api", upsert = "PutMailbox", read = "GetMailbox"),
+        ExternalServiceSinkThen("groups-api", upsert = "PutMembership", read = "GetMembership", remove = "DeleteMembership")
+    ]
+)
+private data class MultiServiceEmployee(val name: String = "")
+
+@ExternalServiceSink(
+    "employees-api", upsert = "PutEmployee", read = "GetEmployee",
+    then = [ExternalServiceSinkThen("employees-api", upsert = "PutEmployee", read = "GetEmployee")]
+)
+private data class RepeatedServiceEmployee(val name: String = "")
 
 @ExternalServiceSink("employees-api", upsert = "PutEmployee", read = "GetEmployee", replay = ExternalServiceReplay.Disallowed)
 private data class NonReplayableEmployee(val name: String = "")
@@ -225,6 +241,29 @@ class ReadModelsServiceTests {
         assertEquals("DeleteEmployee", sink.externalService.remove)
         assertEquals("GetEmployee", sink.externalService.read)
         assertEquals(Readmodels.ExternalServiceReplay.Allowed, sink.externalService.replay)
+    }
+
+    @Test
+    fun `an external service sink registers its further services in order`() = runBlocking {
+        val stub = mockk<ReadModelsGrpcKt.ReadModelsCoroutineStub>()
+        val registrations = mutableListOf<Readmodels.RegisterManyRequest>()
+        coEvery { stub.registerMany(capture(registrations), any()) } returns Empty.getDefaultInstance()
+
+        service(stub).register(MultiServiceEmployee::class)
+
+        val then = registrations.single().readModelsList.single().sink.externalService.thenList
+        assertEquals(listOf("mailbox-api", "groups-api"), then.map { it.service })
+        assertEquals("DeleteMembership", then[1].remove)
+        assertEquals("GetMailbox", then[0].read)
+    }
+
+    @Test
+    fun `an external service sink that names a service more than once is refused`() {
+        val stub = mockk<ReadModelsGrpcKt.ReadModelsCoroutineStub>()
+
+        val error = runCatching { runBlocking { service(stub).register(RepeatedServiceEmployee::class) } }.exceptionOrNull()
+
+        assertTrue(error is IllegalArgumentException && error.message!!.contains("more than once"))
     }
 
     @Test

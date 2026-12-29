@@ -238,8 +238,8 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
         check(grpcOperations.isEmpty() || isGrpc) {
             "The external service '$serviceName' declares gRPC operations (${grpcOperations.joinToString()}), but it is not a gRPC endpoint"
         }
-        httpOperations.firstOrNull { !operations.getValue(it).route.contains("{key}") }?.let {
-            error("The route of operation '$it' of the external service '$serviceName' must contain '{key}' where the key of the instance goes")
+        httpOperations.firstOrNull { !routePlaceholder.containsMatchIn(operations.getValue(it).route) }?.let {
+            error("The route of operation '$it' of the external service '$serviceName' must contain '{key}', or a placeholder such as '{group}' for a part of the key, where the instance goes")
         }
         grpcOperations.firstOrNull { !isServiceMethod(operations.getValue(it).method) }?.let {
             error("The method of operation '$it' of the external service '$serviceName' must be 'package.Service/Method'")
@@ -283,3 +283,5 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
         ) : Authorization()
     }
 }
+
+private val routePlaceholder = Regex("""\{[A-Za-z_][A-Za-z0-9_.\-]*\}""")

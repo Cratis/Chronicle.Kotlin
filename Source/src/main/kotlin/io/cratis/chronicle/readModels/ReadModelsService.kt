@@ -169,10 +169,25 @@ class ReadModelsService(
         val externalService = cls.findAnnotation<ExternalServiceSink>()
             ?: return sink.setTypeId(defaultSinkTypeId).build()
 
+        val names = mutableSetOf(externalService.service.trim())
+        val then = externalService.then.map { target ->
+            require(target.service.isNotBlank()) { "A further service of @ExternalServiceSink on '${cls.simpleName}' must be named" }
+            require(target.upsert.isNotBlank()) { "The further service '${target.service}' of @ExternalServiceSink on '${cls.simpleName}' must name an upsert operation" }
+            require(target.read.isNotBlank()) { "The further service '${target.service}' of @ExternalServiceSink on '${cls.simpleName}' must name a read operation" }
+            require(names.add(target.service.trim())) { "@ExternalServiceSink on '${cls.simpleName}' names the service '${target.service}' more than once" }
+            Readmodels.ExternalServiceSinkTarget.newBuilder()
+                .setService(target.service)
+                .setUpsert(target.upsert)
+                .setRemove(target.remove)
+                .setRead(target.read)
+                .build()
+        }
+
         return sink
             .setTypeId(WellKnownSinkTypes.EXTERNAL_SERVICE)
             .setExternalService(
                 Readmodels.ExternalServiceSinkConfiguration.newBuilder()
+                    .addAllThen(then)
                     .setService(externalService.service)
                     .setUpsert(externalService.upsert)
                     .setRemove(externalService.remove)
