@@ -10,6 +10,9 @@ import Cratis.Chronicle.Contracts.Sequences.Sequences
 import com.google.gson.JsonParser
 import com.google.protobuf.ByteString
 import io.cratis.chronicle.EventStore
+import io.cratis.chronicle.compliance.ComplianceService
+import io.cratis.chronicle.compliance.Pii
+import io.cratis.chronicle.confidentiality.Encrypted
 import io.cratis.chronicle.connection.ChronicleConnection
 import io.cratis.chronicle.connection.ChronicleConnectionString
 import io.cratis.chronicle.constraints.Constraint
@@ -19,8 +22,10 @@ import io.cratis.chronicle.eventSequences.EventSequenceId
 import io.cratis.chronicle.eventSequences.EventSequenceNumber
 import io.cratis.chronicle.eventSequences.ensureSuccess
 import io.cratis.chronicle.json.chronicleGson
+import io.cratis.chronicle.schemas.JsonSchemaGenerator
 import io.cratis.chronicle.toBclGuid
 import java.util.UUID
+import kotlin.reflect.KClass
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -31,6 +36,7 @@ import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.ValueSource
 
 private const val EVENT_ID = "ProductListingRevised"
+private const val RECIPIENT_EVENT_ID = "RecipientRegistered"
 private const val PRODUCT_REFERENCE_SCHEMA = """{"type":"object","properties":{"name":{"type":"string"}}}"""
 private const val PREVIOUS_SCHEMA = """{"type":"object","properties":{"details":{"type":"object","properties":{"label":{"type":"string"}}},"featured":{"type":"boolean"},"name":{"type":"string"},"note":{"type":"string"},"quantity":{"type":"integer","format":"int32"},"tags":{"type":"array","items":{"type":"string"}}}}"""
 
@@ -46,6 +52,14 @@ class NullableEventEvolutionKernelTests {
         val details: ProductDetails?,
         val quantity: Int?,
         val featured: Boolean?
+    )
+
+    @EventType(id = RECIPIENT_EVENT_ID)
+    data class RecipientRegistered(
+        val city: String?,
+        @Pii val fullName: String?,
+        @Pii val nicknames: List<String>?,
+        @Encrypted val doorCode: String?
     )
 
     enum class Property(val key: String, val storedDefault: String?) {
@@ -128,6 +142,43 @@ class NullableEventEvolutionKernelTests {
         }
     }
 
+    @Test
+    fun `protected values stay protected when their properties become nullable`() = runBlocking {
+        withStore { connection, store, name ->
+            val unmarked = JsonSchemaGenerator.generateEventType(RecipientRegistered::class, markNullable = false)
+            assertTrue(!unmarked.contains("\"?\""), unmarked)
+            val readable = JsonParser.parseString(
+                """{"city":"Oslo","fullName":"Ada Berg","nicknames":["Addie"],"doorCode":"4711"}"""
+            )
+            registerPrevious(connection, name, unmarked, RECIPIENT_EVENT_ID)
+            assertTrue(append(connection, name, "before", "before", readable.toString(), RECIPIENT_EVENT_ID).accepted())
+
+            registerMarked(connection, name, RecipientRegistered::class)
+            assertTrue(append(connection, name, "after", "after", readable.toString(), RECIPIENT_EVENT_ID).accepted())
+            val missing = """{"city":null,"fullName":null,"nicknames":null,"doorCode":null}"""
+            assertTrue(append(connection, name, "missing", "missing", missing, RECIPIENT_EVENT_ID).accepted())
+
+            val stored = storedContent(store)
+            assertEquals(readable, stored["before"])
+            assertEquals(readable, stored["after"])
+            assertEquals(
+                RecipientRegistered(null, null, null, null),
+                chronicleGson.fromJson(stored["missing"], RecipientRegistered::class.java)
+            )
+
+            // Personal data stored under the subject's key becomes unreadable when the key is deleted.
+            // Encrypted properties use another key, which this operation leaves in place.
+            val compliance = ComplianceService(name, "default", connection.services.compliance)
+            listOf("before", "after").forEach { compliance.deleteEncryptionKey(it) }
+            val erased = JsonParser.parseString("""{"city":"Oslo","fullName":"","nicknames":[],"doorCode":"4711"}""")
+            assertEquals(listOf(erased, erased), storedContent(store).let { listOf(it["before"], it["after"]) })
+        }
+    }
+
+    private suspend fun storedContent(store: EventStore) =
+        store.eventLog.getFromSequenceNumber(EventSequenceNumber.first)
+            .associate { it.context.eventSourceId to JsonParser.parseString(it.content) }
+
     private suspend fun keepsExplicitNull(connection: ChronicleConnection): Boolean {
         val descriptor = javaClass.getResourceAsStream("/chronicle/chronicle.desc")!!.use { ByteString.readFrom(it) }
         val response = connection.services.connection.checkCompatibility(Clients.CompatibilityRequest.newBuilder()
@@ -193,7 +244,14 @@ class NullableEventEvolutionKernelTests {
     private fun readProductListing(content: String): ProductListingRevised =
         chronicleGson.fromJson(content, ProductListingRevised::class.java)
 
-    private suspend fun append(connection: ChronicleConnection, name: String, source: String, stream: String, json: String) =
+    private suspend fun append(
+        connection: ChronicleConnection,
+        name: String,
+        source: String,
+        stream: String,
+        json: String,
+        eventId: String = EVENT_ID
+    ) =
         connection.services.eventSequences.append(Sequences.AppendRequest.newBuilder().apply {
             eventStore = name
             namespace = "default"
@@ -201,7 +259,7 @@ class NullableEventEvolutionKernelTests {
             correlationId = UUID.randomUUID().toBclGuid()
             eventSourceId = source
             eventStreamId = stream
-            eventType = Sequences.EventType.newBuilder().setId(EVENT_ID).setGeneration(1).build()
+            eventType = Sequences.EventType.newBuilder().setId(eventId).setGeneration(1).build()
             content = json
         }.build()).ensureSuccess("append event")
 
@@ -229,14 +287,23 @@ class NullableEventEvolutionKernelTests {
         }
     }
 
-    private suspend fun registerMarked(connection: ChronicleConnection, storeName: String) {
+    private suspend fun registerMarked(
+        connection: ChronicleConnection,
+        storeName: String,
+        event: KClass<*> = ProductListingRevised::class
+    ) {
         // Test the kernel's handling of the marker even when the test image advertises a prerelease.
-        EventTypesService(storeName, connection.services.eventTypes) { "19.226.1" }.register(ProductListingRevised::class)
+        EventTypesService(storeName, connection.services.eventTypes) { "19.226.1" }.register(event)
     }
 
-    private suspend fun registerPrevious(connection: ChronicleConnection, storeName: String, schema: String) {
+    private suspend fun registerPrevious(
+        connection: ChronicleConnection,
+        storeName: String,
+        schema: String,
+        eventId: String = EVENT_ID
+    ) {
         val registration = Eventtypes.EventTypeRegistration.newBuilder()
-            .setType(Eventtypes.EventType.newBuilder().setId(EVENT_ID).setGeneration(1))
+            .setType(Eventtypes.EventType.newBuilder().setId(eventId).setGeneration(1))
             .setSchema(schema)
             .addGenerations(Eventtypes.EventTypeGenerationDefinition.newBuilder().setGeneration(1).setSchema(schema))
         val result = connection.services.eventTypes.registerEventTypes(

@@ -317,6 +317,7 @@ class AutomaticArtifactRegistrationTests {
         init {
             every { connection.services } returns services
             every { connection.lifecycle } returns lifecycle
+            every { services.kernelVersion } returns { null }
             coEvery { services.eventStores.ensureEventStore(any(), any()) } returns
                 Eventstores.CommandResult.newBuilder().setIsAuthorized(true).build()
             coEvery { services.eventTypes.registerEventTypes(any(), any()) } returns registrationAccepted
