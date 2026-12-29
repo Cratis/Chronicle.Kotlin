@@ -84,7 +84,7 @@ when (val result = store.captures.save("exchange-rates", declaration)) {
 | `start(id)` | Starts it appending |
 | `stop(id)` | Stops it. It stays saved |
 | `delete(id)` | Removes it entirely |
-| `capturedEvents(name, maxEvents)` | The events the capture appended, most recent first |
+| `capturedEvents(name, max)` | What the capture appended, newest first |
 
 `register` is what discovery calls for an `ICapture` on every connect, so it is
 safe to repeat: a capture the kernel already holds with the same declaration is
