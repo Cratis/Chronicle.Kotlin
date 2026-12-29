@@ -7,16 +7,28 @@ import io.cratis.chronicle.diagnostics.ChronicleTraces
 import com.google.protobuf.Empty
 import io.cratis.chronicle.branches.BranchName
 import io.cratis.chronicle.connection.ChronicleConnection
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import java.util.concurrent.ConcurrentHashMap
 
-class ChronicleClient(private val options: ChronicleOptions) : IChronicleClient {
-    private val connection = ChronicleConnection(options.connectionString, options.maxReceiveMessageSize)
-        .also { it.multiplexObservation = options.multiplexObservation }
-        .also { it.openTelemetry = options.openTelemetry }
-        // Naming the program is what makes a projection registration something the kernel can report on. The default
-        // identifier is the lack of a name, and a name shared by every anonymous program would mix their registrations up.
-        .also { it.registrant = options.programIdentifier.takeUnless { name -> name.isBlank() || name == "Unknown" } ?: "" }
-        .also { it.connect() }
+class ChronicleClient internal constructor(
+    private val options: ChronicleOptions,
+    private val connection: ChronicleConnection,
+    private val registrationScope: CoroutineScope
+) : IChronicleClient {
+    constructor(options: ChronicleOptions) : this(
+        options,
+        ChronicleConnection(options.connectionString, options.maxReceiveMessageSize)
+            .also { it.multiplexObservation = options.multiplexObservation }
+            .also { it.openTelemetry = options.openTelemetry }
+            // Naming the program is what makes a projection registration something the kernel can report on. The default
+            // identifier is the lack of a name, and a name shared by every anonymous program would mix their registrations up.
+            .also { it.registrant = options.programIdentifier.takeUnless { name -> name.isBlank() || name == "Unknown" } ?: "" }
+            .also { it.connect() },
+        CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    )
 
     // Built once per client so every event store shares one tracer. Resolving the global
     // OpenTelemetry is deferred to first use, so a client constructed before the SDK is installed
@@ -30,7 +42,7 @@ class ChronicleClient(private val options: ChronicleOptions) : IChronicleClient 
 
     override fun getEventStore(name: String, namespace: String): EventStore {
         val key = "$name/$namespace"
-        return eventStores.getOrPut(key) {
+        return eventStores.computeIfAbsent(key) {
             EventStore(
                 name,
                 namespace,
@@ -45,7 +57,8 @@ class ChronicleClient(private val options: ChronicleOptions) : IChronicleClient 
                 options.defaultGraphSinkTypeId,
                 branchNames[key],
                 options.observerDeliveryScopes,
-                options.appendOutcomeObservers
+                options.appendOutcomeObservers,
+                registrationScope
             ).also { eventStore ->
                 eventStore.scopeOpener = { scopedNamespace, branch -> openScope(name, scopedNamespace, branch) }
             }
@@ -68,7 +81,15 @@ class ChronicleClient(private val options: ChronicleOptions) : IChronicleClient 
         val request = Empty.getDefaultInstance()
         // An observable query on the kernel side: it streams the whole list again whenever it
         // changes. This asks the question once, so it takes the first answer and unsubscribes.
-        return connection.services.eventStores.allEventStores(request).dataList.map { it.name }
+        val result = connection.services.eventStores.allEventStores(request)
+        refuseUnsuccessful(
+            "get event stores",
+            result.isAuthorized,
+            "",
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
+        return result.dataList.map { it.name }
     }
 
     override fun evictEventStores() {
@@ -76,6 +97,7 @@ class ChronicleClient(private val options: ChronicleOptions) : IChronicleClient 
     }
 
     override fun dispose() {
+        registrationScope.cancel()
         connection.disconnect()
     }
 }

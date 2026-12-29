@@ -32,6 +32,7 @@ import io.cratis.chronicle.observation.IReducersService
 import io.cratis.chronicle.captures.Capture
 import io.cratis.chronicle.captures.CaptureDeclarationResult
 import io.cratis.chronicle.captures.CaptureValidationMessage
+import io.cratis.chronicle.captures.CapturedEvent
 import io.cratis.chronicle.captures.ICapturesService
 import io.cratis.chronicle.eventSequences.EventSequenceId
 import io.cratis.chronicle.observation.FailedPartition
@@ -120,8 +121,8 @@ object EventLogJavaBridge {
      * Permanently redacts a specific event instance, identified by its raw sequence number (as
      * returned by [AppendedEvent.getContext] via [io.cratis.chronicle.events.EventContext.getSequenceNumber]).
      *
-     * This is a destructive content rewrite, not a field mask — the original content is gone once
-     * this returns.
+     * This is a destructive content rewrite, not a field mask. A normal return means Chronicle accepted
+     * the request; it erases the content afterwards, in the background.
      */
     @JvmStatic
     fun redact(eventLog: IEventLog, sequenceNumber: Long, reason: String) {
@@ -514,6 +515,16 @@ object CapturesServiceJavaBridge {
     fun delete(service: ICapturesService, id: String) {
         runBlocking { service.delete(id) }
     }
+
+    /** The events the named capture has appended, most recent first. Zero for [maxEvents] leaves it to the kernel. */
+    @JvmStatic
+    fun capturedEvents(service: ICapturesService, captureName: String, maxEvents: Int): List<CapturedEvent> =
+        runBlocking { service.capturedEvents(captureName, maxEvents) }
+
+    /** Makes the kernel hold a declaration under an identifier and, when [start] is set, run it. Safe to repeat. */
+    @JvmStatic
+    fun register(service: ICapturesService, id: String, declaration: String, start: Boolean): CaptureDeclarationResult =
+        runBlocking { service.register(id, declaration, start) }
 }
 
 /**

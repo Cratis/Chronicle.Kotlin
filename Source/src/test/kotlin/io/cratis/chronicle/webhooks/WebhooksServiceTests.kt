@@ -58,7 +58,7 @@ class WebhooksServiceTests {
     ): ObservationWebhooks.WebhookDefinition {
         val stub = mockk<WebhooksGrpcKt.WebhooksCoroutineStub>()
         coEvery { stub.getWebhooks(any(), any()) } returns
-            ObservationWebhooks.QueryResult_IEnumerable_WebhookDetailsResponse.newBuilder()
+            ObservationWebhooks.QueryResult_IEnumerable_WebhookDetailsResponse.newBuilder().setIsAuthorized(true)
                 .addData(response)
                 .build()
 

@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * An external service is one endpoint: HTTP, gRPC or a database. A gRPC endpoint is configured like an
@@ -66,5 +67,201 @@ class ExternalServiceBuilderTests {
         assertEquals(Externalservices.ExternalServiceEndpointType.Http, httpLast.endpoint.type)
         assertEquals(Externalservices.ExternalServiceEndpointType.PostgreSql, databaseLast.endpoint.type)
         assertTrue(databaseLast.endpoint.hasDatabase())
+    }
+
+    @Test
+    fun `a grpc endpoint without a descriptor set sends no schema, so the kernel uses reflection`() {
+        val definition = ExternalServiceBuilder().grpc("https://spectrum.example.com").let { (it as ExternalServiceBuilder).build("spectrum", "spectrum") }
+
+        assertFalse(definition.endpoint.hasSchema())
+    }
+
+    @Test
+    fun `a grpc endpoint with a descriptor set sends it as the schema`() {
+        val definition = ExternalServiceBuilder()
+            .grpc("https://spectrum.example.com")
+            .withGrpcDescriptorSet(byteArrayOf(10, 20, 30))
+            .let { (it as ExternalServiceBuilder).build("spectrum", "spectrum") }
+
+        assertEquals(Externalservices.GrpcSchemaSource.Descriptor, definition.endpoint.schema.source)
+        assertEquals(listOf<Byte>(10, 20, 30), definition.endpoint.schema.fileDescriptorSet.toByteArray().toList())
+        assertEquals("https://spectrum.example.com", definition.endpoint.http.url)
+    }
+
+    @Test
+    fun `the descriptor set is copied, so a later change by the caller does not reach it`() {
+        val set = byteArrayOf(1, 2, 3)
+        val builder = ExternalServiceBuilder().grpc("https://spectrum.example.com").withGrpcDescriptorSet(set)
+        set[0] = 99
+
+        val definition = (builder as ExternalServiceBuilder).build("spectrum", "spectrum")
+
+        assertEquals(listOf<Byte>(1, 2, 3), definition.endpoint.schema.fileDescriptorSet.toByteArray().toList())
+    }
+
+    @Test
+    fun `going back to reflection drops the descriptor set`() {
+        val definition = ExternalServiceBuilder()
+            .grpc("https://spectrum.example.com")
+            .withGrpcDescriptorSet(byteArrayOf(1))
+            .withGrpcReflection()
+            .let { (it as ExternalServiceBuilder).build("spectrum", "spectrum") }
+
+        assertFalse(definition.endpoint.hasSchema())
+    }
+
+    @Test
+    fun `a descriptor set is read from a file`() {
+        val file = java.nio.file.Files.createTempFile("spectrum", ".desc")
+        try {
+            java.nio.file.Files.write(file, byteArrayOf(7, 8, 9))
+
+            val definition = ExternalServiceBuilder()
+                .grpc("https://spectrum.example.com")
+                .withGrpcDescriptorSetFile(file)
+                .let { (it as ExternalServiceBuilder).build("spectrum", "spectrum") }
+
+            assertEquals(listOf<Byte>(7, 8, 9), definition.endpoint.schema.fileDescriptorSet.toByteArray().toList())
+        } finally {
+            java.nio.file.Files.deleteIfExists(file)
+        }
+    }
+
+    @Test
+    fun `an empty descriptor set is refused`() {
+        assertThrows<IllegalArgumentException> { ExternalServiceBuilder().grpc("https://spectrum.example.com").withGrpcDescriptorSet(byteArrayOf()) }
+    }
+
+    @Test
+    fun `a descriptor set on an endpoint that is not grpc is refused when building, naming the service`() {
+        val builder = ExternalServiceBuilder().http("https://api.example.com").withGrpcDescriptorSet(byteArrayOf(1)) as ExternalServiceBuilder
+
+        val error = assertThrows<IllegalStateException> { builder.build("api", "Api") }
+
+        assertTrue(error.message!!.contains("'Api'"))
+    }
+
+    private fun build(builder: IExternalServiceBuilder, name: String = "customers") = (builder as ExternalServiceBuilder).build(name, name)
+
+    @Test
+    fun `a service without writes sends no write part`() {
+        assertFalse(build(ExternalServiceBuilder().http("https://api.example.com")).endpoint.hasWrites())
+    }
+
+    @Test
+    fun `an http service carries its operations by name with role, method, route, headers and body`() {
+        val writes = build(
+            ExternalServiceBuilder()
+                .http("https://api.example.com")
+                .allowWrites()
+                .httpUpsert("PutCustomer", "put", "/customers/{key}") { it.withHeader("X-Source", "chronicle") }
+                .httpRemove("DeleteCustomer", "DELETE", "/customers/{key}") { it.withoutBody() }
+                .httpRead("GetCustomer", "GET", "/customers/{key}")
+        ).endpoint.writes
+
+        assertTrue(writes.allowWrites)
+        assertEquals(setOf("PutCustomer", "DeleteCustomer", "GetCustomer"), writes.operationsMap.keys)
+
+        val upsert = writes.operationsMap.getValue("PutCustomer")
+        assertEquals(Externalservices.ExternalServiceOperationRole.Upsert, upsert.role)
+        assertEquals("PUT", upsert.method)
+        assertEquals("/customers/{key}", upsert.route)
+        assertEquals("chronicle", upsert.headersMap["X-Source"])
+        assertEquals(Externalservices.ExternalServiceOperationBody.ReadModel, upsert.body)
+
+        val remove = writes.operationsMap.getValue("DeleteCustomer")
+        assertEquals(Externalservices.ExternalServiceOperationRole.Remove, remove.role)
+        assertEquals(Externalservices.ExternalServiceOperationBody.Empty, remove.body)
+        assertEquals(Externalservices.ExternalServiceOperationRole.Read, writes.operationsMap.getValue("GetCustomer").role)
+    }
+
+    @Test
+    fun `a grpc service carries its operations by name with role, method and field mapping`() {
+        val definition = build(
+            ExternalServiceBuilder()
+                .grpc("https://customers.example.com")
+                .allowWrites()
+                .grpcUpsert("Put", "customers.Customers/Put", "id", "customer")
+                .grpcRemove("Delete", "customers.Customers/Delete", "id")
+                .grpcRead("Get", "customers.Customers/Get", "id")
+        )
+
+        assertEquals(grpcEndpointType, definition.endpoint.typeValue)
+        val operations = definition.endpoint.writes.operationsMap
+        val upsert = operations.getValue("Put")
+        assertEquals(Externalservices.ExternalServiceOperationRole.Upsert, upsert.role)
+        assertEquals("customers.Customers/Put", upsert.method)
+        assertEquals("id", upsert.keyField)
+        assertEquals("customer", upsert.bodyField)
+        assertEquals("", upsert.route)
+        assertEquals("", operations.getValue("Delete").bodyField)
+        assertEquals(Externalservices.ExternalServiceOperationRole.Read, operations.getValue("Get").role)
+    }
+
+    @Test
+    fun `a grpc upsert without a body field makes the read model the request message`() {
+        val upsert = build(ExternalServiceBuilder().grpc("https://c.example.com").grpcUpsert("Put", "customers.Customers/Put", "id"))
+            .endpoint.writes.operationsMap.getValue("Put")
+
+        assertEquals("", upsert.bodyField)
+    }
+
+    @Test
+    fun `declaring an operation again replaces it`() {
+        val operations = build(
+            ExternalServiceBuilder().http("https://api.example.com")
+                .httpUpsert("Put", "PUT", "/a/{key}")
+                .httpUpsert("Put", "POST", "/b/{key}")
+        ).endpoint.writes.operationsMap
+
+        assertEquals(1, operations.size)
+        assertEquals("/b/{key}", operations.getValue("Put").route)
+    }
+
+    @Test
+    fun `an http route without the key placeholder is refused when building`() {
+        val builder = ExternalServiceBuilder().http("https://api.example.com").httpUpsert("Put", "PUT", "/customers")
+
+        val error = assertThrows<IllegalStateException> { build(builder, "Customers") }
+
+        assertTrue(error.message!!.contains("'Put'") && error.message!!.contains("'Customers'") && error.message!!.contains("{key}"))
+    }
+
+    @Test
+    fun `a grpc method that is not a service method is refused when building`() {
+        val builder = ExternalServiceBuilder().grpc("https://c.example.com").grpcUpsert("Put", "Put", "id")
+
+        assertThrows<IllegalStateException> { build(builder) }
+    }
+
+    @Test
+    fun `http operations on a grpc service are refused when building`() {
+        val builder = ExternalServiceBuilder().grpc("https://c.example.com").httpUpsert("Put", "PUT", "/c/{key}")
+
+        assertThrows<IllegalStateException> { build(builder) }
+    }
+
+    @Test
+    fun `grpc operations on an http service are refused when building`() {
+        val builder = ExternalServiceBuilder().http("https://api.example.com").grpcUpsert("Put", "customers.Customers/Put", "id")
+
+        assertThrows<IllegalStateException> { build(builder) }
+    }
+
+    @Test
+    fun `operations on a database service are refused when building`() {
+        val builder = ExternalServiceBuilder().postgreSql("db", "data", "user", "pw").httpRead("Get", "GET", "/c/{key}")
+
+        assertThrows<IllegalStateException> { build(builder) }
+    }
+
+    @Test
+    fun `a grpc operation without a key field is refused`() {
+        assertThrows<IllegalArgumentException> { ExternalServiceBuilder().grpc("https://c.example.com").grpcRead("Get", "customers.Customers/Get", "") }
+    }
+
+    @Test
+    fun `an http operation without a route is refused`() {
+        assertThrows<IllegalArgumentException> { ExternalServiceBuilder().http("https://api.example.com").httpRead("Get", "GET", " ") }
     }
 }

@@ -15,14 +15,45 @@ interface IExternalServiceBuilder {
     fun http(url: String): IExternalServiceBuilder
 
     /**
-     * Configures the service as a gRPC endpoint a capture can call a method on. The server must have gRPC server
-     * reflection enabled, as the capture reads the method's types from it. Authorization and headers apply as for an
-     * HTTP endpoint, the headers being sent as call metadata. A capture on it names the method to call as its
-     * route, `package.Service/Method`. Needs a kernel with gRPC external services.
+     * Configures the service as a gRPC endpoint a capture can call a method on. By default the kernel reads the
+     * method's types from the server's gRPC reflection, so the server must have it enabled; a server without it is
+     * described by [withGrpcDescriptorSet]. Authorization and headers apply as for an HTTP endpoint, the headers being
+     * sent as call metadata. A capture on it names the method to call as its route, `package.Service/Method`. Needs a
+     * kernel with gRPC external services.
      *
      * @param url The base URL of the gRPC server, for example `https://spectrum.example.com`.
      */
     fun grpc(url: String): IExternalServiceBuilder
+
+    /**
+     * Describes the messages of a gRPC endpoint with a protobuf descriptor set, so the kernel never asks the server for
+     * them and the server needs no gRPC reflection.
+     *
+     * It is a snapshot of the `.proto` the client has: what is registered is what the kernel reads with, so register
+     * again when the service changes (a client does on every connection). Building fails for an endpoint that is not
+     * gRPC. Needs Chronicle 19.273.
+     *
+     * @param descriptorSet A serialized `google.protobuf.FileDescriptorSet` of the service and every file it imports,
+     * as `protoc --descriptor_set_out=spectrum.desc --include_imports spectrum.proto` writes it. It cannot be empty.
+     */
+    fun withGrpcDescriptorSet(descriptorSet: ByteArray): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support gRPC descriptor sets")
+
+    /**
+     * Describes the messages of a gRPC endpoint with a descriptor set read from a file, now, so a missing file fails
+     * here and not when the service is registered. See [withGrpcDescriptorSet].
+     *
+     * @param path The path of the descriptor set file.
+     */
+    fun withGrpcDescriptorSetFile(path: java.nio.file.Path): IExternalServiceBuilder =
+        withGrpcDescriptorSet(java.nio.file.Files.readAllBytes(path))
+
+    /**
+     * Has the kernel ask the gRPC server for its messages through server reflection. That is the default; this undoes
+     * [withGrpcDescriptorSet].
+     */
+    fun withGrpcReflection(): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support choosing how a gRPC endpoint is described")
 
     /**
      * Configures basic authentication for an HTTP endpoint.
@@ -103,4 +134,75 @@ interface IExternalServiceBuilder {
      * @param value The option value.
      */
     fun withOption(key: String, value: String): IExternalServiceBuilder
+
+    /**
+     * Allows Chronicle to write to the service. Without it, the service can only be read, by captures. A read model
+     * stored in the service with [io.cratis.chronicle.sinks.ExternalServiceSink] needs it.
+     */
+    fun allowWrites(): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support writes")
+
+    /**
+     * Declares the HTTP operation that creates or replaces an instance. For an HTTP service only.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param method The HTTP method: GET, PUT, POST, PATCH or DELETE.
+     * @param route The route relative to the base URL, with `{key}` where the key of the instance goes.
+     * @param configure Configures the headers and body of the operation.
+     */
+    fun httpUpsert(name: String, method: String, route: String, configure: (IHttpOperationBuilder) -> Unit = {}): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support operations")
+
+    /**
+     * Declares the HTTP operation that removes an instance. For an HTTP service only. Without one, removals are refused.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param method The HTTP method.
+     * @param route The route relative to the base URL, with `{key}` where the key of the instance goes.
+     * @param configure Configures the headers and body of the operation.
+     */
+    fun httpRemove(name: String, method: String, route: String, configure: (IHttpOperationBuilder) -> Unit = {}): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support operations")
+
+    /**
+     * Declares the HTTP operation that reads an instance back. For an HTTP service only. A sink needs one.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param method The HTTP method.
+     * @param route The route relative to the base URL, with `{key}` where the key of the instance goes.
+     * @param configure Configures the headers and body of the operation.
+     */
+    fun httpRead(name: String, method: String, route: String, configure: (IHttpOperationBuilder) -> Unit = {}): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support operations")
+
+    /**
+     * Declares the unary gRPC method that creates or replaces an instance. For a gRPC service only.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param method The method, `package.Service/Method`.
+     * @param keyField The field of the request the key of the instance goes in.
+     * @param bodyField The field of the request the read model goes in. Empty when the read model is the request message.
+     */
+    fun grpcUpsert(name: String, method: String, keyField: String, bodyField: String = ""): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support operations")
+
+    /**
+     * Declares the unary gRPC method that removes an instance. For a gRPC service only. Without one, removals are refused.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param method The method, `package.Service/Method`.
+     * @param keyField The field of the request the key of the instance goes in.
+     */
+    fun grpcRemove(name: String, method: String, keyField: String): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support operations")
+
+    /**
+     * Declares the unary gRPC method that reads an instance back. For a gRPC service only. A sink needs one.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param method The method, `package.Service/Method`.
+     * @param keyField The field of the request the key of the instance goes in.
+     */
+    fun grpcRead(name: String, method: String, keyField: String): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support operations")
 }

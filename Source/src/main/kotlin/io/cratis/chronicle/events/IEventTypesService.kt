@@ -12,13 +12,23 @@ interface IEventTypesService {
      * `@EventType`-annotated classes and/or [io.cratis.chronicle.events.migrations.IEventTypeMigration] classes
      * describing how to migrate between two generations of the same event type — both are discovered by
      * reflection and merged into a single registration per event type id.
+     *
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel rejects the registration.
      */
     suspend fun register(vararg eventClasses: KClass<*>)
 
-    /** Register a single event type with the event store. */
+    /**
+     * Register a single event type with the event store.
+     *
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel rejects the registration.
+     */
     suspend fun registerSingle(eventClass: KClass<*>)
 
-    /** Get all known generations, and their migrations, for the given [eventTypeId]. */
+    /**
+     * Get all known generations, and their migrations, for the given [eventTypeId].
+     *
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel refuses or fails the query.
+     */
     suspend fun getAllGenerationsForEventType(eventTypeId: String): List<Eventtypes.EventTypeDetailsResponse>
 
     /**

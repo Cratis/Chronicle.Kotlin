@@ -32,6 +32,8 @@ import io.cratis.chronicle.observation.EventSourceType
 import io.cratis.chronicle.observation.EventStreamType
 import io.cratis.chronicle.observation.FilterEventsByTag
 import io.cratis.chronicle.observation.ReducersService
+import io.cratis.chronicle.sinks.ExternalServiceReplay
+import io.cratis.chronicle.sinks.ExternalServiceSink
 import io.cratis.chronicle.sinks.WellKnownSinkTypes
 import io.cratis.chronicle.toBclGuid
 import io.mockk.coEvery
@@ -44,6 +46,7 @@ import kotlinx.coroutines.runBlocking
 import java.time.Instant
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -58,6 +61,21 @@ private data class PriceModel(val details: PriceDetails)
 
 @Passive
 private data class PassiveEmployee(val name: String = "")
+
+@ExternalServiceSink("employees-api", upsert = "PutEmployee", read = "GetEmployee", remove = "DeleteEmployee")
+private data class ExternallyStoredEmployee(val name: String = "")
+
+@ExternalServiceSink("employees-api", upsert = "PutEmployee", read = "GetEmployee", replay = ExternalServiceReplay.Disallowed)
+private data class NonReplayableEmployee(val name: String = "")
+
+@Passive
+@ExternalServiceSink("employees-api", upsert = "PutEmployee", read = "GetEmployee")
+private data class PassiveExternallyStoredEmployee(val name: String = "")
+
+@io.cratis.chronicle.observation.Reducer
+private class ExternalEmployeeReducer {
+    fun hired(event: EmployeeHired) = NonReplayableEmployee(event.name)
+}
 
 @EventType
 private data class EmployeeHired(val name: String)
@@ -190,6 +208,75 @@ class ReadModelsServiceTests {
 
         assertEquals(WellKnownSinkTypes.NONE, registrations[0].readModelsList.single().sink.typeId)
         assertEquals(WellKnownSinkTypes.MONGODB, registrations[1].readModelsList.single().sink.typeId)
+    }
+
+    @Test
+    fun `a read model with an external service sink registers the service and its named operations`() = runBlocking {
+        val stub = mockk<ReadModelsGrpcKt.ReadModelsCoroutineStub>()
+        val registrations = mutableListOf<Readmodels.RegisterManyRequest>()
+        coEvery { stub.registerMany(capture(registrations), any()) } returns Empty.getDefaultInstance()
+
+        service(stub).register(ExternallyStoredEmployee::class)
+
+        val sink = registrations.single().readModelsList.single().sink
+        assertEquals(WellKnownSinkTypes.EXTERNAL_SERVICE, sink.typeId)
+        assertEquals("employees-api", sink.externalService.service)
+        assertEquals("PutEmployee", sink.externalService.upsert)
+        assertEquals("DeleteEmployee", sink.externalService.remove)
+        assertEquals("GetEmployee", sink.externalService.read)
+        assertEquals(Readmodels.ExternalServiceReplay.Allowed, sink.externalService.replay)
+    }
+
+    @Test
+    fun `an external service sink that disallows replay registers it as disallowed, without a remove operation`() = runBlocking {
+        val stub = mockk<ReadModelsGrpcKt.ReadModelsCoroutineStub>()
+        val registrations = mutableListOf<Readmodels.RegisterManyRequest>()
+        coEvery { stub.registerMany(capture(registrations), any()) } returns Empty.getDefaultInstance()
+
+        service(stub).register(NonReplayableEmployee::class)
+
+        val configuration = registrations.single().readModelsList.single().sink.externalService
+        assertEquals(Readmodels.ExternalServiceReplay.Disallowed, configuration.replay)
+        assertEquals("", configuration.remove)
+    }
+
+    @Test
+    fun `a reducer's read model registers with its external service sink`() = runBlocking {
+        val stub = mockk<ReadModelsGrpcKt.ReadModelsCoroutineStub>()
+        val registrations = mutableListOf<Readmodels.RegisterManyRequest>()
+        coEvery { stub.registerMany(capture(registrations), any()) } returns Empty.getDefaultInstance()
+
+        ReducersService("my-store", "default", ConnectionLifecycle(), mockk(), readModels = service(stub))
+            .register(ExternalEmployeeReducer()).cancel()
+
+        val definition = registrations.single().readModelsList.single()
+        assertEquals(Readmodels.ReadModelObserverType.Reducer, definition.observerType)
+        assertEquals(WellKnownSinkTypes.EXTERNAL_SERVICE, definition.sink.typeId)
+        assertEquals(Readmodels.ExternalServiceReplay.Disallowed, definition.sink.externalService.replay)
+    }
+
+    @Test
+    fun `a passive read model ignores its external service sink`() = runBlocking {
+        val stub = mockk<ReadModelsGrpcKt.ReadModelsCoroutineStub>()
+        val registrations = mutableListOf<Readmodels.RegisterManyRequest>()
+        coEvery { stub.registerMany(capture(registrations), any()) } returns Empty.getDefaultInstance()
+
+        service(stub).register(PassiveExternallyStoredEmployee::class)
+
+        val sink = registrations.single().readModelsList.single().sink
+        assertEquals(WellKnownSinkTypes.NONE, sink.typeId)
+        assertFalse(sink.hasExternalService())
+    }
+
+    @Test
+    fun `a read model without an external service sink registers none`() = runBlocking {
+        val stub = mockk<ReadModelsGrpcKt.ReadModelsCoroutineStub>()
+        val registrations = mutableListOf<Readmodels.RegisterManyRequest>()
+        coEvery { stub.registerMany(capture(registrations), any()) } returns Empty.getDefaultInstance()
+
+        service(stub).register(EmployeeState::class)
+
+        assertFalse(registrations.single().readModelsList.single().sink.hasExternalService())
     }
 
     @Test

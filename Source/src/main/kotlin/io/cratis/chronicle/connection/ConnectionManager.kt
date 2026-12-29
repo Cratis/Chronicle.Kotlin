@@ -16,6 +16,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -121,6 +122,8 @@ class ConnectionManager internal constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // Closing shuts down the channel under a running attempt; that is not a lost connection.
+                coroutineContext.ensureActive()
                 // Keep retrying even after a non-transient failure; callers waiting on
                 // registration can fail promptly while a corrected server can recover.
                 if (isTerminalFailure(e)) lifecycle.markTerminalFailure(e)

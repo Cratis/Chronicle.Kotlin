@@ -55,6 +55,11 @@ and the offset but not the zone id. Read back, its zone is the offset
 does not matter, or store the zone id in a separate string property when it
 does.
 
+`LocalDate` and `LocalTime` are also read from a date and time without an
+offset, such as `2024-05-01T12:00:00`, because the server sends them that way in
+some read models. Only the date or the time is kept. Text with an offset is
+rejected.
+
 `java.time.Duration` has its own adapter: it is written as a TimeSpan-style
 string with 100-nanosecond precision, truncating sub-tick nanoseconds toward
 zero. Do not rely on a round trip to retain finer precision. Its reader accepts
@@ -226,8 +231,9 @@ with `withAppendOutcomeObservers`.
 
 `redact` and `redactForEventSource` permanently rewrite event content — a
 destructive, irreversible operation, not a soft delete or a field mask.
-Once either call returns, the original content is gone from the event
-store for good. Use them only for a confirmed compliance/erasure request:
+A normal return means Chronicle accepted the request; it erases the
+content afterwards, in the background, and the original content cannot be
+recovered. Use them only for a confirmed compliance/erasure request:
 
 <!-- validate: body needs=store -->
 

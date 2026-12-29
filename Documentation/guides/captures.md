@@ -52,8 +52,9 @@ environment where the source is not reachable, or one where starting it is an
 operator's decision.
 
 A declaration the kernel cannot parse is reported to standard error naming the
-capture, the line and the column. One bad capture does not take the rest of
-your application's registration down with it.
+capture, the line and the column. A capture the kernel finds invalid for another
+reason, such as an empty declaration, is reported there with the reason. One bad
+capture does not take the rest of your application's registration down with it.
 
 ## When the declaration is not known at build time
 
@@ -77,11 +78,19 @@ when (val result = store.captures.save("exchange-rates", declaration)) {
 | --- | --- |
 | `getAll()` | Every capture the store holds, running or not |
 | `observeAll()` | The same, re-emitted on every change |
+| `register(id, declaration)` | Holds it and runs it; safe to repeat |
 | `save(id, declaration)` | Saves under an id, replacing what was there |
 | `validate(declaration)` | Checks a declaration without saving anything |
 | `start(id)` | Starts it appending |
 | `stop(id)` | Stops it. It stays saved |
 | `delete(id)` | Removes it entirely |
+| `capturedEvents(name, max)` | What the capture appended, newest first |
+
+`register` is what discovery calls for an `ICapture` on every connect, so it is
+safe to repeat: a capture the kernel already holds with the same declaration is
+left alone, and started if it should run and is not. One whose declaration
+changed is stopped first, because the kernel refuses to change a started
+capture, then saved and started again.
 
 A declaration is a piece of text, so the first thing that can go wrong is that
 the kernel cannot make sense of it. That is an ordinary outcome of writing in a
@@ -91,6 +100,11 @@ and every message names a line and column.
 Messages do not by themselves mean rejection — a declaration can be accepted
 with something worth telling you. `isSuccess`, or the shape of the result, is
 what says whether it took.
+
+A call the kernel refuses outright throws `ChronicleCommandRejected` with the
+kernel's reason: an empty declaration, for example, or a `stop` or `delete` of a
+capture the store does not hold. Cleanup code that may run more than once can
+look in `getAll()` first, or catch the exception.
 
 ## What stopping does not undo
 

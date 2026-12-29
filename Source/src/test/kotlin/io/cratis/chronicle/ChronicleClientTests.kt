@@ -14,6 +14,7 @@ import io.cratis.chronicle.branches.BranchId
 import io.cratis.chronicle.branches.BranchName
 import io.cratis.chronicle.branches.RehearsalName
 import io.cratis.chronicle.connection.ChronicleConnectionString
+import io.cratis.chronicle.eventSequences.ChronicleCommandRejected
 import io.grpc.BindableService
 import io.grpc.Grpc
 import io.grpc.InsecureServerCredentials
@@ -26,6 +27,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 
 class ChronicleClientTests {
 
@@ -46,6 +49,10 @@ class ChronicleClientTests {
                     .setIsAuthorized(true)
                     .build()
         }
+        return startServer(impl, *services)
+    }
+
+    private fun startServer(impl: BindableService, vararg services: BindableService): Server {
         return Grpc.newServerBuilderForPort(0, InsecureServerCredentials.create())
             .addService(impl)
             .also { builder -> services.forEach { builder.addService(it) } }
@@ -71,6 +78,28 @@ class ChronicleClientTests {
 
         assertTrue(error.message!!.contains("API key authentication is not supported by the Chronicle kernel"))
         assertTrue(error.message!!.contains("client id and secret"))
+    }
+
+    @ParameterizedTest
+    @EnumSource(Refusal::class)
+    fun `getEventStores throws with the kernel's reason when refused`(refusal: Refusal) {
+        val answer = Eventstores.QueryResult_IEnumerable_EventStoreNamesResponse.newBuilder()
+            .setIsAuthorized(refusal != Refusal.UNAUTHORIZED)
+        when (refusal) {
+            Refusal.UNAUTHORIZED -> Unit
+            Refusal.EXCEPTION -> answer.addExceptionMessages(refusal.reason)
+            Refusal.VALIDATION ->
+                answer.addValidationResults(Eventstores.ValidationResult.newBuilder().setMessage(refusal.reason))
+        }
+        val impl = object : EventStoresGrpcKt.EventStoresCoroutineImplBase() {
+            override suspend fun allEventStores(request: Empty) = answer.build()
+        }
+        val client = clientFor(startServer(impl).port)
+
+        val error = assertThrows(ChronicleCommandRejected::class.java) { runBlocking { client.getEventStores() } }
+
+        val reason = if (refusal == Refusal.UNAUTHORIZED) "not authorized" else refusal.reason
+        assertTrue(error.message!!.contains(reason), error.message)
     }
 
     @Test

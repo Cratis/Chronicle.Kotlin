@@ -6,6 +6,9 @@ package io.cratis.chronicle.artifacts
 import io.cratis.chronicle.IEventStore
 import io.cratis.chronicle.eventSources
 import io.cratis.chronicle.captures.ICapture
+import io.cratis.chronicle.warnIfRefused
+import io.cratis.chronicle.warnRefused
+import io.cratis.chronicle.eventSequences.ChronicleCommandRejected
 import io.cratis.chronicle.eventSources.IEventSources
 import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.projections.IProjectionFor
@@ -56,16 +59,19 @@ class ArtifactRegistrations(
     /** Completes once the first full registration pass has finished. */
     val completed: Deferred<Unit> get() = initial
 
+    internal fun completeInitialAttempt() {
+        initial.complete(Unit)
+    }
+
     /** Registers everything with the kernel. */
     suspend fun registerAll() = mutex.withLock {
         try {
             register()
         } finally {
             // Even a pass that threw counts as attempted. Anything waiting on the first one - the
-            // first append, awaitRegistration() - has to be let through either way: registration is
-            // retried on the next connect, and an append that fails loudly beats one that hangs
-            // forever behind a kernel that never came up.
-            initial.complete(Unit)
+            // first append, awaitRegistration() - has to be let through either way, without waiting
+            // for a later retry or reconnect.
+            completeInitialAttempt()
         }
     }
 
@@ -97,7 +103,7 @@ class ArtifactRegistrations(
         val projections: List<Any> = instancesOf(artifacts.projections) + artifacts.modelBoundProjections +
             artifacts.graphElements + instancesOf(artifacts.graphProjections) + artifacts.graphViews
         eventStore.projections.register(*projections.toTypedArray())
-        eventStore.webhooks.register(*instancesOf(artifacts.webhooks).toTypedArray())
+        warnIfRefused { eventStore.webhooks.register(*instancesOf(artifacts.webhooks).toTypedArray()) }
 
         val failures = mutableListOf<ObserverStartFailure>()
         for (reactor in artifacts.reactors) {
@@ -129,40 +135,42 @@ class ArtifactRegistrations(
 
         // Seeded events are appended by the kernel the moment the seed lands, so every observer that
         // should see them has to be registered by now.
-        eventStore.seeding.seed(*instancesOf(artifacts.eventSeeders).toTypedArray())
+        warnIfRefused { eventStore.seeding.seed(*instancesOf(artifacts.eventSeeders).toTypedArray()) }
         if (failures.isNotEmpty()) throw ArtifactRegistrationFailed(failures)
     }
 
     /**
      * Saves every declared capture, and starts the ones that asked to be started.
      *
-     * A rejected declaration is reported rather than thrown: one capture the kernel cannot parse
-     * must not take the rest of the application's registration down with it, and the messages name
+     * A rejected declaration is reported rather than thrown: one capture the kernel cannot parse or finds
+     * invalid must not take the rest of the application's registration down with it, and the messages name
      * the line and column so the cause is obvious.
      */
     private suspend fun saveCaptures() {
         for (captureClass in artifacts.captures) {
             val capture = activator.activate(captureClass) as ICapture
 
-            when (val result = eventStore.captures.save(capture.id, capture.declaration)) {
-                is io.cratis.chronicle.captures.CaptureDeclarationResult.Rejected ->
-                    System.err.println(
-                        "[ArtifactRegistrations] Capture '${capture.id}' was rejected: " +
-                            result.messages.joinToString("; ")
-                    )
-
-                is io.cratis.chronicle.captures.CaptureDeclarationResult.Accepted ->
-                    if (capture.startOnRegistration) startCapture(capture.id)
+            try {
+                saveCapture(capture)
+            } catch (refused: ChronicleCommandRejected) {
+                // A refused listing and an invalid capture are tolerated here; any other refused save or start
+                // still stops the pass.
+                when {
+                    refused.message.orEmpty().startsWith("Chronicle rejected 'get captures'") -> warnRefused(refused)
+                    refused.isInvalidRequest ->
+                        System.err.println("[ArtifactRegistrations] Capture '${capture.id}': ${refused.message}")
+                    else -> throw refused
+                }
             }
         }
     }
 
-    private suspend fun startCapture(id: String) {
-        val messages = eventStore.captures.start(id)
-        if (messages.isNotEmpty()) {
+    private suspend fun saveCapture(capture: ICapture) {
+        val result = eventStore.captures.register(capture.id, capture.declaration, capture.startOnRegistration)
+        if (result is io.cratis.chronicle.captures.CaptureDeclarationResult.Rejected) {
             System.err.println(
-                "[ArtifactRegistrations] Capture '$id' could not be started: " +
-                    messages.joinToString("; ")
+                "[ArtifactRegistrations] Capture '${capture.id}' was rejected: " +
+                    result.messages.joinToString("; ")
             )
         }
     }

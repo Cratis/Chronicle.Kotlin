@@ -12,6 +12,7 @@ import Cratis.Chronicle.Contracts.ReadModels.Readmodels
 import bcl.Bcl
 import io.cratis.chronicle.Subject
 import io.cratis.chronicle.compliance.ComplianceService
+import io.cratis.chronicle.refuseUnsuccessful
 import io.cratis.fundamentals.concepts.ConceptAs
 import io.cratis.chronicle.eventSequences.AppendedEvent
 import io.cratis.chronicle.eventSequences.EventSequenceId
@@ -25,6 +26,8 @@ import io.cratis.chronicle.observation.ReducerRegistration
 import io.cratis.chronicle.observation.unwrapReflectionFailure
 import io.cratis.chronicle.schemas.JsonSchemaGenerator
 import io.cratis.chronicle.schemas.rejectReadModelPropertyDefaults
+import io.cratis.chronicle.sinks.ExternalServiceReplay
+import io.cratis.chronicle.sinks.ExternalServiceSink
 import io.cratis.chronicle.sinks.WellKnownSinkTypes
 import io.cratis.chronicle.toUuid
 import kotlinx.coroutines.flow.Flow
@@ -139,23 +142,50 @@ class ReadModelsService(
             )
             .setContainerName(readModelNamingPolicy.getReadModelName(cls.java))
             .setDisplayName(displayName)
-            .setSink(
-                Readmodels.SinkDefinition.newBuilder()
-                    // lo=1 ensures the field serializes on the wire so C# protobuf-net
-                    // sees a non-null Guid (Guid.Empty maps to 00000001-... on server side,
-                    // which is used only as a configuration reference key).
-                    .setConfigurationId(
-                        Bcl.Guid.newBuilder().setLo(1L).setHi(0L).build()
-                    )
-                    .setTypeId(if (passive || cls.findAnnotation<Passive>() != null) WellKnownSinkTypes.NONE else defaultSinkTypeId)
-                    .build()
-            )
+            .setSink(sinkFor(cls, passive))
             .setSchema(JsonSchemaGenerator.generate(cls))
             .setObserverTypeValue(observerType)
             .setObserverIdentifier(observerIdentifier)
             .build()
 
         registerDefinitions(listOf(definition))
+    }
+
+    /**
+     * The sink a read model registers with: none for a passive one, the external service it declares with
+     * [ExternalServiceSink], otherwise the configured default.
+     */
+    private fun sinkFor(cls: KClass<*>, passive: Boolean): Readmodels.SinkDefinition {
+        val sink = Readmodels.SinkDefinition.newBuilder()
+            // lo=1 ensures the field serializes on the wire so C# protobuf-net
+            // sees a non-null Guid (Guid.Empty maps to 00000001-... on server side,
+            // which is used only as a configuration reference key).
+            .setConfigurationId(Bcl.Guid.newBuilder().setLo(1L).setHi(0L).build())
+
+        if (passive || cls.findAnnotation<Passive>() != null) {
+            return sink.setTypeId(WellKnownSinkTypes.NONE).build()
+        }
+
+        val externalService = cls.findAnnotation<ExternalServiceSink>()
+            ?: return sink.setTypeId(defaultSinkTypeId).build()
+
+        return sink
+            .setTypeId(WellKnownSinkTypes.EXTERNAL_SERVICE)
+            .setExternalService(
+                Readmodels.ExternalServiceSinkConfiguration.newBuilder()
+                    .setService(externalService.service)
+                    .setUpsert(externalService.upsert)
+                    .setRemove(externalService.remove)
+                    .setRead(externalService.read)
+                    .setReplay(
+                        when (externalService.replay) {
+                            ExternalServiceReplay.Allowed -> Readmodels.ExternalServiceReplay.Allowed
+                            ExternalServiceReplay.Disallowed -> Readmodels.ExternalServiceReplay.Disallowed
+                        }
+                    )
+                    .build()
+            )
+            .build()
     }
 
     /**
@@ -267,7 +297,15 @@ class ReadModelsService(
             .setGrouping("")
             .build()
 
-        return readModelExplorerStub.allSnapshotsForReadModel(request).dataList.map { it.toTyped(readModelClass) }
+        val result = readModelExplorerStub.allSnapshotsForReadModel(request)
+        refuseUnsuccessful(
+            "get snapshots",
+            result.isAuthorized,
+            "",
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
+        return result.dataList.map { it.toTyped(readModelClass) }
     }
 
     override fun <T : Any> watch(readModelClass: KClass<T>): Flow<ReadModelChangeset<T>> {

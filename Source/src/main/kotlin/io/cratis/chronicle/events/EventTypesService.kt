@@ -5,9 +5,9 @@ package io.cratis.chronicle.events
 
 import Cratis.Chronicle.Contracts.EventTypes.EventTypesGrpcKt
 import Cratis.Chronicle.Contracts.EventTypes.Eventtypes
-import io.cratis.chronicle.eventSequences.ChronicleCommandRejected
 import io.cratis.chronicle.events.migrations.EventTypeMigrationBuilder
 import io.cratis.chronicle.events.migrations.IEventTypeMigration
+import io.cratis.chronicle.refuseUnsuccessful
 import io.cratis.chronicle.schemas.EventPropertyDefaults
 import io.cratis.chronicle.schemas.JsonSchemaGenerator
 import java.util.concurrent.ConcurrentHashMap
@@ -60,7 +60,15 @@ class EventTypesService internal constructor(
             .setEventStore(eventStoreName)
             .setEventTypeId(eventTypeId)
             .build()
-        return stub.allEventTypeGenerations(request).dataList
+        val result = stub.allEventTypeGenerations(request)
+        refuseUnsuccessful(
+            "get event type generations",
+            result.isAuthorized,
+            "",
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
+        return result.dataList
     }
 
     override fun getRegisteredEventTypes(): List<EventTypeDescriptor> = registeredEventTypes.toList()
@@ -184,13 +192,8 @@ private fun supportsNullableMarkers(version: String?): Boolean {
 // diagnostic fields as present because protobuf makes every singular/repeated field technically
 // optional. Registration silently dropping an event type is otherwise indistinguishable from a
 // successful no-op registration, so every registration call must be checked (#86).
-private fun ensureSuccessMessage(operation: String, isAuthorized: Boolean, authorizationFailureReason: String, exceptionMessages: List<String>) {
-    if (!isAuthorized) throw ChronicleCommandRejected(operation, authorizationFailureReason.ifEmpty { "not authorized" })
-    if (exceptionMessages.isNotEmpty()) throw ChronicleCommandRejected(operation, exceptionMessages.joinToString("; "))
-}
-
 private fun Eventtypes.CommandResult.ensureSuccess(operation: String) =
-    ensureSuccessMessage(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList, validationResultsList.map { it.message })
 
 @Suppress("UNCHECKED_CAST")
 private fun KClass<*>.instantiateMigration(): IEventTypeMigration<Any, Any> =

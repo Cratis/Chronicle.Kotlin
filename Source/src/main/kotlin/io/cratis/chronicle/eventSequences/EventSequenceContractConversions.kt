@@ -8,6 +8,7 @@ import bcl.Bcl
 import io.cratis.chronicle.eventSequences.concurrency.ConcurrencyScope
 import io.cratis.chronicle.events.EventTypeDescriptor
 import io.cratis.chronicle.identity.Identity as ChronicleIdentity
+import io.cratis.chronicle.refuseUnsuccessful
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 
@@ -85,78 +86,73 @@ internal fun ChronicleIdentity.toContractsIdentity(): Sequences.Identity {
 // A successful envelope always carries its Response/Data - the wire type only marks it optional
 // because protobuf gives every singular message field a technically-absent state.
 
-private fun ensureSuccessMessage(operation: String, isAuthorized: Boolean, authorizationFailureReason: String, exceptionMessages: List<String>) {
-    if (!isAuthorized) throw ChronicleCommandRejected(operation, authorizationFailureReason.ifEmpty { "not authorized" })
-    if (exceptionMessages.isNotEmpty()) throw ChronicleCommandRejected(operation, exceptionMessages.joinToString("; "))
-}
-
 @JvmSynthetic
 internal fun Sequences.CommandResult.ensureSuccess(operation: String) =
-    ensureSuccessMessage(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList, validationResultsList.map { it.message })
 
 @JvmSynthetic
 internal fun Sequences.CommandResult_AppendResponse.ensureSuccess(operation: String): Sequences.AppendResponse {
-    ensureSuccessMessage(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList, validationResultsList.map { it.message })
     return response
 }
 
 @JvmSynthetic
 internal fun Sequences.CommandResult_AppendManyResponse.ensureSuccess(operation: String): Sequences.AppendManyResponse {
-    ensureSuccessMessage(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList, validationResultsList.map { it.message })
     return response
 }
 
 @JvmSynthetic
 internal fun Sequences.CommandResult_CompleteStreamResponse.ensureSuccess(operation: String): Sequences.CompleteStreamResponse {
-    ensureSuccessMessage(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList, validationResultsList.map { it.message })
     return response
 }
 
 @JvmSynthetic
 internal fun Sequences.CommandResult_Guid.ensureSuccess(operation: String): Bcl.Guid {
-    ensureSuccessMessage(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList, validationResultsList.map { it.message })
     return response
 }
 
 @JvmSynthetic
 internal fun Sequences.QueryResult_EventSourceEventsResponse.ensureSuccess(operation: String): Sequences.EventSourceEventsResponse {
-    ensureSuccessMessage(operation, isAuthorized, "", exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, "", exceptionMessagesList, validationResultsList.map { it.message })
     return data
 }
 
 @JvmSynthetic
 internal fun Sequences.QueryResult_EventSequenceTailResponse.ensureSuccess(operation: String): Sequences.EventSequenceTailResponse {
-    ensureSuccessMessage(operation, isAuthorized, "", exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, "", exceptionMessagesList, validationResultsList.map { it.message })
     return data
 }
 
 @JvmSynthetic
 internal fun Sequences.QueryResult_IEnumerable_AppendedEventResponse.ensureSuccess(operation: String): Sequences.QueryResult_IEnumerable_AppendedEventResponse {
-    ensureSuccessMessage(operation, isAuthorized, "", exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, "", exceptionMessagesList, validationResultsList.map { it.message })
     return this
 }
 
 @JvmSynthetic
 internal fun Sequences.CommandResult_ScheduleAppendResponse.ensureSuccess(operation: String): Sequences.ScheduleAppendResponse {
-    ensureSuccessMessage(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList, validationResultsList.map { it.message })
     return response
 }
 
 @JvmSynthetic
 internal fun Sequences.CommandResult_CancelScheduledAppendResponse.ensureSuccess(operation: String): Sequences.CancelScheduledAppendResponse {
-    ensureSuccessMessage(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, authorizationFailureReason, exceptionMessagesList, validationResultsList.map { it.message })
     return response
 }
 
 @JvmSynthetic
 internal fun Sequences.QueryResult_ScheduledAppendSnapshotResponse.ensureSuccess(operation: String): Sequences.ScheduledAppendSnapshotResponse? {
-    ensureSuccessMessage(operation, isAuthorized, "", exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, "", exceptionMessagesList, validationResultsList.map { it.message })
     return if (hasData()) data else null
 }
 
 @JvmSynthetic
 internal fun Sequences.QueryResult_IEnumerable_ScheduledAppendSnapshotResponse.ensureSuccess(operation: String): List<Sequences.ScheduledAppendSnapshotResponse> {
-    ensureSuccessMessage(operation, isAuthorized, "", exceptionMessagesList)
+    refuseUnsuccessful(operation, isAuthorized, "", exceptionMessagesList, validationResultsList.map { it.message })
     return dataList
 }
 

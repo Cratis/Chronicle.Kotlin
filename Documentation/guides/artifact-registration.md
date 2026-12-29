@@ -178,27 +178,43 @@ a line for each failed observer to standard error, in this form:
 [EventStore] Automatic registration of 'com.acme.Notifications' failed: <message>
 ```
 
-The failed observer is tried again on the next registration pass, after a
-reconnect or when you call `registerAll()`; one that started is never started
-twice. Cancellation stops the pass rather than becoming an observer failure.
+The failed observer is tried again on the next registration pass; one that
+started is never started twice. Cancellation stops the pass rather than
+becoming an observer failure.
 
-Earlier steps (event types, event source definitions, read models, constraints,
-projections and webhooks) stop the pass when they throw. A capture or seeder
-failure also stops the pass, before collected observer failures can be
-reported. Automatic registration writes such a failure to standard error in
-this form:
+Earlier steps (event types, event source definitions, read models, constraints
+and projections) stop the pass when they throw. Nothing after the step
+that failed is registered in that pass.
+
+A capture the kernel finds invalid is reported to standard error, and the pass
+goes on. If the kernel refuses the webhooks, the seeded events, or a request to
+list the captures it holds, the client logs a warning and goes on as well. Any
+other exception from a webhook, a capture or a seeder stops the pass, before
+collected observer failures can be reported.
+Automatic registration writes a failure that stopped the pass to standard error
+in this form:
 
 ```text
 [EventStore] Automatic registration of artifacts failed: <message>
 ```
 
-The pass runs again on the next reconnect.
+On `UNAVAILABLE` or `DEADLINE_EXCEEDED`, automatic registration tries the
+pass again on the same connection. If several observers failed to start, all
+of those failures must be temporary. Retries wait 1 second, then double the
+wait up to 30 seconds. A permanent failure is reported without a retry on
+that connection. A reconnect cancels any pending retry and starts a fresh
+pass; closing the client stops automatic registration. An explicit call to
+`registerAll()` still makes one pass and reports its failure to the caller.
 
-The registration wait is released even when the pass fails. A normal return
-from `awaitRegistration()` does not prove registration succeeded; an append
-can still fail because its event type was not registered. Check standard error
-after startup and inspect the append result. A rejected connection is a
-separate failure and can make the waiting calls throw; see
+The registration wait is released even when the first pass fails. A normal
+return from `awaitRegistration()` does not prove registration succeeded;
+an append can still fail because its event type was not registered. Use
+`EventStore.automaticRegistrationCompleted` to observe success separately.
+It is a `StateFlow<Boolean>` that is false until an automatic pass succeeds
+on the current connection. It remains false if automatic registration is
+disabled. Check standard error for failure details and inspect the append
+result. A rejected connection is a separate failure and can make the waiting
+calls throw; see
 [Connection lifecycle](../reference/connection-lifecycle.md#rejected-connections).
 
 Common causes:

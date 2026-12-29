@@ -69,6 +69,7 @@ public final class io/cratis/chronicle/EventStore : io/cratis/chronicle/IEventSt
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/connection/ChronicleServices;Lio/cratis/chronicle/connection/ConnectionLifecycle;Ljava/lang/String;Lio/cratis/chronicle/artifacts/IClientArtifacts;Lio/cratis/chronicle/artifacts/IArtifactActivator;ZLio/cratis/chronicle/diagnostics/ChronicleTraces;Lio/cratis/chronicle/readModels/ReadModelNamingPolicy;)V
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/connection/ChronicleServices;Lio/cratis/chronicle/connection/ConnectionLifecycle;Ljava/lang/String;Lio/cratis/chronicle/artifacts/IClientArtifacts;Lio/cratis/chronicle/artifacts/IArtifactActivator;ZLio/cratis/chronicle/diagnostics/ChronicleTraces;Lio/cratis/chronicle/readModels/ReadModelNamingPolicy;Ljava/lang/String;)V
 	public fun awaitRegistration (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getAutomaticRegistrationCompleted ()Lkotlinx/coroutines/flow/StateFlow;
 	public fun getBranches ()Lio/cratis/chronicle/branches/IBranches;
 	public fun getCaptures ()Lio/cratis/chronicle/captures/ICapturesService;
 	public fun getCompliance ()Lio/cratis/chronicle/compliance/IComplianceService;
@@ -613,11 +614,35 @@ public final class io/cratis/chronicle/captures/CaptureValidationMessage {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class io/cratis/chronicle/captures/CapturedEvent {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()J
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;)Lio/cratis/chronicle/captures/CapturedEvent;
+	public static synthetic fun copy$default (Lio/cratis/chronicle/captures/CapturedEvent;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;ILjava/lang/Object;)Lio/cratis/chronicle/captures/CapturedEvent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Ljava/lang/String;
+	public final fun getEventSourceId ()Ljava/lang/String;
+	public final fun getEventTypeId ()Ljava/lang/String;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getOccurred ()Ljava/lang/String;
+	public final fun getSequenceNumber ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class io/cratis/chronicle/captures/CapturesService : io/cratis/chronicle/captures/ICapturesService {
-	public fun <init> (Ljava/lang/String;LCratis/Chronicle/Contracts/Captures/CapturesGrpcKt$CapturesCoroutineStub;)V
+	public fun <init> (Ljava/lang/String;LCratis/Chronicle/Contracts/Captures/CapturesGrpcKt$CapturesCoroutineStub;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;LCratis/Chronicle/Contracts/Captures/CapturesGrpcKt$CapturesCoroutineStub;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun capturedEvents (Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun delete (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getAll (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun observeAll ()Lkotlinx/coroutines/flow/Flow;
+	public fun register (Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun save (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun start (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun stop (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -635,13 +660,22 @@ public final class io/cratis/chronicle/captures/ICapture$DefaultImpls {
 }
 
 public abstract interface class io/cratis/chronicle/captures/ICapturesService {
+	public abstract fun capturedEvents (Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun capturedEvents$default (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun delete (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun getAll (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun observeAll ()Lkotlinx/coroutines/flow/Flow;
+	public abstract fun register (Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun register$default (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public abstract fun save (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun start (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun stop (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun validate (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class io/cratis/chronicle/captures/ICapturesService$DefaultImpls {
+	public static synthetic fun capturedEvents$default (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;ILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun register$default (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;Ljava/lang/String;ZLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class io/cratis/chronicle/compliance/ComplianceService : io/cratis/chronicle/compliance/IComplianceService {
@@ -2456,13 +2490,23 @@ public final class io/cratis/chronicle/events/migrations/IEventTypeMigration$Def
 
 public final class io/cratis/chronicle/externalServices/ExternalServiceBuilder : io/cratis/chronicle/externalServices/IExternalServiceBuilder {
 	public fun <init> ()V
+	public fun allowWrites ()Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public final fun build (Ljava/lang/String;Ljava/lang/String;)LCratis/Chronicle/Contracts/ExternalServices/Externalservices$ExternalServiceDefinition;
 	public fun grpc (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun grpcRead (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun grpcRemove (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun grpcUpsert (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun http (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun httpRead (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun httpRemove (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun httpUpsert (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun msSql (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun postgreSql (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withBasicAuth (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withBearerToken (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withGrpcDescriptorSet ([B)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withGrpcDescriptorSetFile (Ljava/nio/file/Path;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withGrpcReflection ()Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
@@ -2474,15 +2518,36 @@ public final class io/cratis/chronicle/externalServices/ExternalServicesService 
 	public fun register (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
+public final class io/cratis/chronicle/externalServices/HttpOperationBuilder : io/cratis/chronicle/externalServices/IHttpOperationBuilder {
+	public fun <init> (LCratis/Chronicle/Contracts/ExternalServices/Externalservices$ExternalServiceOperationRole;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun build ()LCratis/Chronicle/Contracts/ExternalServices/Externalservices$ExternalServiceOperation;
+	public fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public fun withoutBody ()Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+}
+
 public abstract interface class io/cratis/chronicle/externalServices/IExternalServiceBuilder {
+	public fun allowWrites ()Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun grpc (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun grpcRead (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun grpcRemove (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun grpcUpsert (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static synthetic fun grpcUpsert$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun http (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun httpRead (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static synthetic fun httpRead$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun httpRemove (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static synthetic fun httpRemove$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun httpUpsert (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static synthetic fun httpUpsert$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun msSql (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public static synthetic fun msSql$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun postgreSql (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public static synthetic fun postgreSql$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withBasicAuth (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withBearerToken (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withGrpcDescriptorSet ([B)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withGrpcDescriptorSetFile (Ljava/nio/file/Path;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withGrpcReflection ()Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
@@ -2490,13 +2555,32 @@ public abstract interface class io/cratis/chronicle/externalServices/IExternalSe
 }
 
 public final class io/cratis/chronicle/externalServices/IExternalServiceBuilder$DefaultImpls {
+	public static fun allowWrites (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static fun grpcRead (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static fun grpcRemove (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static fun grpcUpsert (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static synthetic fun grpcUpsert$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static fun httpRead (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static synthetic fun httpRead$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static fun httpRemove (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static synthetic fun httpRemove$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static fun httpUpsert (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static synthetic fun httpUpsert$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public static synthetic fun msSql$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public static synthetic fun postgreSql$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static fun withGrpcDescriptorSet (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;[B)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static fun withGrpcDescriptorSetFile (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/nio/file/Path;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static fun withGrpcReflection (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public static fun withOAuth (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 }
 
 public abstract interface class io/cratis/chronicle/externalServices/IExternalServicesService {
 	public abstract fun register (Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class io/cratis/chronicle/externalServices/IHttpOperationBuilder {
+	public abstract fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public abstract fun withoutBody ()Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 }
 
 public final class io/cratis/chronicle/geospatial/LineString {
@@ -3005,8 +3089,10 @@ public final class io/cratis/chronicle/java/BlockingUnitOfWork : java/lang/AutoC
 
 public final class io/cratis/chronicle/java/CapturesServiceJavaBridge {
 	public static final field INSTANCE Lio/cratis/chronicle/java/CapturesServiceJavaBridge;
+	public static final fun capturedEvents (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;I)Ljava/util/List;
 	public static final fun delete (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;)V
 	public static final fun getAll (Lio/cratis/chronicle/captures/ICapturesService;)Ljava/util/List;
+	public static final fun register (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;Ljava/lang/String;Z)Lio/cratis/chronicle/captures/CaptureDeclarationResult;
 	public static final fun save (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/captures/CaptureDeclarationResult;
 	public static final fun start (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;)Ljava/util/List;
 	public static final fun stop (Lio/cratis/chronicle/captures/ICapturesService;Ljava/lang/String;)V
@@ -5662,7 +5748,24 @@ public abstract interface class io/cratis/chronicle/seeding/IEventSeedingService
 public abstract interface annotation class io/cratis/chronicle/seeding/Seeder : java/lang/annotation/Annotation {
 }
 
+public final class io/cratis/chronicle/sinks/ExternalServiceReplay : java/lang/Enum {
+	public static final field Allowed Lio/cratis/chronicle/sinks/ExternalServiceReplay;
+	public static final field Disallowed Lio/cratis/chronicle/sinks/ExternalServiceReplay;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/cratis/chronicle/sinks/ExternalServiceReplay;
+	public static fun values ()[Lio/cratis/chronicle/sinks/ExternalServiceReplay;
+}
+
+public abstract interface annotation class io/cratis/chronicle/sinks/ExternalServiceSink : java/lang/annotation/Annotation {
+	public abstract fun read ()Ljava/lang/String;
+	public abstract fun remove ()Ljava/lang/String;
+	public abstract fun replay ()Lio/cratis/chronicle/sinks/ExternalServiceReplay;
+	public abstract fun service ()Ljava/lang/String;
+	public abstract fun upsert ()Ljava/lang/String;
+}
+
 public final class io/cratis/chronicle/sinks/WellKnownSinkTypes {
+	public static final field EXTERNAL_SERVICE Ljava/lang/String;
 	public static final field INSTANCE Lio/cratis/chronicle/sinks/WellKnownSinkTypes;
 	public static final field IN_MEMORY Ljava/lang/String;
 	public static final field IN_MEMORY_GRAPH Ljava/lang/String;

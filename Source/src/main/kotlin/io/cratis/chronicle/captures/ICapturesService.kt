@@ -30,6 +30,7 @@ interface ICapturesService {
      * Every capture the event store holds, running or not.
      *
      * @return The captures, in whatever order the kernel returns them.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel refuses or fails the query.
      */
     suspend fun getAll(): List<Capture>
 
@@ -39,8 +40,33 @@ interface ICapturesService {
      * Use this rather than polling [getAll] to keep a view of what is running up to date.
      *
      * @return A flow emitting the full set on every change.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel refuses or fails the query; the flow fails with it.
      */
     fun observeAll(): Flow<List<Capture>>
+
+    /**
+     * The events the capture named [captureName] has appended, most recent first.
+     *
+     * @param captureName The name of the capture, as its declaration names it.
+     * @param maxEvents How many events to return at most; zero leaves it to the kernel, which returns 200.
+     * @return The captured events, most recent first.
+     */
+    suspend fun capturedEvents(captureName: String, maxEvents: Int = 0): List<CapturedEvent>
+
+    /**
+     * Makes the kernel hold [declaration] under [id], and run it when [start] is set.
+     *
+     * This is what discovery does for an [ICapture] on every connect, and it is safe to repeat: a
+     * capture the kernel already holds with the same declaration is left alone (and started if it should
+     * be running and is not). One whose declaration changed is stopped first, because the kernel refuses
+     * to change a started capture, then saved and, when [start] is set, started again.
+     *
+     * @param id The identifier to hold the capture under.
+     * @param declaration The Capture Declaration Language document.
+     * @param start Whether the capture should be running afterwards.
+     * @return Whether the kernel accepted it, and what it had to say.
+     */
+    suspend fun register(id: String, declaration: String, start: Boolean = true): CaptureDeclarationResult
 
     /**
      * Saves [declaration] under [id], replacing whatever was held there.
@@ -52,6 +78,7 @@ interface ICapturesService {
      * @param id The identifier to hold the capture under.
      * @param declaration The Capture Declaration Language document.
      * @return The capture as saved, or what is wrong with the declaration.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel rejects the call, for example because [declaration] is empty.
      */
     suspend fun save(id: String, declaration: String): CaptureDeclarationResult
 
@@ -62,6 +89,7 @@ interface ICapturesService {
      *
      * @param declaration The document to check.
      * @return Empty when the kernel is happy with it; otherwise what is wrong, with line and column.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel rejects the call, for example because [declaration] is empty.
      */
     suspend fun validate(declaration: String): List<CaptureValidationMessage>
 
@@ -70,6 +98,7 @@ interface ICapturesService {
      *
      * @param id The capture to start.
      * @return Empty when it started; otherwise why it could not.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel rejects the call, for example because it holds no such capture.
      */
     suspend fun start(id: String): List<CaptureValidationMessage>
 
@@ -77,6 +106,7 @@ interface ICapturesService {
      * Stops the capture held under [id]. It stays saved, and can be started again.
      *
      * @param id The capture to stop.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel rejects the call, for example because it holds no such capture.
      */
     suspend fun stop(id: String)
 
@@ -86,6 +116,7 @@ interface ICapturesService {
      * Events it already appended are facts and stay exactly where they are.
      *
      * @param id The capture to delete.
+     * @throws io.cratis.chronicle.eventSequences.ChronicleCommandRejected if the kernel rejects the call, for example because it holds no such capture.
      */
     suspend fun delete(id: String)
 }

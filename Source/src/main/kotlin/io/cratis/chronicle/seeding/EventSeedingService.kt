@@ -7,6 +7,7 @@ import Cratis.Chronicle.Contracts.Seeding.EventSeedingGrpcKt
 import Cratis.Chronicle.Contracts.Seeding.Seeding
 import io.cratis.chronicle.events.EventType
 import io.cratis.chronicle.json.chronicleGson
+import io.cratis.chronicle.refuseUnsuccessful
 import kotlin.reflect.full.findAnnotation
 
 class EventSeedingService(
@@ -84,6 +85,13 @@ class EventSeedingService(
             )
         }
 
-        stub.seedEvents(requestBuilder.build())
+        val result = stub.seedEvents(requestBuilder.build())
+        refuseUnsuccessful(
+            "seed events",
+            result.isAuthorized,
+            result.authorizationFailureReason,
+            result.exceptionMessagesList,
+            result.validationResultsList.map { it.message }
+        )
     }
 }

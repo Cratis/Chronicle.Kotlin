@@ -164,8 +164,9 @@ interface IEventSequence {
     /**
      * Redacts a specific event instance, permanently rewriting its content.
      *
-     * This is a destructive content rewrite, not a field mask - the original content is gone
-     * once this returns. Use it for compliance-driven removal of a single event's payload.
+     * This is a destructive content rewrite, not a field mask. A normal return means Chronicle accepted
+     * the request; it erases the content afterwards, in the background. Use it for compliance-driven
+     * removal of a single event's payload.
      *
      * @param sequenceNumber The [EventSequenceNumber] of the event to redact.
      * @param reason The [RedactionReason] for redacting.
@@ -174,6 +175,9 @@ interface IEventSequence {
 
     /**
      * Redacts all events for a specific event source, optionally filtered to specific event types.
+     *
+     * A normal return means Chronicle accepted the request; it erases the content afterwards, in the
+     * background.
      *
      * @param eventSourceId The event source identifier to redact events for.
      * @param reason The [RedactionReason] for redacting.
@@ -335,6 +339,7 @@ interface IEventSequence {
      * @param onProgress Receives the progress the kernel reports while the import runs.
      * @return The [ImportResult]: [ImportResult.isSuccess] when everything that was not rejected is committed.
      * @throws ImportsNotSupported if this event sequence, or the kernel, cannot import.
+     * @throws ChronicleCommandRejected if the kernel rejects one of the calls the import makes.
      */
     suspend fun import(
         events: Flow<EventForEventSourceId>,
@@ -351,6 +356,7 @@ interface IEventSequence {
      * @param onProgress Receives the progress the kernel reports while the import runs.
      * @return The [ImportResult].
      * @throws ImportsNotSupported if this event sequence, or the kernel, cannot import.
+     * @throws ChronicleCommandRejected if the kernel rejects one of the calls the import makes.
      */
     suspend fun import(
         events: Sequence<EventForEventSourceId>,
@@ -366,6 +372,7 @@ interface IEventSequence {
      * @return The session.
      * @throws ImportsNotSupported if this event sequence, or the kernel, cannot import.
      * @throws io.cratis.chronicle.imports.ImportCouldNotBegin if the kernel refuses to begin it.
+     * @throws ChronicleCommandRejected if the kernel rejects the call.
      */
     suspend fun beginImport(options: ImportOptions = ImportOptions.default): IEventImport = throw ImportsNotSupported()
 
@@ -378,6 +385,7 @@ interface IEventSequence {
      * @return The session.
      * @throws ImportsNotSupported if this event sequence, or the kernel, cannot import.
      * @throws io.cratis.chronicle.imports.ImportCouldNotBegin if the import does not exist or imports into another sequence.
+     * @throws ChronicleCommandRejected if the kernel rejects the call.
      */
     suspend fun beginImport(importId: ImportId, options: ImportOptions = ImportOptions.default): IEventImport =
         throw ImportsNotSupported()
