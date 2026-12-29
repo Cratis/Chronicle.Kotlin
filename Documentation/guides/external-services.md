@@ -146,7 +146,23 @@ and the idempotency keys every call carries.
 
 Doing it takes two steps: register the service with its write operations, then
 point the read model at them. Writing needs a kernel with external service
-sinks.
+sinks; use Chronicle 19.281.0 or later, which accepts the registration of a read
+model stored in an external service.
+
+The kernel refuses a read model stored in a service it does not know, so the
+service has to be registered **before** the read model. Automatic registration
+registers the read models as soon as the client connects, so turn it off, register
+the services, then call `registerAll()`. `register` makes sure the event store
+exists, so it works on a store the client has not registered anything in yet:
+
+<!-- validate: skip -->
+
+```kotlin
+val client = ChronicleClient(ChronicleOptions.development().withoutAutoRegistration())
+val store = client.getEventStore("MyApp")
+store.externalServices.register("customers-api") { /* as below */ }
+store.registerAll() // the read models stored in the service
+```
 
 ### Declare the write operations
 
@@ -281,6 +297,17 @@ service can be named only once:
 )
 data class User(val id: String)
 ```
+
+## Testing against a live kernel
+
+The client's own specs prove external service sinks for HTTP and gRPC against a
+real kernel, with the spec acting as the external service (see
+`HttpExternalServiceSinkKernelTests` and `GrpcExternalServiceSinkKernelTests`).
+The kernel runs in a container, so it has to reach the server the spec starts on
+the host: the specs register the service as `host.docker.internal`. Docker
+Desktop resolves that name; on Linux start the kernel with
+`--add-host=host.docker.internal:host-gateway`, as the CI workflow does. Set
+`CHRONICLE_INTEGRATION_EXTERNAL_SERVICE_HOST` to use another host name or address.
 
 ## Best practices
 

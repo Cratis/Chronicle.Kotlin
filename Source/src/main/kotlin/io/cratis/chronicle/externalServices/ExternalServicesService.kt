@@ -7,12 +7,21 @@ import Cratis.Chronicle.Contracts.ExternalServices.ExternalServicesGrpcKt
 import Cratis.Chronicle.Contracts.ExternalServices.Externalservices
 import io.cratis.chronicle.refuseUnsuccessful
 
+/**
+ * @param eventStoreName The event store the services belong to.
+ * @param stub The kernel's external services service.
+ * @param ensureEventStore Makes sure the event store exists before a service is added to it. A service is registered
+ *   before the read models stored in it, so on a client that has not registered its artifacts yet the store may not
+ *   exist; the kernel refuses a service for a store it does not know.
+ */
 class ExternalServicesService(
     private val eventStoreName: String,
-    private val stub: ExternalServicesGrpcKt.ExternalServicesCoroutineStub
+    private val stub: ExternalServicesGrpcKt.ExternalServicesCoroutineStub,
+    private val ensureEventStore: suspend () -> Unit = {}
 ) : IExternalServicesService {
 
     override suspend fun register(name: String, configure: (IExternalServiceBuilder) -> Unit) {
+        ensureEventStore()
         val builder = ExternalServiceBuilder()
         configure(builder)
         val definition = builder.build(name, name)

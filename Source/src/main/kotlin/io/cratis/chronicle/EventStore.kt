@@ -375,7 +375,7 @@ class EventStore internal constructor(
     }
 
     override val externalServices: IExternalServicesService by lazy {
-        ExternalServicesService(name, services.externalServices)
+        ExternalServicesService(name, services.externalServices, ::ensureEventStore)
     }
 
     override val jobs: IJobsService by lazy {
