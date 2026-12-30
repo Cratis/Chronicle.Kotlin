@@ -147,7 +147,8 @@ and the idempotency keys every call carries.
 Doing it takes two steps: register the service with its write operations, then
 point the read model at them. Writing needs a kernel with external service
 sinks; use Chronicle 19.281.0 or later, which accepts the registration of a read
-model stored in an external service.
+model stored in an external service. Stating idempotency per operation, and the
+derived replay below, need a kernel that has it (the release after 19.281.0).
 
 The kernel refuses a read model stored in a service it does not know, so the
 service has to be registered **before** the read model. Automatic registration
@@ -164,6 +165,29 @@ store.externalServices.register("customers-api") { /* as below */ }
 store.registerAll() // the read models stored in the service
 ```
 
+### Idempotent operations, the idempotency key and replay
+
+Replaying a read model into a service is only safe when sending a write again
+leaves the same result. Three things with similar names answer that, and they
+are not the same:
+
+| | What it is | Who decides |
+| --- | --- | --- |
+| **Idempotent operation** | A statement about one write operation: repeating it leaves the same result | You, per operation, when you declare it |
+| **Idempotency key** (`Idempotency-Key` header for HTTP, `idempotency-key` metadata for gRPC) | The mechanism: a stable key Chronicle sends with every write, the same one for the same write each time, so a service can recognize a repeat | Chronicle always sends it; the service chooses whether to honor it |
+| **Replay policy** (`replay` on the sink) | Whether the observer that writes the read model may be replayed | You, on the read model. It can only *narrow* what the operations allow |
+
+Declaring an operation idempotent is how you say the service honors the key, or
+that the write is naturally repeatable, such as a `PUT` that replaces the whole
+resource. It changes nothing in what Chronicle sends. A `POST` that creates a new
+resource every time and ignores the key is *not* idempotent, however it is
+declared.
+
+An HTTP operation that states nothing follows its verb (RFC 9110): `GET`, `PUT`,
+`DELETE`, `HEAD` and `OPTIONS` are idempotent, `POST` and `PATCH` are not. A gRPC
+method has no verb, so a gRPC write is treated as **not** idempotent unless
+stated, and the client makes you state it.
+
 ### Declare the write operations
 
 `allowWrites()` lets Chronicle write to the service, and the operations are
@@ -172,9 +196,17 @@ instance, `remove` removes one, `read` reads one back. The HTTP and gRPC shapes
 are separate, and an operation of the wrong shape is refused when the service is
 built.
 
-An HTTP operation is a verb (`GET`, `PUT`, `POST`, `PATCH` or `DELETE`) and a
-route relative to the base URL, with `{key}`, or a placeholder such as `{group}`
-for a part of a composite key, where the instance goes.
+An HTTP operation is a verb and a route relative to the base URL, with `{key}`,
+or a placeholder such as `{group}` for a part of a composite key, where the
+instance goes. There is one typed declaration per verb, so the verb and the
+idempotency it implies are one decision:
+
+| Role | Declarations |
+| --- | --- |
+| Upsert | `httpPutUpsert` (idempotent), `httpPostUpsert` and `httpPatchUpsert` (not idempotent unless stated) |
+| Remove | `httpDeleteRemove` (idempotent), `httpPostRemove` (not idempotent unless stated) |
+| Read | `httpGetRead`, `httpPostRead` (a read is always safe to repeat) |
+
 The body is the read model as JSON; `withoutBody()` sends none:
 
 <!-- validate: body needs=store -->
@@ -184,15 +216,35 @@ store.externalServices.register("customers-api") { builder ->
     builder
         .http("https://customers.example.com/api")
         .allowWrites()
-        .httpUpsert("PutCustomer", "PUT", "/customers/{key}") {
+        .httpPutUpsert("PutCustomer", "/customers/{key}") {
             it.withHeader("X-Source", "chronicle")
         }
-        .httpRemove("DeleteCustomer", "DELETE", "/customers/{key}") {
+        .httpDeleteRemove("DeleteCustomer", "/customers/{key}") {
             it.withoutBody()
         }
-        .httpRead("GetCustomer", "GET", "/customers/{key}")
+        .httpGetRead("GetCustomer", "/customers/{key}")
 }
 ```
+
+Where the verb is not the whole story, state it with `idempotent()` or
+`notIdempotent()` in the callback: a `POST` whose service honors the
+`Idempotency-Key` header is idempotent, and a `PUT` that appends is not:
+
+<!-- validate: body needs=store -->
+
+```kotlin
+store.externalServices.register("orders-api") { builder ->
+    builder
+        .http("https://orders.example.com")
+        .allowWrites()
+        .httpPostUpsert("CreateOrder", "/orders/{key}") { it.idempotent() }
+        .httpDeleteRemove("CancelOrder", "/orders/{key}") { it.notIdempotent() }
+        .httpGetRead("GetOrder", "/orders/{key}")
+}
+```
+
+`httpUpsert`, `httpRemove` and `httpRead`, which take the verb as text, keep
+working and follow the same rule: what is not stated follows the verb.
 
 A resource addressed by several values uses a placeholder for each part of the
 composite key, in the path and in the query string. An operation can also shape
@@ -205,13 +257,14 @@ store.externalServices.register("groups-api") { builder ->
     builder
         .http("https://groups.example.com/api")
         .allowWrites()
-        .httpUpsert("PatchMember", "PATCH", "/groups/{group}/users/{user}") {
+        .httpPatchUpsert("PatchMember", "/groups/{group}/users/{user}") {
             it.withPatchBody()
+                .idempotent()
                 .renameProperty("display_name", "DisplayName")
                 .omitProperty("Id")
                 .withEnvironmentValue("password", "MEMBER_PASSWORD")
         }
-        .httpRead("ListMembers", "GET", "/groups/{group}/users") {
+        .httpGetRead("ListMembers", "/groups/{group}/users") {
             it.selectFromResponse("items").matchResponse("id", "{user}")
         }
 }
@@ -219,34 +272,48 @@ store.externalServices.register("groups-api") { builder ->
 
 `withMergePatchBody()` sends a JSON Merge Patch and `withValue` adds a fixed
 value. A patch is computed from what differs between the state the service holds
-and the desired state, over the top level properties. `withEnvironmentValue`
+and the desired state, over the top level properties, so sending it again changes
+nothing, which is why the example above states it `idempotent()`: a `PATCH` is not
+idempotent by its verb. `withEnvironmentValue`
 names an environment variable of the Chronicle server that the value is read
 from when the request is built, so a secret is neither stored in the
 registration nor recorded in an event.
 
 A gRPC operation is a unary method, `package.Service/Method`, and the field of
 the request the key goes in. An upsert can also name the field the read model
-goes in; without it the read model is the request message:
+goes in; without it the read model is the request message. A method has no verb to
+say whether repeating it is safe, so a gRPC write states it with an
+`ExternalServiceIdempotency`:
 
 <!-- validate: body needs=store -->
 
 ```kotlin
+import io.cratis.chronicle.externalServices.ExternalServiceIdempotency
+
 store.externalServices.register("customers-grpc") { builder ->
     builder
         .grpc("https://customers.example.com")
         .allowWrites()
         .grpcUpsert(
-            "PutCustomer", "customers.Customers/Put",
-            keyField = "id", bodyField = "customer"
+            "PutCustomer", "customers.Customers/Put", keyField = "id",
+            idempotency = ExternalServiceIdempotency.Idempotent,
+            bodyField = "customer"
         )
         .grpcRemove(
-            "DeleteCustomer", "customers.Customers/Delete", keyField = "id"
+            "DeleteCustomer", "customers.Customers/Delete", keyField = "id",
+            idempotency = ExternalServiceIdempotency.Idempotent
         )
         .grpcRead(
             "GetCustomer", "customers.Customers/Get", keyField = "id"
         )
 }
 ```
+
+The overloads without an `ExternalServiceIdempotency` are deprecated. They still
+work, for code written before it existed, and the operation is then treated as not
+idempotent, so a sink that uses it cannot be replayed. Java passes every argument,
+as there are no default arguments:
+`grpcUpsert("PutCustomer", "customers.Customers/Put", "id", ExternalServiceIdempotency.Idempotent, "customer")`.
 
 ### Point the read model at the operations
 
@@ -263,15 +330,40 @@ works for a projection's read model and a reducer's:
     upsert = "PutCustomer",
     read = "GetCustomer",
     remove = "DeleteCustomer",
-    replay = ExternalServiceReplay.Allowed,
 )
 data class Customer(val id: String, val name: String)
 ```
 
-`replay` is `Allowed` by default: a replay sends the state again with the same
-idempotency keys. `Disallowed` makes the observer that produces the read model
-non-replayable. A `@Passive` read model has no observer writing it, so it
-ignores the annotation.
+`replay` is a policy that can only narrow what the operations allow, and it has
+three values:
+
+| `replay` | Write operations | Result |
+| --- | --- | --- |
+| `Derived` (the default, not stated) | All idempotent | Replay is allowed |
+| `Derived` | Any not idempotent | The observer is not replayable |
+| `Allowed` | All idempotent | Replay is allowed: a replay sends the state again with the same idempotency keys |
+| `Allowed` | Any not idempotent | **Refused** when the read model is registered |
+| `Disallowed` | Any | The observer that produces the read model is not replayable |
+
+The refusal is the gRPC status `FailedPrecondition` with the reason, which
+reaches you as the failure of the registration, naming the operation: mark it
+idempotent if the service honors the key, or declare replay `Disallowed`.
+`Allowed` is therefore only needed to make the intent explicit, and it is
+checked:
+
+<!-- validate: skip -->
+
+```kotlin
+@ExternalServiceSink(
+    service = "customers-api",
+    upsert = "PutCustomer",
+    read = "GetCustomer",
+    replay = ExternalServiceReplay.Allowed,
+)
+data class CustomerReplayable(val id: String, val name: String)
+```
+
+A `@Passive` read model has no observer writing it, so it ignores the annotation.
 
 To write the same state to more than one service in a declared order, name the
 further services in `then` with `@ExternalServiceSinkThen`. A removal goes the
@@ -308,6 +400,14 @@ the host: the specs register the service as `host.docker.internal`. Docker
 Desktop resolves that name; on Linux start the kernel with
 `--add-host=host.docker.internal:host-gateway`, as the CI workflow does. Set
 `CHRONICLE_INTEGRATION_EXTERNAL_SERVICE_HOST` to use another host name or address.
+
+`ExternalServiceIdempotencyKernelTests` proves the derived replay and the
+refusal of `Allowed` over a write that is not idempotent, so it needs a kernel
+that has per-operation idempotency (the release after 19.281.0; CI pins the image
+in `.github/workflows/build.yml`). Against an unreleased kernel, publish its
+contracts to the local Maven repository and run the build with
+`-PuseMavenLocal=true -PchronicleContractsVersion=<version>`, which resolves
+`io.cratis:chronicle-contracts` from `mavenLocal()` instead of Maven Central.
 
 ## Best practices
 

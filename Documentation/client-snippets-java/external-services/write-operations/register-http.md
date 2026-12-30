@@ -10,15 +10,15 @@ class ExternalServicesWriteOperationsRegisterHttp {
             builder
                 .http("https://customers.example.com/api")
                 .allowWrites()
-                .httpUpsert("PutCustomer", "PUT", "/customers/{key}", operation -> {
+                .httpPutUpsert("PutCustomer", "/customers/{key}", operation -> {
                     operation.withHeader("X-Source", "chronicle");
                     return Unit.INSTANCE;
                 })
-                .httpRemove("DeleteCustomer", "DELETE", "/customers/{key}", operation -> {
+                .httpDeleteRemove("DeleteCustomer", "/customers/{key}", operation -> {
                     operation.withoutBody();
                     return Unit.INSTANCE;
                 })
-                .httpRead("GetCustomer", "GET", "/customers/{key}", operation -> Unit.INSTANCE);
+                .httpGetRead("GetCustomer", "/customers/{key}", operation -> Unit.INSTANCE);
         });
     }
 }
