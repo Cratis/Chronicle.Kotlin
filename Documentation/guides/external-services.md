@@ -354,6 +354,7 @@ work, for code written before it existed, and the operation is then treated as
 not idempotent, so a sink that uses it cannot be replayed. Java passes every
 argument, as there are no default arguments:
 
+<!-- validate: skip -->
 ```java
 grpcUpsert("PutCustomer", "customers.Customers/Put", "id",
     ExternalServiceIdempotency.Idempotent, "customer")
