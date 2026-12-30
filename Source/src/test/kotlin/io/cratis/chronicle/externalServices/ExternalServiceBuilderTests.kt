@@ -275,7 +275,6 @@ class ExternalServiceBuilderTests {
                     .renameProperty("display_name", "DisplayName")
                     .omitProperty("Id")
                     .withValue("source", "chronicle")
-                    .withEnvironmentValue("password", "MEMBER_PASSWORD")
             }
             .httpRead("ListMembers", "get", "/groups/{group}/members") {
                 it.selectFromResponse("items").matchResponse("id", "{member}")
@@ -288,7 +287,7 @@ class ExternalServiceBuilderTests {
         assertEquals(Externalservices.ExternalServiceOperationBody.Patch, patch.body)
         assertEquals(mapOf("display_name" to "DisplayName"), patch.bodyMapMap)
         assertEquals(listOf("Id"), patch.bodyOmitList)
-        assertEquals(mapOf("source" to "chronicle", "password" to "{env:MEMBER_PASSWORD}"), patch.bodyValuesMap)
+        assertEquals(mapOf("source" to "chronicle"), patch.bodyValuesMap)
         val list = operations.getValue("ListMembers")
         assertEquals("items", list.responsePath)
         assertEquals(mapOf("id" to "{member}"), list.responseMatchMap)
@@ -413,5 +412,82 @@ class ExternalServiceBuilderTests {
         val error = assertThrows<IllegalStateException> { build(builder, "Customers") }
 
         assertTrue(error.message!!.contains("{key}"))
+    }
+
+    @Test
+    fun `an operation declares the stored secrets it uses for headers and body properties`() {
+        val definition = ExternalServiceBuilder()
+            .http("https://api.example.com")
+            .allowWrites()
+            .httpPutUpsert("PutOrder", "/orders/{key}") {
+                it.withSecretHeader("X-Api-Key", "orders-api-key")
+                    .withSecretHeader("X-Customer-Token", "customer-{key}-token")
+                    .withSecretValue("client_secret", "orders-client-secret")
+                    .withHeader("X-Plain", "visible")
+            }
+            .httpDeleteRemove("DeleteOrder", "/orders/{key}") { it.withoutBody().withSecretHeader("X-Api-Key", "orders-api-key") }
+            .let { (it as ExternalServiceBuilder).build("orders", "orders") }
+
+        val operations = definition.endpoint.writes.operationsMap
+        val put = operations.getValue("PutOrder")
+        assertEquals(mapOf("X-Api-Key" to "orders-api-key", "X-Customer-Token" to "customer-{key}-token"), put.headerSecretsMap)
+        assertEquals(mapOf("client_secret" to "orders-client-secret"), put.bodySecretsMap)
+        assertEquals(mapOf("X-Plain" to "visible"), put.headersMap)
+        assertTrue(put.bodyValuesMap.isEmpty())
+        assertEquals(mapOf("X-Api-Key" to "orders-api-key"), operations.getValue("DeleteOrder").headerSecretsMap)
+        assertTrue(operations.getValue("DeleteOrder").bodySecretsMap.isEmpty())
+    }
+
+    @Test
+    fun `an operation without secrets declares none`() {
+        val definition = ExternalServiceBuilder()
+            .http("https://api.example.com")
+            .allowWrites()
+            .httpPutUpsert("PutOrder", "/orders/{key}")
+            .let { (it as ExternalServiceBuilder).build("orders", "orders") }
+
+        val put = definition.endpoint.writes.operationsMap.getValue("PutOrder")
+        assertTrue(put.headerSecretsMap.isEmpty())
+        assertTrue(put.bodySecretsMap.isEmpty())
+    }
+
+    @Test
+    fun `a managed identity is carried in its own field with the scope and client id`() {
+        val definition = ExternalServiceBuilder()
+            .http("https://orders.example.com")
+            .withManagedIdentity("api://orders/.default", "client-id")
+            .let { (it as ExternalServiceBuilder).build("orders", "orders") }
+
+        val http = definition.endpoint.http
+        assertEquals("api://orders/.default", http.managedIdentity.scope)
+        assertEquals("client-id", http.managedIdentity.clientId)
+        assertFalse(http.hasAuthorization())
+    }
+
+    @Test
+    fun `the system assigned managed identity has no client id`() {
+        val definition = ExternalServiceBuilder()
+            .http("https://orders.example.com")
+            .withManagedIdentity("api://orders/.default")
+            .let { (it as ExternalServiceBuilder).build("orders", "orders") }
+
+        assertEquals("", definition.endpoint.http.managedIdentity.clientId)
+    }
+
+    @Test
+    fun `the last authorization wins over a managed identity`() {
+        val definition = ExternalServiceBuilder()
+            .http("https://orders.example.com")
+            .withManagedIdentity("api://orders/.default")
+            .withBearerToken("token")
+            .let { (it as ExternalServiceBuilder).build("orders", "orders") }
+
+        assertFalse(definition.endpoint.http.hasManagedIdentity())
+        assertEquals("token", definition.endpoint.http.authorization.value1.token)
+    }
+
+    @Test
+    fun `a managed identity without a scope is refused`() {
+        assertThrows<IllegalArgumentException> { ExternalServiceBuilder().http("https://orders.example.com").withManagedIdentity(" ") }
     }
 }

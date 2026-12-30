@@ -262,7 +262,6 @@ store.externalServices.register("groups-api") { builder ->
                 .idempotent()
                 .renameProperty("display_name", "DisplayName")
                 .omitProperty("Id")
-                .withEnvironmentValue("password", "MEMBER_PASSWORD")
         }
         .httpGetRead("ListMembers", "/groups/{group}/users") {
             it.selectFromResponse("items").matchResponse("id", "{user}")
@@ -274,10 +273,8 @@ store.externalServices.register("groups-api") { builder ->
 value. A patch is computed from what differs between the state the service holds
 and the desired state, over the top level properties, so sending it again changes
 nothing, which is why the example above states it `idempotent()`: a `PATCH` is not
-idempotent by its verb. `withEnvironmentValue`
-names an environment variable of the Chronicle server that the value is read
-from when the request is built, so a secret is neither stored in the
-registration nor recorded in an event.
+idempotent by its verb. A secret does not belong in the registration: see
+[Stored secrets](#stored-secrets).
 
 A gRPC operation is a unary method, `package.Service/Method`, and the field of
 the request the key goes in. An upsert can also name the field the read model

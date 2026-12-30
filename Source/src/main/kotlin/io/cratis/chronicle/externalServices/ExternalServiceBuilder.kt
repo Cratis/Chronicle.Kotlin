@@ -118,6 +118,12 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
         return this
     }
 
+    override fun withManagedIdentity(scope: String, clientId: String): IExternalServiceBuilder {
+        require(scope.isNotBlank()) { "A managed identity needs the scope the token is requested for" }
+        authorization = Authorization.ManagedIdentity(clientId, scope)
+        return this
+    }
+
     override fun withHeader(key: String, value: String): IExternalServiceBuilder {
         headers[key] = value
         return this
@@ -170,6 +176,8 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
                             .setToken(auth.token)
                             .build()
                     )
+                    // Carried beside the oneOf, in its own field, handled below.
+                    is Authorization.ManagedIdentity -> oneOfBuilder
                     is Authorization.OAuth -> oneOfBuilder.setValue2(
                         Externalservices.OAuthAuthorization.newBuilder()
                             .setAuthority(auth.authority)
@@ -179,7 +187,16 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
                             .build()
                     )
                 }
-                httpBuilder.setAuthorization(oneOfBuilder.build())
+                if (auth is Authorization.ManagedIdentity) {
+                    httpBuilder.setManagedIdentity(
+                        Externalservices.ManagedIdentityAuthorization.newBuilder()
+                            .setClientId(auth.clientId)
+                            .setScope(auth.scope)
+                            .build()
+                    )
+                } else {
+                    httpBuilder.setAuthorization(oneOfBuilder.build())
+                }
             }
 
             endpointBuilder.setHttp(httpBuilder.build())
@@ -310,6 +327,7 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
         // Final here, so the data classes below do not generate a toString that prints credentials.
         final override fun toString(): String = "${this::class.simpleName}(redacted)"
 
+        data class ManagedIdentity(val clientId: String, val scope: String) : Authorization()
         data class Basic(val username: String, val password: String) : Authorization()
         data class Bearer(val token: String) : Authorization()
         data class OAuth(

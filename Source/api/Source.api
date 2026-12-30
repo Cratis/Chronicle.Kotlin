@@ -92,6 +92,7 @@ public final class io/cratis/chronicle/EventStore : io/cratis/chronicle/IEventSt
 	public fun getReactors ()Lio/cratis/chronicle/observation/IReactorsService;
 	public fun getReadModels ()Lio/cratis/chronicle/readModels/IReadModelsService;
 	public fun getReducers ()Lio/cratis/chronicle/observation/IReducersService;
+	public fun getSecrets ()Lio/cratis/chronicle/secrets/ISecrets;
 	public fun getSeeding ()Lio/cratis/chronicle/seeding/IEventSeedingService;
 	public fun getUnitOfWorkManager ()Lio/cratis/chronicle/transactions/UnitOfWorkManager;
 	public fun getWebhooks ()Lio/cratis/chronicle/webhooks/IWebhooksService;
@@ -178,10 +179,15 @@ public abstract interface class io/cratis/chronicle/IEventStore {
 	public abstract fun getReactors ()Lio/cratis/chronicle/observation/IReactorsService;
 	public abstract fun getReadModels ()Lio/cratis/chronicle/readModels/IReadModelsService;
 	public abstract fun getReducers ()Lio/cratis/chronicle/observation/IReducersService;
+	public fun getSecrets ()Lio/cratis/chronicle/secrets/ISecrets;
 	public abstract fun getSeeding ()Lio/cratis/chronicle/seeding/IEventSeedingService;
 	public abstract fun getUnitOfWorkManager ()Lio/cratis/chronicle/transactions/UnitOfWorkManager;
 	public abstract fun getWebhooks ()Lio/cratis/chronicle/webhooks/IWebhooksService;
 	public abstract fun registerAll (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class io/cratis/chronicle/IEventStore$DefaultImpls {
+	public static fun getSecrets (Lio/cratis/chronicle/IEventStore;)Lio/cratis/chronicle/secrets/ISecrets;
 }
 
 public abstract interface annotation class io/cratis/chronicle/Subject : java/lang/annotation/Annotation {
@@ -877,6 +883,7 @@ public final class io/cratis/chronicle/connection/ChronicleServices {
 	public final fun getReadModelExplorer ()LCratis/Chronicle/Contracts/ReadModelExplorer/ReadModelExplorerGrpcKt$ReadModelExplorerCoroutineStub;
 	public final fun getReadModels ()LCratis/Chronicle/Contracts/ReadModels/ReadModelsGrpcKt$ReadModelsCoroutineStub;
 	public final fun getReducers ()LCratis/Chronicle/Contracts/Observation/Reducers/ReducersGrpcKt$ReducersCoroutineStub;
+	public final fun getSecrets ()LCratis/Chronicle/Contracts/Secrets/SecretsGrpcKt$SecretsCoroutineStub;
 	public final fun getWebhooks ()LCratis/Chronicle/Contracts/Observation/Webhooks/WebhooksGrpcKt$WebhooksCoroutineStub;
 	public final fun setAdvertisedCapabilities (Lkotlin/jvm/functions/Function0;)V
 }
@@ -2517,6 +2524,7 @@ public final class io/cratis/chronicle/externalServices/ExternalServiceBuilder :
 	public fun withGrpcDescriptorSetFile (Ljava/nio/file/Path;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withGrpcReflection ()Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withManagedIdentity (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withOption (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
@@ -2545,10 +2553,11 @@ public final class io/cratis/chronicle/externalServices/HttpOperationBuilder : i
 	public fun omitProperty (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public fun renameProperty (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public fun selectFromResponse (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
-	public fun withEnvironmentValue (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public fun withMergePatchBody ()Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public fun withPatchBody ()Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public fun withSecretHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public fun withSecretValue (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public fun withValue (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public fun withoutBody ()Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 }
@@ -2594,6 +2603,8 @@ public abstract interface class io/cratis/chronicle/externalServices/IExternalSe
 	public fun withGrpcDescriptorSetFile (Ljava/nio/file/Path;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withGrpcReflection ()Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public fun withManagedIdentity (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static synthetic fun withManagedIdentity$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public fun withOAuth (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public abstract fun withOption (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
@@ -2633,6 +2644,8 @@ public final class io/cratis/chronicle/externalServices/IExternalServiceBuilder$
 	public static fun withGrpcDescriptorSet (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;[B)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public static fun withGrpcDescriptorSetFile (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/nio/file/Path;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public static fun withGrpcReflection (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static fun withManagedIdentity (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
+	public static synthetic fun withManagedIdentity$default (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 	public static fun withOAuth (Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IExternalServiceBuilder;
 }
 
@@ -2647,10 +2660,11 @@ public abstract interface class io/cratis/chronicle/externalServices/IHttpOperat
 	public abstract fun omitProperty (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public abstract fun renameProperty (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public abstract fun selectFromResponse (Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
-	public abstract fun withEnvironmentValue (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public abstract fun withHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public abstract fun withMergePatchBody ()Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public abstract fun withPatchBody ()Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public fun withSecretHeader (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public fun withSecretValue (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public abstract fun withValue (Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public abstract fun withoutBody ()Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 }
@@ -2658,6 +2672,8 @@ public abstract interface class io/cratis/chronicle/externalServices/IHttpOperat
 public final class io/cratis/chronicle/externalServices/IHttpOperationBuilder$DefaultImpls {
 	public static fun idempotent (Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 	public static fun notIdempotent (Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public static fun withSecretHeader (Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
+	public static fun withSecretValue (Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;Ljava/lang/String;Ljava/lang/String;)Lio/cratis/chronicle/externalServices/IHttpOperationBuilder;
 }
 
 public final class io/cratis/chronicle/geospatial/LineString {
@@ -3382,6 +3398,13 @@ public final class io/cratis/chronicle/java/ReadModelsJavaBridge {
 public final class io/cratis/chronicle/java/ReducersServiceJavaBridge {
 	public static final field INSTANCE Lio/cratis/chronicle/java/ReducersServiceJavaBridge;
 	public static final fun register (Lio/cratis/chronicle/observation/IReducersService;Ljava/lang/Object;)Lkotlinx/coroutines/Job;
+}
+
+public final class io/cratis/chronicle/java/SecretsJavaBridge {
+	public static final field INSTANCE Lio/cratis/chronicle/java/SecretsJavaBridge;
+	public static final fun list (Lio/cratis/chronicle/secrets/ISecrets;)Ljava/util/List;
+	public static final fun remove (Lio/cratis/chronicle/secrets/ISecrets;Ljava/lang/String;Lio/cratis/chronicle/secrets/SecretStoreScope;)Z
+	public static final fun set (Lio/cratis/chronicle/secrets/ISecrets;Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/secrets/SecretStoreScope;)V
 }
 
 public final class io/cratis/chronicle/java/TransactionalEventSequenceJavaBridge {
@@ -5772,6 +5795,52 @@ public abstract interface annotation class io/cratis/chronicle/schemas/JsonSchem
 
 public final class io/cratis/chronicle/schemas/SelfReferencingJsonSchemaType : java/lang/Exception {
 	public fun <init> (Lkotlin/reflect/KClass;)V
+}
+
+public abstract interface class io/cratis/chronicle/secrets/ISecrets {
+	public abstract fun list (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun remove (Ljava/lang/String;Lio/cratis/chronicle/secrets/SecretStoreScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun remove$default (Lio/cratis/chronicle/secrets/ISecrets;Ljava/lang/String;Lio/cratis/chronicle/secrets/SecretStoreScope;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public abstract fun set (Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/secrets/SecretStoreScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun set$default (Lio/cratis/chronicle/secrets/ISecrets;Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/secrets/SecretStoreScope;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class io/cratis/chronicle/secrets/ISecrets$DefaultImpls {
+	public static synthetic fun remove$default (Lio/cratis/chronicle/secrets/ISecrets;Ljava/lang/String;Lio/cratis/chronicle/secrets/SecretStoreScope;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun set$default (Lio/cratis/chronicle/secrets/ISecrets;Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/secrets/SecretStoreScope;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class io/cratis/chronicle/secrets/SecretDescription {
+	public fun <init> (Ljava/lang/String;Lio/cratis/chronicle/secrets/SecretStoreScope;Ljava/lang/String;Ljava/time/OffsetDateTime;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lio/cratis/chronicle/secrets/SecretStoreScope;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/time/OffsetDateTime;
+	public final fun copy (Ljava/lang/String;Lio/cratis/chronicle/secrets/SecretStoreScope;Ljava/lang/String;Ljava/time/OffsetDateTime;)Lio/cratis/chronicle/secrets/SecretDescription;
+	public static synthetic fun copy$default (Lio/cratis/chronicle/secrets/SecretDescription;Ljava/lang/String;Lio/cratis/chronicle/secrets/SecretStoreScope;Ljava/lang/String;Ljava/time/OffsetDateTime;ILjava/lang/Object;)Lio/cratis/chronicle/secrets/SecretDescription;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModified ()Ljava/time/OffsetDateTime;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getNamespace ()Ljava/lang/String;
+	public final fun getScope ()Lio/cratis/chronicle/secrets/SecretStoreScope;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class io/cratis/chronicle/secrets/SecretStoreScope : java/lang/Enum {
+	public static final field EventStore Lio/cratis/chronicle/secrets/SecretStoreScope;
+	public static final field Global Lio/cratis/chronicle/secrets/SecretStoreScope;
+	public static final field Namespace Lio/cratis/chronicle/secrets/SecretStoreScope;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lio/cratis/chronicle/secrets/SecretStoreScope;
+	public static fun values ()[Lio/cratis/chronicle/secrets/SecretStoreScope;
+}
+
+public final class io/cratis/chronicle/secrets/Secrets : io/cratis/chronicle/secrets/ISecrets {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;LCratis/Chronicle/Contracts/Secrets/SecretsGrpcKt$SecretsCoroutineStub;)V
+	public fun list (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun remove (Ljava/lang/String;Lio/cratis/chronicle/secrets/SecretStoreScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun set (Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/secrets/SecretStoreScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class io/cratis/chronicle/seeding/EventSeedEntry {

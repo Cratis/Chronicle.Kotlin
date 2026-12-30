@@ -55,13 +55,26 @@ interface IHttpOperationBuilder {
     fun withValue(serviceName: String, value: String): IHttpOperationBuilder
 
     /**
-     * Adds a property whose value the kernel reads from its own environment variable when the request is built, so a
-     * secret is neither stored in the registration nor recorded in an event.
+     * Sends a header whose value is a stored secret, resolved by the kernel when the request is built, so the value is
+     * neither in the registration nor in an event. Store it first with [io.cratis.chronicle.secrets.ISecrets.set];
+     * registering a service that names a secret that is not stored is refused. The secret name may hold `{key}`, or a
+     * placeholder for a part of a composite key, so every instance can use its own secret.
+     *
+     * @param header The header name.
+     * @param secretName The name of the stored secret.
+     */
+    fun withSecretHeader(header: String, secretName: String): IHttpOperationBuilder =
+        throw UnsupportedOperationException("This HTTP operation builder does not support stored secrets")
+
+    /**
+     * Adds a request body property whose value is a stored secret, resolved by the kernel when the request is built.
+     * See [withSecretHeader].
      *
      * @param serviceName The property name the service expects.
-     * @param environmentVariable The environment variable of the Chronicle server.
+     * @param secretName The name of the stored secret.
      */
-    fun withEnvironmentValue(serviceName: String, environmentVariable: String): IHttpOperationBuilder
+    fun withSecretValue(serviceName: String, secretName: String): IHttpOperationBuilder =
+        throw UnsupportedOperationException("This HTTP operation builder does not support stored secrets")
 
     /**
      * Says where in the response the instance is, or the list that holds it, as a dot separated path such as `items`.

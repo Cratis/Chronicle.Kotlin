@@ -14,6 +14,7 @@ import io.cratis.chronicle.externalServices.IExternalServicesService
 import io.cratis.chronicle.identities.IIdentityManagerService
 import io.cratis.chronicle.jobs.IJobsService
 import io.cratis.chronicle.namespaces.INamespacesService
+import io.cratis.chronicle.secrets.ISecrets
 import io.cratis.chronicle.captures.ICapturesService
 import io.cratis.chronicle.observation.IFailedPartitions
 import io.cratis.chronicle.observation.IObservers
@@ -67,6 +68,12 @@ interface IEventStore {
      * connect; reach for this when the declaration is not known at build time.
      */
     val captures: ICapturesService
+
+    /**
+     * The write-only secret store of the kernel: set a secret here and name it from an external service operation.
+     */
+    val secrets: ISecrets
+        get() = throw UnsupportedOperationException("This event store does not support the secret store")
 
     /**
      * Gets a non-default [IEventSequence] by its [id].

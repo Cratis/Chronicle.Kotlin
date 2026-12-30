@@ -98,6 +98,17 @@ interface IExternalServiceBuilder {
         }
 
     /**
+     * Configures managed identity authorization for an HTTP endpoint: the kernel acquires the token with its own
+     * identity, for the scope, so no credential is registered. It works only for an identity, scope and host the
+     * operator approved in the kernel's `ExternalServices:ManagedIdentity` configuration.
+     *
+     * @param scope The scope the token is requested for, for example `api://<application-id>/.default`.
+     * @param clientId The client id of a user-assigned managed identity. Leave empty for the system-assigned identity.
+     */
+    fun withManagedIdentity(scope: String, clientId: String = ""): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support managed identity")
+
+    /**
      * Adds a header to send with every HTTP request.
      *
      * @param key The header key.
