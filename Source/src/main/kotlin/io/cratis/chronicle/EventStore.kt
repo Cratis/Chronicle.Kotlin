@@ -325,7 +325,7 @@ class EventStore internal constructor(
         }
 
     override val secrets: ISecrets by lazy {
-        Secrets(name, namespace, services.secrets)
+        Secrets(name, namespace, services.secrets, ::ensureEventStore)
     }
 
     override val captures: ICapturesService by lazy {

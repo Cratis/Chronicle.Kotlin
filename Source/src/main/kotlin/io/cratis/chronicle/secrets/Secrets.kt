@@ -12,11 +12,13 @@ import java.time.OffsetDateTime
  * @param eventStoreName The event store.
  * @param namespaceName The namespace of the client, used for [SecretStoreScope.Namespace].
  * @param stub The kernel's secrets service.
+ * @param ensureEventStore Makes sure the event store exists before a secret is stored in it.
  */
 class Secrets(
     private val eventStoreName: String,
     private val namespaceName: String,
-    private val stub: SecretsGrpcKt.SecretsCoroutineStub
+    private val stub: SecretsGrpcKt.SecretsCoroutineStub,
+    private val ensureEventStore: suspend () -> Unit = {}
 ) : ISecrets {
     override suspend fun set(name: String, value: String, scope: SecretStoreScope) {
         if (scope == SecretStoreScope.Global) {
@@ -27,6 +29,7 @@ class Secrets(
             return
         }
 
+        ensureEventStore()
         val result = stub.setSecret(
             SecretsOuterClass.SetSecretRequest.newBuilder()
                 .setEventStore(eventStoreName)

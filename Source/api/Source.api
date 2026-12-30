@@ -5837,7 +5837,8 @@ public final class io/cratis/chronicle/secrets/SecretStoreScope : java/lang/Enum
 }
 
 public final class io/cratis/chronicle/secrets/Secrets : io/cratis/chronicle/secrets/ISecrets {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;LCratis/Chronicle/Contracts/Secrets/SecretsGrpcKt$SecretsCoroutineStub;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;LCratis/Chronicle/Contracts/Secrets/SecretsGrpcKt$SecretsCoroutineStub;Lkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;LCratis/Chronicle/Contracts/Secrets/SecretsGrpcKt$SecretsCoroutineStub;Lkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun list (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun remove (Ljava/lang/String;Lio/cratis/chronicle/secrets/SecretStoreScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun set (Ljava/lang/String;Ljava/lang/String;Lio/cratis/chronicle/secrets/SecretStoreScope;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
