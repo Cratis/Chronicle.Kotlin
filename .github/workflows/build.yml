@@ -41,7 +41,7 @@ jobs:
     # A development kernel (MongoDB included) that the kernel-backed specifications run against.
     services:
       chronicle:
-        image: cratis/chronicle:19.281.0-development
+        image: cratis/chronicle:19.283.0-development
         ports:
           - 35000:35000
         # The external service specs run a local server the kernel calls back; the container reaches it

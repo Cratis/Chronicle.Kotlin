@@ -1,6 +1,7 @@
 ```java
 import io.cratis.chronicle.EventStore;
 
+import io.cratis.chronicle.externalServices.ExternalServiceIdempotency;
 import io.cratis.chronicle.java.ExternalServicesServiceJavaBridge;
 
 class ExternalServicesWriteOperationsRegisterGrpc {
@@ -9,8 +10,8 @@ class ExternalServicesWriteOperationsRegisterGrpc {
             builder
                 .grpc("https://customers.example.com")
                 .allowWrites()
-                .grpcUpsert("PutCustomer", "customers.Customers/Put", "id", "customer")
-                .grpcRemove("DeleteCustomer", "customers.Customers/Delete", "id")
+                .grpcUpsert("PutCustomer", "customers.Customers/Put", "id", ExternalServiceIdempotency.Idempotent, "customer")
+                .grpcRemove("DeleteCustomer", "customers.Customers/Delete", "id", ExternalServiceIdempotency.Idempotent)
                 .grpcRead("GetCustomer", "customers.Customers/Get", "id");
         });
     }

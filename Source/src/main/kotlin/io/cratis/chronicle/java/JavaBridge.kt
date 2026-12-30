@@ -23,6 +23,9 @@ import io.cratis.chronicle.eventSequences.concurrency.ConcurrencyScopeBuilder
 import io.cratis.chronicle.eventStoreSubscriptions.IEventStoreSubscriptionsService
 import io.cratis.chronicle.eventStoreSubscriptions.IEventStoreSubscriptionBuilder
 import io.cratis.chronicle.externalServices.IExternalServicesService
+import io.cratis.chronicle.secrets.ISecrets
+import io.cratis.chronicle.secrets.SecretDescription
+import io.cratis.chronicle.secrets.SecretStoreScope
 import io.cratis.chronicle.externalServices.IExternalServiceBuilder
 import io.cratis.chronicle.identities.IIdentityManagerService
 import io.cratis.chronicle.jobs.IJobsService
@@ -648,6 +651,23 @@ object ExternalServicesServiceJavaBridge {
     fun register(service: IExternalServicesService, name: String, configure: java.util.function.Consumer<IExternalServiceBuilder>) {
         runBlocking { service.register(name) { configure.accept(it) } }
     }
+}
+
+/**
+ * Java-friendly bridge for the write-only secret store.
+ */
+object SecretsJavaBridge {
+    @JvmStatic
+    fun set(service: ISecrets, name: String, value: String, scope: SecretStoreScope) {
+        runBlocking { service.set(name, value, scope) }
+    }
+
+    @JvmStatic
+    fun remove(service: ISecrets, name: String, scope: SecretStoreScope): Boolean =
+        runBlocking { service.remove(name, scope) }
+
+    @JvmStatic
+    fun list(service: ISecrets): List<SecretDescription> = runBlocking { service.list() }
 }
 
 /**

@@ -168,7 +168,7 @@ class HttpExternalServiceSinkKernelTests {
                 var observers = observersOf(storeName)
                 eventually {
                     observers = observersOf(storeName)
-                    observers.size >= 2
+                    listOf("HttpSinkNoReplayCustomer", "HttpSinkProjectedCustomer").all { model -> observers.any { it.id.contains(model) } }
                 }
                 val noReplay = observers.single { it.id.contains("HttpSinkNoReplayCustomer") }
                 val replayable = observers.single { it.id.contains("HttpSinkProjectedCustomer") }

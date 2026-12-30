@@ -196,6 +196,7 @@ class ReadModelsService(
                         when (externalService.replay) {
                             ExternalServiceReplay.Allowed -> Readmodels.ExternalServiceReplay.Allowed
                             ExternalServiceReplay.Disallowed -> Readmodels.ExternalServiceReplay.Disallowed
+                            ExternalServiceReplay.Derived -> Readmodels.ExternalServiceReplay.Derived
                         }
                     )
                     .build()

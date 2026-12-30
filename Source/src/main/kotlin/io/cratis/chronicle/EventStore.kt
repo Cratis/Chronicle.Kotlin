@@ -47,6 +47,8 @@ import io.cratis.chronicle.jobs.JobsService
 import io.cratis.chronicle.eventSequences.IEventLog
 import io.cratis.chronicle.namespaces.INamespacesService
 import io.cratis.chronicle.namespaces.NamespacesService
+import io.cratis.chronicle.secrets.ISecrets
+import io.cratis.chronicle.secrets.Secrets
 import io.cratis.chronicle.webhooks.IWebhooksService
 import io.cratis.chronicle.webhooks.WebhooksService
 import io.cratis.chronicle.java.BlockingReactorMethodArgumentResolver
@@ -321,6 +323,10 @@ class EventStore internal constructor(
                 )
             }
         }
+
+    override val secrets: ISecrets by lazy {
+        Secrets(name, namespace, services.secrets, ::ensureEventStore)
+    }
 
     override val captures: ICapturesService by lazy {
         CapturesService(name, services.captures, namespace)

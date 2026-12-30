@@ -215,8 +215,8 @@ class GrpcExternalServiceSinkKernelTests {
                             .grpc("http://$kernelFacingHost:${service.port}")
                             .withGrpcDescriptorSet(service.descriptorSet)
                             .allowWrites()
-                            .grpcUpsert("PutAccount", "accounts.Accounts/Put", keyField = "id", bodyField = "account")
-                            .grpcRemove("DeleteAccount", "accounts.Accounts/Delete", keyField = "id")
+                            .grpcUpsert("PutAccount", "accounts.Accounts/Put", keyField = "id", idempotency = ExternalServiceIdempotency.Idempotent, bodyField = "account")
+                            .grpcRemove("DeleteAccount", "accounts.Accounts/Delete", keyField = "id", idempotency = ExternalServiceIdempotency.Idempotent)
                             .grpcRead("GetAccount", "accounts.Accounts/Get", keyField = "id")
                     }
                 }

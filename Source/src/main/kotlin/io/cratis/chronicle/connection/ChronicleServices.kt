@@ -31,6 +31,7 @@ import Cratis.Chronicle.Contracts.Projections.ProjectionsGrpcKt
 import Cratis.Chronicle.Contracts.ReadModelExplorer.ReadModelExplorerGrpcKt
 import Cratis.Chronicle.Contracts.ReadModels.MaterializedReadModelsGrpcKt
 import Cratis.Chronicle.Contracts.ReadModels.ReadModelsGrpcKt
+import Cratis.Chronicle.Contracts.Secrets.SecretsGrpcKt
 import Cratis.Chronicle.Contracts.Seeding.EventSeedingGrpcKt
 import io.cratis.chronicle.observation.MultiplexedObservation
 import kotlinx.coroutines.flow.Flow
@@ -94,6 +95,8 @@ class ChronicleServices(channel: io.grpc.Channel) {
         PatternsGrpcKt.PatternsCoroutineStub(channel)
     val branches: BranchesGrpcKt.BranchesCoroutineStub =
         BranchesGrpcKt.BranchesCoroutineStub(channel)
+    val secrets: SecretsGrpcKt.SecretsCoroutineStub =
+        SecretsGrpcKt.SecretsCoroutineStub(channel)
 
     /**
      * Who this client registers projections as, so the kernel can say when it has applied them. Empty when the program

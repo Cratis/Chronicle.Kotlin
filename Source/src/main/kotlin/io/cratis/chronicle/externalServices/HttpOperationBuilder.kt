@@ -22,8 +22,21 @@ class HttpOperationBuilder(
     private val bodyMap = linkedMapOf<String, String>()
     private val bodyOmit = mutableListOf<String>()
     private val bodyValues = linkedMapOf<String, String>()
+    private val headerSecrets = linkedMapOf<String, String>()
+    private val bodySecrets = linkedMapOf<String, String>()
+    private var idempotency = Externalservices.ExternalServiceOperationIdempotency.Unspecified
     private var responsePath = ""
     private val responseMatch = linkedMapOf<String, String>()
+
+    override fun idempotent(): IHttpOperationBuilder {
+        idempotency = Externalservices.ExternalServiceOperationIdempotency.Idempotent
+        return this
+    }
+
+    override fun notIdempotent(): IHttpOperationBuilder {
+        idempotency = Externalservices.ExternalServiceOperationIdempotency.NotIdempotent
+        return this
+    }
 
     override fun withHeader(key: String, value: String): IHttpOperationBuilder {
         headers[key] = value
@@ -60,8 +73,15 @@ class HttpOperationBuilder(
         return this
     }
 
-    override fun withEnvironmentValue(serviceName: String, environmentVariable: String): IHttpOperationBuilder =
-        withValue(serviceName, "{env:$environmentVariable}")
+    override fun withSecretHeader(header: String, secretName: String): IHttpOperationBuilder {
+        headerSecrets[header] = secretName
+        return this
+    }
+
+    override fun withSecretValue(serviceName: String, secretName: String): IHttpOperationBuilder {
+        bodySecrets[serviceName] = secretName
+        return this
+    }
 
     override fun selectFromResponse(path: String): IHttpOperationBuilder {
         responsePath = path
@@ -86,5 +106,8 @@ class HttpOperationBuilder(
             .putAllBodyValues(bodyValues)
             .setResponsePath(responsePath)
             .putAllResponseMatch(responseMatch)
+            .setIdempotency(idempotency)
+            .putAllHeaderSecrets(headerSecrets)
+            .putAllBodySecrets(bodySecrets)
             .build()
 }
