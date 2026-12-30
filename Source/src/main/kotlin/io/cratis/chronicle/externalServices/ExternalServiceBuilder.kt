@@ -177,7 +177,7 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
                             .build()
                     )
                     // Carried beside the oneOf, in its own field, handled below.
-                    is Authorization.ManagedIdentity -> oneOfBuilder
+                    is Authorization.ManagedIdentity -> Unit
                     is Authorization.OAuth -> oneOfBuilder.setValue2(
                         Externalservices.OAuthAuthorization.newBuilder()
                             .setAuthority(auth.authority)

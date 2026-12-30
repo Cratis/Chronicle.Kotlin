@@ -63,7 +63,7 @@ data class IdemAllowedAppendingOrder(val id: String = "", val name: String = "")
 data class IdemAllowedUnstatedGrpcAccount(val id: String = "", val name: String = "")
 
 /**
- * Per-operation idempotency against a real kernel that has it (19.282.0 or later): what the kernel derives for a sink
+ * Per-operation idempotency against a real kernel that has it (19.283.0 or later): what the kernel derives for a sink
  * that states no replay, and what it refuses when replay is stated allowed over a write that is not idempotent.
  */
 class ExternalServiceIdempotencyKernelTests {

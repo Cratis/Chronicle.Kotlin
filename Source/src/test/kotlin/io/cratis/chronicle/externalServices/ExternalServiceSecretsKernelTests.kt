@@ -33,7 +33,7 @@ data class PagedFeedItemObserved(val name: String)
 
 /**
  * The write-only secret store, stored secrets in HTTP operations and paged capture sources against a real kernel that
- * has them (the release after 19.281.0).
+ * has them (Chronicle 19.283.0 or later).
  */
 class ExternalServiceSecretsKernelTests {
     private fun storeName() = "Secrets${UUID.randomUUID().toString().replace("-", "").take(12)}"

@@ -87,7 +87,7 @@ override val declaration = """
 target of the `Link` header). `pages` is capped by the kernel's `Captures:MaximumPages`;
 reaching it with more pages remaining fails the poll instead of reading a truncated
 list, and it needs `paging`. These settings are for HTTP external services and need a
-kernel released after 19.281.0.
+kernel of Chronicle 19.283.0 or later.
 
 This client declares a capture as Capture Declaration Language text, as `ICapture.declaration`
 or through `store.captures`, so there is no fluent source builder in Kotlin or Java to mirror

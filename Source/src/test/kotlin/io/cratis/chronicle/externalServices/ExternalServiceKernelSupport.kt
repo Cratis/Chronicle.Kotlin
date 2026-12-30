@@ -70,7 +70,7 @@ class TestHttpService : AutoCloseable {
 
 /**
  * Shared plumbing for the specs that run external service sinks against a real kernel. Opt in by pointing
- * `CHRONICLE_INTEGRATION_CONNECTION_STRING` at a development kernel of 19.282.0 or later (the idempotency specs need the kernel that refuses replay over a non-idempotent write). In CI (`CI` set) a missing
+ * `CHRONICLE_INTEGRATION_CONNECTION_STRING` at a development kernel of 19.283.0 or later (the idempotency specs need the kernel that refuses replay over a non-idempotent write). In CI (`CI` set) a missing
  * connection string fails instead of skipping.
  *
  * The kernel has to reach the test server on the machine running the specs. `host.docker.internal` is the default;

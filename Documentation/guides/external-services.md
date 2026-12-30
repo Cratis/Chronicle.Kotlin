@@ -108,7 +108,7 @@ works only for an identity, scope and host the operator approved in the kernel's
 `ExternalServices:ManagedIdentity` configuration, and a later `withBearerToken`,
 `withBasicAuth` or `withOAuth` replaces it, as the last authorization wins. Leave the
 client id empty for the system-assigned identity; name it for a user-assigned one.
-It needs a kernel released after 19.281.0.
+It needs Chronicle 19.283.0 or later.
 
 <!-- validate: body needs=store -->
 
@@ -182,9 +182,9 @@ and the idempotency keys every call carries.
 
 Doing it takes two steps: register the service with its write operations, then
 point the read model at them. Writing needs a kernel with external service
-sinks; use Chronicle 19.281.0 or later, which accepts the registration of a read
+sinks; use Chronicle 19.281.0 or later (19.283.0 for everything below), which accepts the registration of a read
 model stored in an external service. Stating idempotency per operation, and the
-derived replay below, need a kernel that has it (the release after 19.281.0).
+derived replay below, need a kernel that has it (Chronicle 19.283.0 or later).
 
 The kernel refuses a read model stored in a service it does not know, so the
 service has to be registered **before** the read model. Automatic registration
@@ -386,8 +386,7 @@ whether it existed) and `list()`, which returns names, scopes and when each was 
 a value. The scope is `SecretStoreScope.EventStore` by default (every namespace of the
 store sees it), `Namespace` (the namespace of this client's event store, which beats an
 event store secret of the same name) or `Global` (every event store; only an
-administrator can set it). Java uses `SecretsJavaBridge`. A kernel older than the
-release after 19.281.0 has no secret store.
+administrator can set it). Java uses `SecretsJavaBridge`. A kernel older than 19.283.0 has no secret store.
 
 ### Point the read model at the operations
 
@@ -477,7 +476,7 @@ Desktop resolves that name; on Linux start the kernel with
 
 `ExternalServiceIdempotencyKernelTests` proves the derived replay and the
 refusal of `Allowed` over a write that is not idempotent, so it needs a kernel
-that has per-operation idempotency (the release after 19.281.0; CI pins the image
+that has per-operation idempotency (Chronicle 19.283.0 or later; CI pins the image
 in `.github/workflows/build.yml`). Against an unreleased kernel, publish its
 contracts to the local Maven repository and run the build with
 `-PuseMavenLocal=true -PchronicleContractsVersion=<version>`, which resolves
