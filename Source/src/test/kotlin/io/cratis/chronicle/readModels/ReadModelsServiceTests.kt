@@ -84,6 +84,9 @@ private data class RepeatedServiceEmployee(val name: String = "")
 @ExternalServiceSink("employees-api", upsert = "PutEmployee", read = "GetEmployee", replay = ExternalServiceReplay.Disallowed)
 private data class NonReplayableEmployee(val name: String = "")
 
+@ExternalServiceSink("employees-api", upsert = "PutEmployee", read = "GetEmployee", replay = ExternalServiceReplay.Allowed)
+private data class ExplicitlyReplayableEmployee(val name: String = "")
+
 @Passive
 @ExternalServiceSink("employees-api", upsert = "PutEmployee", read = "GetEmployee")
 private data class PassiveExternallyStoredEmployee(val name: String = "")
@@ -240,7 +243,30 @@ class ReadModelsServiceTests {
         assertEquals("PutEmployee", sink.externalService.upsert)
         assertEquals("DeleteEmployee", sink.externalService.remove)
         assertEquals("GetEmployee", sink.externalService.read)
-        assertEquals(Readmodels.ExternalServiceReplay.Allowed, sink.externalService.replay)
+        assertEquals(Readmodels.ExternalServiceReplay.Derived, sink.externalService.replay)
+    }
+
+    @Test
+    fun `an external service sink that states replay allowed registers it as allowed`() = runBlocking {
+        val stub = mockk<ReadModelsGrpcKt.ReadModelsCoroutineStub>()
+        val registrations = mutableListOf<Readmodels.RegisterManyRequest>()
+        coEvery { stub.registerMany(capture(registrations), any()) } returns Empty.getDefaultInstance()
+
+        service(stub).register(ExplicitlyReplayableEmployee::class)
+
+        assertEquals(Readmodels.ExternalServiceReplay.Allowed, registrations.single().readModelsList.single().sink.externalService.replay)
+    }
+
+    @Test
+    fun `the kernel's refusal of replay allowed over a non idempotent write reaches the caller with its message`() {
+        val stub = mockk<ReadModelsGrpcKt.ReadModelsCoroutineStub>()
+        val reason = "replay is allowed, but the Upsert operation 'PostEmployee' of 'employees-api' is a POST and a POST is not idempotent unless declared so"
+        coEvery { stub.registerMany(any(), any()) } throws
+            io.grpc.StatusException(io.grpc.Status.FAILED_PRECONDITION.withDescription(reason))
+
+        val error = runCatching { runBlocking { service(stub).register(ExplicitlyReplayableEmployee::class) } }.exceptionOrNull()
+
+        assertTrue(error != null && generateSequence(error) { it.cause }.any { it.message?.contains(reason) == true })
     }
 
     @Test

@@ -7,6 +7,10 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        // Opt in with -PuseMavenLocal=true to resolve unreleased Chronicle contracts built locally.
+        if (providers.gradleProperty("useMavenLocal").orNull == "true") {
+            mavenLocal { content { includeGroup("io.cratis") } }
+        }
         mavenCentral()
     }
 }

@@ -148,7 +148,8 @@ interface IExternalServiceBuilder {
      * @param name The name of the operation, which a sink refers to.
      * @param method The HTTP method: GET, PUT, POST, PATCH or DELETE.
      * @param route The route relative to the base URL, with `{key}` where the key of the instance goes.
-     * @param configure Configures the headers and body of the operation.
+     * @param configure Configures the headers and body of the operation, and optionally states its idempotency; what is
+     * not stated follows the verb: GET, PUT, DELETE, HEAD and OPTIONS are idempotent, POST and PATCH are not.
      */
     fun httpUpsert(name: String, method: String, route: String, configure: (IHttpOperationBuilder) -> Unit = {}): IExternalServiceBuilder =
         throw UnsupportedOperationException("This external service builder does not support operations")
@@ -176,6 +177,101 @@ interface IExternalServiceBuilder {
         throw UnsupportedOperationException("This external service builder does not support operations")
 
     /**
+     * Declares an HTTP operation that creates or replaces an instance with a PUT, which is idempotent unless [IHttpOperationBuilder.notIdempotent] says otherwise.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param route The route relative to the base URL, with `{key}` where the key of the instance goes.
+     * @param configure Optional details of the operation, such as [IHttpOperationBuilder.notIdempotent].
+     */
+    fun httpPutUpsert(name: String, route: String, configure: (IHttpOperationBuilder) -> Unit = {}): IExternalServiceBuilder =
+        httpUpsert(name, "PUT", route, configure)
+
+    /**
+     * Declares an HTTP operation that creates or replaces an instance with a POST, which is not idempotent unless [IHttpOperationBuilder.idempotent] says the service honors the idempotency key.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param route The route relative to the base URL, with `{key}` where the key of the instance goes.
+     * @param configure Optional details of the operation, such as [IHttpOperationBuilder.idempotent].
+     */
+    fun httpPostUpsert(name: String, route: String, configure: (IHttpOperationBuilder) -> Unit = {}): IExternalServiceBuilder =
+        httpUpsert(name, "POST", route, configure)
+
+    /**
+     * Declares an HTTP operation that creates or changes an instance with a PATCH, which is not idempotent unless [IHttpOperationBuilder.idempotent] says so.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param route The route relative to the base URL, with `{key}` where the key of the instance goes.
+     * @param configure Optional details of the operation, such as [IHttpOperationBuilder.idempotent].
+     */
+    fun httpPatchUpsert(name: String, route: String, configure: (IHttpOperationBuilder) -> Unit = {}): IExternalServiceBuilder =
+        httpUpsert(name, "PATCH", route, configure)
+
+    /**
+     * Declares an HTTP operation that removes an instance with a DELETE, which is idempotent unless [IHttpOperationBuilder.notIdempotent] says otherwise.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param route The route relative to the base URL, with `{key}` where the key of the instance goes.
+     * @param configure Optional details of the operation.
+     */
+    fun httpDeleteRemove(name: String, route: String, configure: (IHttpOperationBuilder) -> Unit = {}): IExternalServiceBuilder =
+        httpRemove(name, "DELETE", route, configure)
+
+    /**
+     * Declares an HTTP operation that removes an instance with a POST, which is not idempotent unless [IHttpOperationBuilder.idempotent] says so.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param route The route relative to the base URL, with `{key}` where the key of the instance goes.
+     * @param configure Optional details of the operation.
+     */
+    fun httpPostRemove(name: String, route: String, configure: (IHttpOperationBuilder) -> Unit = {}): IExternalServiceBuilder =
+        httpRemove(name, "POST", route, configure)
+
+    /**
+     * Declares an HTTP operation that reads an instance back with a GET. A read is always safe to repeat.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param route The route relative to the base URL, with `{key}` where the key of the instance goes.
+     * @param configure Optional details of the operation.
+     */
+    fun httpGetRead(name: String, route: String, configure: (IHttpOperationBuilder) -> Unit = {}): IExternalServiceBuilder =
+        httpRead(name, "GET", route, configure)
+
+    /**
+     * Declares an HTTP operation that reads an instance back with a POST. A read is always safe to repeat.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param route The route relative to the base URL, with `{key}` where the key of the instance goes.
+     * @param configure Optional details of the operation.
+     */
+    fun httpPostRead(name: String, route: String, configure: (IHttpOperationBuilder) -> Unit = {}): IExternalServiceBuilder =
+        httpRead(name, "POST", route, configure)
+
+    /**
+     * Declares the unary gRPC method that creates or replaces an instance, stating whether repeating it is safe. There
+     * is no default for a gRPC write: a method has no verb to say it.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param method The method, `package.Service/Method`.
+     * @param keyField The field of the request the key of the instance goes in.
+     * @param idempotency Whether repeating the call leaves the same result; a replay can only go through idempotent writes.
+     * @param bodyField The field of the request the read model goes in. Empty when the read model is the request message.
+     */
+    fun grpcUpsert(name: String, method: String, keyField: String, idempotency: ExternalServiceIdempotency, bodyField: String = ""): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support stating the idempotency of a gRPC operation")
+
+    /**
+     * Declares the unary gRPC method that removes an instance, stating whether repeating it is safe. Without one,
+     * removals are refused.
+     *
+     * @param name The name of the operation, which a sink refers to.
+     * @param method The method, `package.Service/Method`.
+     * @param keyField The field of the request the key of the instance goes in.
+     * @param idempotency Whether repeating the call leaves the same result; a replay can only go through idempotent writes.
+     */
+    fun grpcRemove(name: String, method: String, keyField: String, idempotency: ExternalServiceIdempotency): IExternalServiceBuilder =
+        throw UnsupportedOperationException("This external service builder does not support stating the idempotency of a gRPC operation")
+
+    /**
      * Declares the unary gRPC method that creates or replaces an instance. For a gRPC service only.
      *
      * @param name The name of the operation, which a sink refers to.
@@ -183,6 +279,10 @@ interface IExternalServiceBuilder {
      * @param keyField The field of the request the key of the instance goes in.
      * @param bodyField The field of the request the read model goes in. Empty when the read model is the request message.
      */
+    @Deprecated(
+        "A gRPC write is treated as not idempotent unless stated, so a sink that uses it cannot be replayed. State it.",
+        ReplaceWith("grpcUpsert(name, method, keyField, ExternalServiceIdempotency.Idempotent, bodyField)")
+    )
     fun grpcUpsert(name: String, method: String, keyField: String, bodyField: String = ""): IExternalServiceBuilder =
         throw UnsupportedOperationException("This external service builder does not support operations")
 
@@ -193,6 +293,10 @@ interface IExternalServiceBuilder {
      * @param method The method, `package.Service/Method`.
      * @param keyField The field of the request the key of the instance goes in.
      */
+    @Deprecated(
+        "A gRPC write is treated as not idempotent unless stated, so a sink that uses it cannot be replayed. State it.",
+        ReplaceWith("grpcRemove(name, method, keyField, ExternalServiceIdempotency.Idempotent)")
+    )
     fun grpcRemove(name: String, method: String, keyField: String): IExternalServiceBuilder =
         throw UnsupportedOperationException("This external service builder does not support operations")
 

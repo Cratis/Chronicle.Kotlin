@@ -78,4 +78,18 @@ interface IHttpOperationBuilder {
      * @param valueOrPlaceholder The value or placeholder to match.
      */
     fun matchResponse(responseProperty: String, valueOrPlaceholder: String): IHttpOperationBuilder
+
+    /**
+     * States that repeating the operation leaves the same result, overriding what its verb implies: a `POST` whose
+     * service honors the `Idempotency-Key` header is idempotent. Only a write operation has idempotency.
+     */
+    fun idempotent(): IHttpOperationBuilder =
+        throw UnsupportedOperationException("This HTTP operation builder does not support stating idempotency")
+
+    /**
+     * States that repeating the operation can change the result again, overriding what its verb implies: a `PUT`
+     * that appends is not idempotent. A sink that uses it cannot be replayed.
+     */
+    fun notIdempotent(): IHttpOperationBuilder =
+        throw UnsupportedOperationException("This HTTP operation builder does not support stating idempotency")
 }

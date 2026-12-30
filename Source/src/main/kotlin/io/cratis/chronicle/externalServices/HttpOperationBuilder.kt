@@ -22,8 +22,19 @@ class HttpOperationBuilder(
     private val bodyMap = linkedMapOf<String, String>()
     private val bodyOmit = mutableListOf<String>()
     private val bodyValues = linkedMapOf<String, String>()
+    private var idempotency = Externalservices.ExternalServiceOperationIdempotency.Unspecified
     private var responsePath = ""
     private val responseMatch = linkedMapOf<String, String>()
+
+    override fun idempotent(): IHttpOperationBuilder {
+        idempotency = Externalservices.ExternalServiceOperationIdempotency.Idempotent
+        return this
+    }
+
+    override fun notIdempotent(): IHttpOperationBuilder {
+        idempotency = Externalservices.ExternalServiceOperationIdempotency.NotIdempotent
+        return this
+    }
 
     override fun withHeader(key: String, value: String): IHttpOperationBuilder {
         headers[key] = value
@@ -86,5 +97,6 @@ class HttpOperationBuilder(
             .putAllBodyValues(bodyValues)
             .setResponsePath(responsePath)
             .putAllResponseMatch(responseMatch)
+            .setIdempotency(idempotency)
             .build()
 }

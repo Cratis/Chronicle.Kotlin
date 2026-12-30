@@ -62,14 +62,43 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
     override fun httpRead(name: String, method: String, route: String, configure: (IHttpOperationBuilder) -> Unit) =
         addHttp(name, Externalservices.ExternalServiceOperationRole.Read, method, route, configure)
 
-    override fun grpcUpsert(name: String, method: String, keyField: String, bodyField: String) =
-        addGrpc(name, Externalservices.ExternalServiceOperationRole.Upsert, method, keyField, bodyField)
+    override fun httpPutUpsert(name: String, route: String, configure: (IHttpOperationBuilder) -> Unit) =
+        httpUpsert(name, "PUT", route, configure)
 
+    override fun httpPostUpsert(name: String, route: String, configure: (IHttpOperationBuilder) -> Unit) =
+        httpUpsert(name, "POST", route, configure)
+
+    override fun httpPatchUpsert(name: String, route: String, configure: (IHttpOperationBuilder) -> Unit) =
+        httpUpsert(name, "PATCH", route, configure)
+
+    override fun httpDeleteRemove(name: String, route: String, configure: (IHttpOperationBuilder) -> Unit) =
+        httpRemove(name, "DELETE", route, configure)
+
+    override fun httpPostRemove(name: String, route: String, configure: (IHttpOperationBuilder) -> Unit) =
+        httpRemove(name, "POST", route, configure)
+
+    override fun httpGetRead(name: String, route: String, configure: (IHttpOperationBuilder) -> Unit) =
+        httpRead(name, "GET", route, configure)
+
+    override fun httpPostRead(name: String, route: String, configure: (IHttpOperationBuilder) -> Unit) =
+        httpRead(name, "POST", route, configure)
+
+    override fun grpcUpsert(name: String, method: String, keyField: String, idempotency: ExternalServiceIdempotency, bodyField: String) =
+        addGrpc(name, Externalservices.ExternalServiceOperationRole.Upsert, method, keyField, bodyField, idempotency)
+
+    override fun grpcRemove(name: String, method: String, keyField: String, idempotency: ExternalServiceIdempotency) =
+        addGrpc(name, Externalservices.ExternalServiceOperationRole.Remove, method, keyField, "", idempotency)
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun grpcUpsert(name: String, method: String, keyField: String, bodyField: String) =
+        addGrpc(name, Externalservices.ExternalServiceOperationRole.Upsert, method, keyField, bodyField, null)
+
+    @Suppress("OVERRIDE_DEPRECATION")
     override fun grpcRemove(name: String, method: String, keyField: String) =
-        addGrpc(name, Externalservices.ExternalServiceOperationRole.Remove, method, keyField, "")
+        addGrpc(name, Externalservices.ExternalServiceOperationRole.Remove, method, keyField, "", null)
 
     override fun grpcRead(name: String, method: String, keyField: String) =
-        addGrpc(name, Externalservices.ExternalServiceOperationRole.Read, method, keyField, "")
+        addGrpc(name, Externalservices.ExternalServiceOperationRole.Read, method, keyField, "", null)
 
     override fun withBasicAuth(username: String, password: String): IExternalServiceBuilder {
         authorization = Authorization.Basic(username, password)
@@ -215,7 +244,8 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
         role: Externalservices.ExternalServiceOperationRole,
         method: String,
         keyField: String,
-        bodyField: String
+        bodyField: String,
+        idempotency: ExternalServiceIdempotency?
     ): IExternalServiceBuilder {
         require(name.isNotBlank()) { "An operation needs a name" }
         require(method.isNotBlank()) { "The operation '$name' needs a method" }
@@ -225,6 +255,13 @@ class ExternalServiceBuilder : IExternalServiceBuilder {
             .setMethod(method)
             .setKeyField(keyField)
             .setBodyField(bodyField)
+            .setIdempotency(
+                when (idempotency) {
+                    ExternalServiceIdempotency.Idempotent -> Externalservices.ExternalServiceOperationIdempotency.Idempotent
+                    ExternalServiceIdempotency.NotIdempotent -> Externalservices.ExternalServiceOperationIdempotency.NotIdempotent
+                    null -> Externalservices.ExternalServiceOperationIdempotency.Unspecified
+                }
+            )
             .build()
         grpcOperations.add(name)
         httpOperations.remove(name)

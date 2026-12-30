@@ -302,4 +302,116 @@ class ExternalServiceBuilderTests {
                 as ExternalServiceBuilder).build("svc", "svc")
         }
     }
+
+    private val unspecified = Externalservices.ExternalServiceOperationIdempotency.Unspecified
+    private val idempotent = Externalservices.ExternalServiceOperationIdempotency.Idempotent
+    private val notIdempotent = Externalservices.ExternalServiceOperationIdempotency.NotIdempotent
+
+    private fun httpOperations(configure: (IExternalServiceBuilder) -> IExternalServiceBuilder) =
+        build(configure(ExternalServiceBuilder().http("https://api.example.com").allowWrites())).endpoint.writes.operationsMap
+
+    @Test
+    fun `each typed http declaration sends its verb and role and leaves the idempotency to the verb`() {
+        val operations = httpOperations {
+            it.httpPutUpsert("PutA", "/a/{key}")
+                .httpPostUpsert("PostA", "/a/{key}")
+                .httpPatchUpsert("PatchA", "/a/{key}")
+                .httpDeleteRemove("DeleteA", "/a/{key}")
+                .httpPostRemove("PostRemoveA", "/a/remove/{key}")
+                .httpGetRead("GetA", "/a/{key}")
+                .httpPostRead("PostReadA", "/a/read/{key}")
+        }
+
+        val expected = listOf(
+            Triple("PutA", "PUT", Externalservices.ExternalServiceOperationRole.Upsert),
+            Triple("PostA", "POST", Externalservices.ExternalServiceOperationRole.Upsert),
+            Triple("PatchA", "PATCH", Externalservices.ExternalServiceOperationRole.Upsert),
+            Triple("DeleteA", "DELETE", Externalservices.ExternalServiceOperationRole.Remove),
+            Triple("PostRemoveA", "POST", Externalservices.ExternalServiceOperationRole.Remove),
+            Triple("GetA", "GET", Externalservices.ExternalServiceOperationRole.Read),
+            Triple("PostReadA", "POST", Externalservices.ExternalServiceOperationRole.Read)
+        )
+        expected.forEach { (name, method, role) ->
+            val operation = operations.getValue(name)
+            assertEquals(method, operation.method, name)
+            assertEquals(role, operation.role, name)
+            assertEquals(unspecified, operation.idempotency, name)
+        }
+    }
+
+    @Test
+    fun `idempotent and not idempotent on an http operation override the verb`() {
+        val operations = httpOperations {
+            it.httpPostUpsert("PostA", "/a/{key}") { op -> op.idempotent() }
+                .httpDeleteRemove("DeleteA", "/a/{key}") { op -> op.notIdempotent() }
+                .httpUpsert("Generic", "PATCH", "/g/{key}") { op -> op.idempotent() }
+        }
+
+        assertEquals(idempotent, operations.getValue("PostA").idempotency)
+        assertEquals(notIdempotent, operations.getValue("DeleteA").idempotency)
+        assertEquals(idempotent, operations.getValue("Generic").idempotency)
+    }
+
+    @Test
+    fun `the last idempotency stated on an http operation wins`() {
+        val operations = httpOperations { it.httpPutUpsert("PutA", "/a/{key}") { op -> op.idempotent().notIdempotent() } }
+
+        assertEquals(notIdempotent, operations.getValue("PutA").idempotency)
+    }
+
+    @Test
+    fun `a grpc write carries the idempotency it states`() {
+        val operations = build(
+            ExternalServiceBuilder()
+                .grpc("https://customers.example.com")
+                .allowWrites()
+                .grpcUpsert("Put", "customers.Customers/Put", "id", ExternalServiceIdempotency.Idempotent, "customer")
+                .grpcRemove("Delete", "customers.Customers/Delete", "id", ExternalServiceIdempotency.NotIdempotent)
+                .grpcRead("Get", "customers.Customers/Get", "id")
+        ).endpoint.writes.operationsMap
+
+        assertEquals(idempotent, operations.getValue("Put").idempotency)
+        assertEquals("customer", operations.getValue("Put").bodyField)
+        assertEquals(notIdempotent, operations.getValue("Delete").idempotency)
+        assertEquals(unspecified, operations.getValue("Get").idempotency)
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun `the deprecated grpc write overloads still work and state nothing, which the kernel treats as not idempotent`() {
+        val operations = build(
+            ExternalServiceBuilder()
+                .grpc("https://customers.example.com")
+                .grpcUpsert("Put", "customers.Customers/Put", "id", "customer")
+                .grpcRemove("Delete", "customers.Customers/Delete", "id")
+        ).endpoint.writes.operationsMap
+
+        assertEquals(unspecified, operations.getValue("Put").idempotency)
+        assertEquals(unspecified, operations.getValue("Delete").idempotency)
+    }
+
+    @Test
+    fun `idempotency round trips through the wire format`() {
+        val operation = httpOperations { it.httpPostUpsert("PostA", "/a/{key}") { op -> op.idempotent() } }.getValue("PostA")
+
+        val read = Externalservices.ExternalServiceOperation.parseFrom(operation.toByteArray())
+
+        assertEquals(idempotent, read.idempotency)
+    }
+
+    @Test
+    fun `an operation from a client that does not know idempotency reads as unspecified`() {
+        val legacy = Externalservices.ExternalServiceOperation.newBuilder().setMethod("PUT").setRoute("/a/{key}").build()
+
+        assertEquals(unspecified, Externalservices.ExternalServiceOperation.parseFrom(legacy.toByteArray()).idempotency)
+    }
+
+    @Test
+    fun `the typed declarations still refuse a route without the key placeholder`() {
+        val builder = ExternalServiceBuilder().http("https://api.example.com").httpPutUpsert("Put", "/customers")
+
+        val error = assertThrows<IllegalStateException> { build(builder, "Customers") }
+
+        assertTrue(error.message!!.contains("{key}"))
+    }
 }
