@@ -56,6 +56,44 @@ capture, the line and the column. A capture the kernel finds invalid for another
 reason, such as an empty declaration, is reported there with the reason. One bad
 capture does not take the rest of your application's registration down with it.
 
+## Wrapped and paged responses
+
+An API that wraps its list in an envelope, or serves it a page at a time, is
+declared with three more lines in the `source` block: `response` is the dot
+separated path to the list, `paging` how to reach the next page, and `pages` the
+most pages to follow:
+
+<!-- validate: skip -->
+
+```kotlin
+override val declaration = """
+    capture CustomerCapture
+      source api
+        api CustomersApi
+        route /customers
+        poll 5m
+        response data.items
+        paging token meta.cursor as after
+        pages 20
+      key id
+      append CustomerChanged
+        when name
+        name = $.name
+""".trimIndent()
+```
+
+`paging` is one of `url <path>` (the next page's URL at a path), `token <path> as <parameter>`
+(a next-page token at a path, sent as a query parameter) or `link` (the `rel="next"`
+target of the `Link` header). `pages` is capped by the kernel's `Captures:MaximumPages`;
+reaching it with more pages remaining fails the poll instead of reading a truncated
+list, and it needs `paging`. These settings are for HTTP external services and need a
+kernel released after 19.281.0.
+
+This client declares a capture as Capture Declaration Language text, as `ICapture.declaration`
+or through `store.captures`, so there is no fluent source builder in Kotlin or Java to mirror
+the .NET `SelectFromResponse`, `PagedByNextUrl`, `PagedByNextToken`, `PagedByLinkHeader` and
+`MaxPages`: the three lines above are what those produce, and the kernel validates them.
+
 ## When the declaration is not known at build time
 
 `store.captures` is the whole surface, for declarations that come from

@@ -99,6 +99,42 @@ The four-argument `withOAuth` adds a scope to the client-credentials token reque
 the kernel makes. Without a scope, or with an empty one, the request carries no
 scope. `IWebhookDefinitionBuilder.withOAuth` takes the same optional scope.
 
+### Managed identity
+
+For a service that trusts the identity of the Chronicle kernel itself, such as an
+Azure service in the same tenant, `withManagedIdentity` registers no credential at
+all: the kernel acquires the token with its own identity for the scope you name. It
+works only for an identity, scope and host the operator approved in the kernel's
+`ExternalServices:ManagedIdentity` configuration, and a later `withBearerToken`,
+`withBasicAuth` or `withOAuth` replaces it, as the last authorization wins. Leave the
+client id empty for the system-assigned identity; name it for a user-assigned one.
+It needs a kernel released after 19.281.0.
+
+<!-- validate: body needs=store -->
+
+```kotlin
+store.externalServices.register("OrdersApi") { builder ->
+    builder
+        .http("https://orders.example.com")
+        .withManagedIdentity("api://<orders-application-id>/.default")
+}
+
+store.externalServices.register("BillingApi") { builder ->
+    builder
+        .http("https://billing.example.com")
+        .withManagedIdentity("api://<billing-application-id>/.default", "<managed-identity-client-id>")
+}
+```
+
+### Credentials are encrypted at rest
+
+The kernel encrypts the credentials of an external service (basic password, bearer
+token, OAuth secret, database password and sensitive header values) with its
+encryption certificate before storing them, and never returns them. Nothing changes
+in the client. A kernel without a configured certificate refuses to register a
+service that carries a credential in production. Prefer stored secrets, below, or a
+managed identity, for what an operation sends.
+
 ## Registering a database endpoint
 
 Use `msSql` or `postgreSql` instead of `http` to describe a database
@@ -311,6 +347,47 @@ work, for code written before it existed, and the operation is then treated as n
 idempotent, so a sink that uses it cannot be replayed. Java passes every argument,
 as there are no default arguments:
 `grpcUpsert("PutCustomer", "customers.Customers/Put", "id", ExternalServiceIdempotency.Idempotent, "customer")`.
+
+### Stored secrets
+
+An operation can send a value the kernel keeps in its write-only secret store, so the
+value is neither in your registration nor in an event, and never comes back from the
+kernel. Set the secret once with `store.secrets`, then name it from the operation with
+`withSecretHeader(header, secretName)` or, for a body property, `withSecretValue(serviceName, secretName)`.
+Both are for HTTP operations only; a gRPC operation cannot declare a secret. The
+`{key}` placeholder (and the placeholders of a composite key) can be part of the
+secret name, so every instance uses its own secret. Registering a service whose
+operation names a plain secret that is not stored is refused, so set the secrets first.
+
+The `{env:NAME}` operation value that read the kernel's environment, and the client's
+`withEnvironmentValue`, are removed: the kernel refuses it. Store the value as a secret
+instead.
+
+<!-- validate: body needs=store -->
+
+```kotlin
+store.secrets.set("orders-api-key", System.getenv("ORDERS_API_KEY"))
+store.secrets.set("customer-42-token", "token-of-customer-42")
+
+store.externalServices.register("orders-api") { builder ->
+    builder
+        .http("https://orders.example.com")
+        .allowWrites()
+        .httpPutUpsert("PutOrder", "/orders/{key}") {
+            it.withSecretHeader("X-Api-Key", "orders-api-key")
+                .withSecretHeader("X-Customer-Token", "customer-{key}-token")
+                .withSecretValue("client_secret", "orders-api-key")
+        }
+}
+```
+
+`store.secrets` is `ISecrets`: `set(name, value, scope)`, `remove(name, scope)` (returns
+whether it existed) and `list()`, which returns names, scopes and when each was set, never
+a value. The scope is `SecretStoreScope.EventStore` by default (every namespace of the
+store sees it), `Namespace` (the namespace of this client's event store, which beats an
+event store secret of the same name) or `Global` (every event store; only an
+administrator can set it). Java uses `SecretsJavaBridge`. A kernel older than the
+release after 19.281.0 has no secret store.
 
 ### Point the read model at the operations
 
