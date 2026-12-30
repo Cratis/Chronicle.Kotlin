@@ -99,10 +99,11 @@ class ExternalServiceIdempotencyKernelTests {
                 val name = storeName()
                 registerServicesThenArtifacts(client, name) { registerOrders(it, "http://$kernelFacingHost:${service.port}") }
 
+                val expected = listOf("IdemDerivedPostOrder", "IdemDerivedIdempotentOrder", "IdemAllowedIdempotentOrder", "IdemNoneOrder")
                 var observers = observersOf(name)
                 eventually {
                     observers = observersOf(name)
-                    observers.size >= 4
+                    expected.all { model -> observers.any { it.id.contains(model) } }
                 }
                 fun replayable(model: String) = observers.single { it.id.contains(model) }.isReplayable
 

@@ -181,8 +181,8 @@ class ExternalServiceBuilderTests {
             ExternalServiceBuilder()
                 .grpc("https://customers.example.com")
                 .allowWrites()
-                .grpcUpsert("Put", "customers.Customers/Put", "id", "customer")
-                .grpcRemove("Delete", "customers.Customers/Delete", "id")
+                .grpcUpsert("Put", "customers.Customers/Put", "id", ExternalServiceIdempotency.Idempotent, "customer")
+                .grpcRemove("Delete", "customers.Customers/Delete", "id", ExternalServiceIdempotency.Idempotent)
                 .grpcRead("Get", "customers.Customers/Get", "id")
         )
 
@@ -200,7 +200,7 @@ class ExternalServiceBuilderTests {
 
     @Test
     fun `a grpc upsert without a body field makes the read model the request message`() {
-        val upsert = build(ExternalServiceBuilder().grpc("https://c.example.com").grpcUpsert("Put", "customers.Customers/Put", "id"))
+        val upsert = build(ExternalServiceBuilder().grpc("https://c.example.com").grpcUpsert("Put", "customers.Customers/Put", "id", ExternalServiceIdempotency.Idempotent))
             .endpoint.writes.operationsMap.getValue("Put")
 
         assertEquals("", upsert.bodyField)
@@ -229,7 +229,7 @@ class ExternalServiceBuilderTests {
 
     @Test
     fun `a grpc method that is not a service method is refused when building`() {
-        val builder = ExternalServiceBuilder().grpc("https://c.example.com").grpcUpsert("Put", "Put", "id")
+        val builder = ExternalServiceBuilder().grpc("https://c.example.com").grpcUpsert("Put", "Put", "id", ExternalServiceIdempotency.Idempotent)
 
         assertThrows<IllegalStateException> { build(builder) }
     }
@@ -243,7 +243,7 @@ class ExternalServiceBuilderTests {
 
     @Test
     fun `grpc operations on an http service are refused when building`() {
-        val builder = ExternalServiceBuilder().http("https://api.example.com").grpcUpsert("Put", "customers.Customers/Put", "id")
+        val builder = ExternalServiceBuilder().http("https://api.example.com").grpcUpsert("Put", "customers.Customers/Put", "id", ExternalServiceIdempotency.Idempotent)
 
         assertThrows<IllegalStateException> { build(builder) }
     }
