@@ -3,12 +3,12 @@ title: External Services
 description: Register named HTTP, gRPC and database external services with the Kotlin and Java client so reactors and captures can call them by name from your application code.
 ---
 
-This page shows how to register external services using the Chronicle
-Kotlin client. An external service is a named endpoint — HTTP, gRPC or
-database — that Chronicle-side integrations (such as webhooks or reactor-triggered
-calls) can address by name instead of embedding connection details
-throughout your code. See [External Services](/chronicle/external-services/)
-for the concept this page assumes.
+This page shows how to register external services using the Chronicle Kotlin
+client. An external service is a named endpoint — HTTP, gRPC or database — that
+Chronicle-side integrations (such as webhooks or reactor-triggered calls) can
+address by name instead of embedding connection details throughout your code.
+See [External Services](/chronicle/external-services/) for the concept this page
+assumes.
 
 ## Registering an HTTP endpoint
 
@@ -70,9 +70,9 @@ store.externalServices.register("spectrum") { builder ->
 ```
 
 What the client registers is what the kernel reads with, so register again when
-the service changes (a client does on every connection). `withGrpcDescriptorSet(bytes)`
-takes the bytes and `withGrpcReflection()` goes back to the default. Descriptor
-sets need Chronicle 19.273.
+the service changes (a client does on every connection).
+`withGrpcDescriptorSet(bytes)` takes the bytes and `withGrpcReflection()` goes
+back to the default. Descriptor sets need Chronicle 19.273.
 
 ## Authentication
 
@@ -95,20 +95,21 @@ builder.withOAuth(
 builder.withHeader("X-Custom-Header", "value")
 ```
 
-The four-argument `withOAuth` adds a scope to the client-credentials token request
-the kernel makes. Without a scope, or with an empty one, the request carries no
-scope. `IWebhookDefinitionBuilder.withOAuth` takes the same optional scope.
+The four-argument `withOAuth` adds a scope to the client-credentials token
+request the kernel makes. Without a scope, or with an empty one, the request
+carries no scope. `IWebhookDefinitionBuilder.withOAuth` takes the same optional
+scope.
 
 ### Managed identity
 
-For a service that trusts the identity of the Chronicle kernel itself, such as an
-Azure service in the same tenant, `withManagedIdentity` registers no credential at
-all: the kernel acquires the token with its own identity for the scope you name. It
-works only for an identity, scope and host the operator approved in the kernel's
-`ExternalServices:ManagedIdentity` configuration, and a later `withBearerToken`,
-`withBasicAuth` or `withOAuth` replaces it, as the last authorization wins. Leave the
-client id empty for the system-assigned identity; name it for a user-assigned one.
-It needs Chronicle 19.283.0 or later.
+For a service that trusts the identity of the Chronicle kernel itself, such as
+an Azure service in the same tenant, `withManagedIdentity` registers no
+credential at all: the kernel acquires the token with its own identity for the
+scope you name. It works only for an identity, scope and host the operator
+approved in the kernel's `ExternalServices:ManagedIdentity` configuration, and a
+later `withBearerToken`, `withBasicAuth` or `withOAuth` replaces it, as the last
+authorization wins. Leave the client id empty for the system-assigned identity;
+name it for a user-assigned one. It needs Chronicle 19.283.0 or later.
 
 <!-- validate: body needs=store -->
 
@@ -128,12 +129,12 @@ store.externalServices.register("BillingApi") { builder ->
 
 ### Credentials are encrypted at rest
 
-The kernel encrypts the credentials of an external service (basic password, bearer
-token, OAuth secret, database password and sensitive header values) with its
-encryption certificate before storing them, and never returns them. Nothing changes
-in the client. A kernel without a configured certificate refuses to register a
-service that carries a credential in production. Prefer stored secrets, below, or a
-managed identity, for what an operation sends.
+The kernel encrypts the credentials of an external service (basic password,
+bearer token, OAuth secret, database password and sensitive header values) with
+its encryption certificate before storing them, and never returns them. Nothing
+changes in the client. A kernel without a configured certificate refuses to
+register a service that carries a credential in production. Prefer stored
+secrets, below, or a managed identity, for what an operation sends.
 
 ## Registering a database endpoint
 
@@ -182,15 +183,17 @@ and the idempotency keys every call carries.
 
 Doing it takes two steps: register the service with its write operations, then
 point the read model at them. Writing needs a kernel with external service
-sinks; use Chronicle 19.281.0 or later (19.283.0 for everything below), which accepts the registration of a read
-model stored in an external service. Stating idempotency per operation, and the
-derived replay below, need a kernel that has it (Chronicle 19.283.0 or later).
+sinks; use Chronicle 19.281.0 or later (19.283.0 for everything below), which
+accepts the registration of a read model stored in an external service. Stating
+idempotency per operation, and the derived replay below, need a kernel that has
+it (Chronicle 19.283.0 or later).
 
 The kernel refuses a read model stored in a service it does not know, so the
 service has to be registered **before** the read model. Automatic registration
-registers the read models as soon as the client connects, so turn it off, register
-the services, then call `registerAll()`. `register` makes sure the event store
-exists, so it works on a store the client has not registered anything in yet:
+registers the read models as soon as the client connects, so turn it off,
+register the services, then call `registerAll()`. `register` makes sure the
+event store exists, so it works on a store the client has not registered
+anything in yet:
 
 <!-- validate: skip -->
 
@@ -207,21 +210,25 @@ Replaying a read model into a service is only safe when sending a write again
 leaves the same result. Three things with similar names answer that, and they
 are not the same:
 
-| | What it is | Who decides |
-| --- | --- | --- |
-| **Idempotent operation** | A statement about one write operation: repeating it leaves the same result | You, per operation, when you declare it |
-| **Idempotency key** (`Idempotency-Key` header for HTTP, `idempotency-key` metadata for gRPC) | The mechanism: a stable key Chronicle sends with every write, the same one for the same write each time, so a service can recognize a repeat | Chronicle always sends it; the service chooses whether to honor it |
-| **Replay policy** (`replay` on the sink) | Whether the observer that writes the read model may be replayed | You, on the read model. It can only *narrow* what the operations allow |
+- **Idempotent operation**: a statement about one write operation: repeating
+  it leaves the same result. You decide, per operation, when you declare it.
+- **Idempotency key** (`Idempotency-Key` header for HTTP, `idempotency-key`
+  metadata for gRPC): the mechanism. A stable key Chronicle sends with every
+  write, the same one for the same write each time, so a service can recognize
+  a repeat. Chronicle always sends it; the service chooses whether to honor it.
+- **Replay policy** (`replay` on the sink): whether the observer that writes
+  the read model may be replayed. You decide, on the read model. It can only
+  *narrow* what the operations allow.
 
 Declaring an operation idempotent is how you say the service honors the key, or
 that the write is naturally repeatable, such as a `PUT` that replaces the whole
-resource. It changes nothing in what Chronicle sends. A `POST` that creates a new
-resource every time and ignores the key is *not* idempotent, however it is
+resource. It changes nothing in what Chronicle sends. A `POST` that creates a
+new resource every time and ignores the key is *not* idempotent, however it is
 declared.
 
 An HTTP operation that states nothing follows its verb (RFC 9110): `GET`, `PUT`,
-`DELETE`, `HEAD` and `OPTIONS` are idempotent, `POST` and `PATCH` are not. A gRPC
-method has no verb, so a gRPC write is treated as **not** idempotent unless
+`DELETE`, `HEAD` and `OPTIONS` are idempotent, `POST` and `PATCH` are not. A
+gRPC method has no verb, so a gRPC write is treated as **not** idempotent unless
 stated, and the client makes you state it.
 
 ### Declare the write operations
@@ -237,11 +244,11 @@ or a placeholder such as `{group}` for a part of a composite key, where the
 instance goes. There is one typed declaration per verb, so the verb and the
 idempotency it implies are one decision:
 
-| Role | Declarations |
-| --- | --- |
-| Upsert | `httpPutUpsert` (idempotent), `httpPostUpsert` and `httpPatchUpsert` (not idempotent unless stated) |
-| Remove | `httpDeleteRemove` (idempotent), `httpPostRemove` (not idempotent unless stated) |
-| Read | `httpGetRead`, `httpPostRead` (a read is always safe to repeat) |
+- Upsert: `httpPutUpsert` (idempotent), `httpPostUpsert` and
+  `httpPatchUpsert` (not idempotent unless stated).
+- Remove: `httpDeleteRemove` (idempotent), `httpPostRemove` (not idempotent
+  unless stated).
+- Read: `httpGetRead`, `httpPostRead` (a read is always safe to repeat).
 
 The body is the read model as JSON; `withoutBody()` sends none:
 
@@ -307,15 +314,15 @@ store.externalServices.register("groups-api") { builder ->
 
 `withMergePatchBody()` sends a JSON Merge Patch and `withValue` adds a fixed
 value. A patch is computed from what differs between the state the service holds
-and the desired state, over the top level properties, so sending it again changes
-nothing, which is why the example above states it `idempotent()`: a `PATCH` is not
-idempotent by its verb. A secret does not belong in the registration: see
-[Stored secrets](#stored-secrets).
+and the desired state, over the top level properties, so sending it again
+changes nothing, which is why the example above states it `idempotent()`: a
+`PATCH` is not idempotent by its verb. A secret does not belong in the
+registration: see [Stored secrets](#stored-secrets).
 
 A gRPC operation is a unary method, `package.Service/Method`, and the field of
 the request the key goes in. An upsert can also name the field the read model
-goes in; without it the read model is the request message. A method has no verb to
-say whether repeating it is safe, so a gRPC write states it with an
+goes in; without it the read model is the request message. A method has no verb
+to say whether repeating it is safe, so a gRPC write states it with an
 `ExternalServiceIdempotency`:
 
 <!-- validate: body needs=store -->
@@ -343,25 +350,31 @@ store.externalServices.register("customers-grpc") { builder ->
 ```
 
 The overloads without an `ExternalServiceIdempotency` are deprecated. They still
-work, for code written before it existed, and the operation is then treated as not
-idempotent, so a sink that uses it cannot be replayed. Java passes every argument,
-as there are no default arguments:
-`grpcUpsert("PutCustomer", "customers.Customers/Put", "id", ExternalServiceIdempotency.Idempotent, "customer")`.
+work, for code written before it existed, and the operation is then treated as
+not idempotent, so a sink that uses it cannot be replayed. Java passes every
+argument, as there are no default arguments:
+
+```java
+grpcUpsert("PutCustomer", "customers.Customers/Put", "id",
+    ExternalServiceIdempotency.Idempotent, "customer")
+```
 
 ### Stored secrets
 
-An operation can send a value the kernel keeps in its write-only secret store, so the
-value is neither in your registration nor in an event, and never comes back from the
-kernel. Set the secret once with `store.secrets`, then name it from the operation with
-`withSecretHeader(header, secretName)` or, for a body property, `withSecretValue(serviceName, secretName)`.
-Both are for HTTP operations only; a gRPC operation cannot declare a secret. The
-`{key}` placeholder (and the placeholders of a composite key) can be part of the
-secret name, so every instance uses its own secret. Registering a service whose
-operation names a plain secret that is not stored is refused, so set the secrets first.
+An operation can send a value the kernel keeps in its write-only secret store,
+so the value is neither in your registration nor in an event, and never comes
+back from the kernel. Set the secret once with `store.secrets`, then name it
+from the operation with `withSecretHeader(header, secretName)` or, for a body
+property, `withSecretValue(serviceName, secretName)`. Both are for HTTP
+operations only; a gRPC operation cannot declare a secret. The `{key}`
+placeholder (and the placeholders of a composite key) can be part of the secret
+name, so every instance uses its own secret. Registering a service whose
+operation names a plain secret that is not stored is refused, so set the secrets
+first.
 
-The `{env:NAME}` operation value that read the kernel's environment, and the client's
-`withEnvironmentValue`, are removed: the kernel refuses it. Store the value as a secret
-instead.
+The `{env:NAME}` operation value that read the kernel's environment, and the
+client's `withEnvironmentValue`, are removed: the kernel refuses it. Store the
+value as a secret instead.
 
 <!-- validate: body needs=store -->
 
@@ -381,12 +394,13 @@ store.externalServices.register("orders-api") { builder ->
 }
 ```
 
-`store.secrets` is `ISecrets`: `set(name, value, scope)`, `remove(name, scope)` (returns
-whether it existed) and `list()`, which returns names, scopes and when each was set, never
-a value. The scope is `SecretStoreScope.EventStore` by default (every namespace of the
-store sees it), `Namespace` (the namespace of this client's event store, which beats an
-event store secret of the same name) or `Global` (every event store; only an
-administrator can set it). Java uses `SecretsJavaBridge`. A kernel older than 19.283.0 has no secret store.
+`store.secrets` is `ISecrets`: `set(name, value, scope)`, `remove(name, scope)`
+(returns whether it existed) and `list()`, which returns names, scopes and when
+each was set, never a value. The scope is `SecretStoreScope.EventStore` by
+default (every namespace of the store sees it), `Namespace` (the namespace of
+this client's event store, which beats an event store secret of the same name)
+or `Global` (every event store; only an administrator can set it). Java uses
+`SecretsJavaBridge`. A kernel older than 19.283.0 has no secret store.
 
 ### Point the read model at the operations
 
@@ -410,13 +424,15 @@ data class Customer(val id: String, val name: String)
 `replay` is a policy that can only narrow what the operations allow, and it has
 three values:
 
-| `replay` | Write operations | Result |
-| --- | --- | --- |
-| `Derived` (the default, not stated) | All idempotent | Replay is allowed |
-| `Derived` | Any not idempotent | The observer is not replayable |
-| `Allowed` | All idempotent | Replay is allowed: a replay sends the state again with the same idempotency keys |
-| `Allowed` | Any not idempotent | **Refused** when the read model is registered |
-| `Disallowed` | Any | The observer that produces the read model is not replayable |
+- `Derived` (the default, not stated), all operations idempotent: replay is
+  allowed.
+- `Derived`, any operation not idempotent: the observer is not replayable.
+- `Allowed`, all operations idempotent: replay is allowed; a replay sends the
+  state again with the same idempotency keys.
+- `Allowed`, any operation not idempotent: **refused** when the read model is
+  registered.
+- `Disallowed`, any operations: the observer that produces the read model is
+  not replayable.
 
 The refusal is the gRPC status `FailedPrecondition` with the reason, which
 reaches you as the failure of the registration, naming the operation: mark it
@@ -436,7 +452,8 @@ checked:
 data class CustomerReplayable(val id: String, val name: String)
 ```
 
-A `@Passive` read model has no observer writing it, so it ignores the annotation.
+A `@Passive` read model has no observer writing it, so it ignores the
+annotation.
 
 To write the same state to more than one service in a declared order, name the
 further services in `then` with `@ExternalServiceSinkThen`. A removal goes the
@@ -472,13 +489,14 @@ The kernel runs in a container, so it has to reach the server the spec starts on
 the host: the specs register the service as `host.docker.internal`. Docker
 Desktop resolves that name; on Linux start the kernel with
 `--add-host=host.docker.internal:host-gateway`, as the CI workflow does. Set
-`CHRONICLE_INTEGRATION_EXTERNAL_SERVICE_HOST` to use another host name or address.
+`CHRONICLE_INTEGRATION_EXTERNAL_SERVICE_HOST` to use another host name or
+address.
 
 `ExternalServiceIdempotencyKernelTests` proves the derived replay and the
 refusal of `Allowed` over a write that is not idempotent, so it needs a kernel
-that has per-operation idempotency (Chronicle 19.283.0 or later; CI pins the image
-in `.github/workflows/build.yml`). Against an unreleased kernel, publish its
-contracts to the local Maven repository and run the build with
+that has per-operation idempotency (Chronicle 19.283.0 or later; CI pins the
+image in `.github/workflows/build.yml`). Against an unreleased kernel, publish
+its contracts to the local Maven repository and run the build with
 `-PuseMavenLocal=true -PchronicleContractsVersion=<version>`, which resolves
 `io.cratis:chronicle-contracts` from `mavenLocal()` instead of Maven Central.
 

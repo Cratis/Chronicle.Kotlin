@@ -82,17 +82,19 @@ override val declaration = """
 """.trimIndent()
 ```
 
-`paging` is one of `url <path>` (the next page's URL at a path), `token <path> as <parameter>`
-(a next-page token at a path, sent as a query parameter) or `link` (the `rel="next"`
-target of the `Link` header). `pages` is capped by the kernel's `Captures:MaximumPages`;
-reaching it with more pages remaining fails the poll instead of reading a truncated
-list, and it needs `paging`. These settings are for HTTP external services and need a
-kernel of Chronicle 19.283.0 or later.
+`paging` is one of `url <path>` (the next page's URL at a path),
+`token <path> as <parameter>` (a next-page token at a path, sent as a query
+parameter) or `link` (the `rel="next"` target of the `Link` header). `pages` is
+capped by the kernel's `Captures:MaximumPages`; reaching it with more pages
+remaining fails the poll instead of reading a truncated list, and it needs
+`paging`. These settings are for HTTP external services and need a kernel of
+Chronicle 19.283.0 or later.
 
-This client declares a capture as Capture Declaration Language text, as `ICapture.declaration`
-or through `store.captures`, so there is no fluent source builder in Kotlin or Java to mirror
-the .NET `SelectFromResponse`, `PagedByNextUrl`, `PagedByNextToken`, `PagedByLinkHeader` and
-`MaxPages`: the three lines above are what those produce, and the kernel validates them.
+This client declares a capture as Capture Declaration Language text, as
+`ICapture.declaration` or through `store.captures`, so there is no fluent source
+builder in Kotlin or Java to mirror the .NET `SelectFromResponse`,
+`PagedByNextUrl`, `PagedByNextToken`, `PagedByLinkHeader` and `MaxPages`: the
+three lines above are what those produce, and the kernel validates them.
 
 ## When the declaration is not known at build time
 
